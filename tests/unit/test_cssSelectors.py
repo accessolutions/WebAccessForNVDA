@@ -280,6 +280,11 @@ class TestParsing(unittest.TestCase):
 		self.assertFalse(compileSelector("*")(Text("x")))
 		self.assertFalse(compileSelector("*")(Format()))
 
+	def test_attributeFlagWhitespace(self):
+		node = Elem("button", type="SUBMIT")
+		self.assertTrue(compileSelector("[type=submit i\t]")(node))
+		self.assertTrue(compileSelector("[type=submit i\n]")(node))
+
 
 if __name__ == "__main__":
 	unittest.main()

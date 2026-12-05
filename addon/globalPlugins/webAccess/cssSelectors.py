@@ -62,9 +62,9 @@ without NVDA:
 
 from dataclasses import dataclass, field
 import re
-from typing import Any, Callable
+from typing import Any
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 
 
 class CssSyntaxError(ValueError):
@@ -561,7 +561,7 @@ class _Parser:
 			value = self.readIdent()
 		self.skipSpaces()
 		caseInsensitive = False
-		if self.peek().lower() in ("i", "s") and self.peek(2)[1:] in ("", " ", "]"):
+		if self.peek().lower() in ("i", "s") and self.peek(2)[1:] in ("", "]", *" \t\r\n\f"):
 			caseInsensitive = self.peek().lower() == "i"
 			self.pos += 1
 			self.skipSpaces()
