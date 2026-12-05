@@ -51,6 +51,7 @@ from ...config import EditorMode, UiMode, getUiMode
 from ... import webModuleHandler
 from ...ruleHandler import RuleManager, ruleTypes
 from ...ruleHandler.alternatives import AlternativesMode
+from ...ruleHandler.gestureBindings import getEffectiveGestures, isUnavailableBinding, splitGestures
 from ...ruleHandler.references import findCaseInsensitiveHomonyms, getRuleNameError
 from ...ruleHandler.controlMutation import (
 	MUTATIONS_BY_RULE_TYPE,
@@ -68,7 +69,6 @@ from .. import (
 	ValidationError,
 	showContextualDialog,
 	stripAccel,
-	stripAccelAndColon,
 	stripAccelAndColon,
 )
 from . import criteriaEditor, gestureBinding, saveRule
@@ -658,13 +658,26 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 				data = deepcopy(data[0])
 				# Keep the Rule level properties and gestures of the pasted rule,
 				# those of its alternative taking precedence.
-				for name in ("properties", "gestures"):
-					merged = {**ruleData.get(name, {}), **data.get(name, {})}
-					if name == "gestures":
-						# A gesture disabled on the pasted alternative is simply not bound
-						merged = {k: v for k, v in merged.items() if v is not None}
-					if merged:
-						data[name] = merged
+				properties = {**ruleData.get("properties", {}), **data.get("properties", {})}
+				if properties:
+					data["properties"] = properties
+				else:
+					data.pop("properties", None)
+				altBindings, altDisabled = splitGestures(data.get("gestures", {}))
+				gestures = {
+					k: v
+					for k, v in getEffectiveGestures(
+						ruleData.get("gestures", {}),
+						altBindings,
+						altDisabled,
+						normalize=inputCore.normalizeGestureIdentifier,
+					).items()
+					if not isUnavailableBinding(v)
+				}
+				if gestures:
+					data["gestures"] = gestures
+				else:
+					data.pop("gestures", None)
 			except (AttributeError, IndexError, KeyError, TypeError):
 				wx.Bell()
 				return
