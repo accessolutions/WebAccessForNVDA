@@ -79,8 +79,8 @@ class Dialog(ContextualDialog):
 		item.Bind(
 			wx.EVT_LIST_ITEM_FOCUSED,
 			self.onModulesListItemSelected)
-		gbSizer.Add(item, (row, col), span=(8, 1), flag=wx.EXPAND)
-		gbSizer.AddGrowableRow(row+7)
+		gbSizer.Add(item, (row, col), span=(10, 1), flag=wx.EXPAND)
+		gbSizer.AddGrowableRow(row+9)
 		gbSizer.AddGrowableCol(col)
 		
 		col += 1
@@ -113,6 +113,16 @@ class Dialog(ContextualDialog):
 		item = self.rulesManagerButton = wx.Button(self, label=_("Manage &rules..."))
 		item.Disable()
 		item.Bind(wx.EVT_BUTTON, self.onRulesManager)
+		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
+
+		row += 1
+		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
+		
+		row += 1
+		# Translators: The label for a button in the Web Modules Manager dialog
+		item = self.profilesManagerButton = wx.Button(self, label=_("Manage embedded &profiles..."))
+		item.Disable()
+		item.Bind(wx.EVT_BUTTON, self.onProfilesManager)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
 
 		row += 1
@@ -161,14 +171,27 @@ class Dialog(ContextualDialog):
 		elif keycode == wx.WXK_F3:
 			self.onRulesManager(None)
 			return
+		elif keycode == wx.WXK_F4 and evt.GetModifiers() == wx.MOD_NONE:
+			self.onProfilesManager(None)
+			return
 		evt.Skip()
 	
+	def _refreshContextWebModule(self):
+		focus = self.context.get("focusObject")
+		ti = getattr(focus, "treeInterceptor", None)
+		if ti is not None and hasattr(ti, "webAccess"):
+			webModule = ti.webAccess.webModule
+			if webModule is not None:
+				self.context["webModule"] = webModule
+
 	@guarded
 	def onModuleCreate(self, evt=None):
 		context = self.context.copy()
 		context["new"] = True
+		context.pop("data", None)
 		from .editor import show
 		if show(context, self):
+			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
 	
 	@guarded
@@ -180,6 +203,7 @@ class Dialog(ContextualDialog):
 		webModule = self.modules[index]
 		from ...webModuleHandler import delete
 		if delete(webModule=webModule):
+			self._refreshContextWebModule()
 			self.refreshModulesList()
 	
 	@guarded
@@ -188,17 +212,33 @@ class Dialog(ContextualDialog):
 		if index < 0:
 			wx.Bell()
 			return
-		context = self.context
+		context = self.context.copy()
 		context.pop("new", None)
+		context.pop("data", None)
 		context["webModule"] = self.modules[index]
 		from .editor import show
 		if show(context, self):
-			self.refreshModulesList(selectIndex=index)
+			self._refreshContextWebModule()
+			self.refreshModulesList(selectItem=context["webModule"])
 	
 	@guarded
 	def onModulesListItemSelected(self, evt):
 		self.refreshButtons()
 	
+	@guarded
+	def onProfilesManager(self, evt=None):
+		index = self.modulesList.GetFirstSelected()
+		if index < 0:
+			wx.Bell()
+			return
+		webModule = self.modules[index]
+		context = self.context.copy()
+		context["webModule"] = webModule
+		from .profiles import show
+		show(context, self)
+		self._refreshContextWebModule()
+		self.refreshModulesList(selectItem=context["webModule"])
+
 	@guarded
 	def onRulesManager(self, evt=None):
 		index = self.modulesList.GetFirstSelected()
@@ -218,6 +258,7 @@ class Dialog(ContextualDialog):
 		hasSelection = index >= 0
 		self.moduleEditButton.Enable(hasSelection)
 		self.rulesManagerButton.Enable(hasSelection)
+		self.profilesManagerButton.Enable(hasSelection)
 		self.moduleDeleteButton.Enable(hasSelection)
 	
 	def refreshModulesList(self, selectIndex: int = None, selectItem: "WebModule" = None):

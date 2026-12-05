@@ -44,6 +44,7 @@ from gui import guiHelper
 from logHandler import log
 import ui
 
+from ... import profiles
 from ...utils import guarded
 from ...webModuleHandler import WebModule, getEditableWebModule, getUrl, getWindowTitle, save, store
 from .. import ContextualDialog, showContextualDialog
@@ -66,13 +67,6 @@ def promptOverwrite():
 				),
 		style=wx.YES_NO|wx.ICON_WARNING,
 		) == wx.YES
-
-
-def show(context):
-	gui.mainFrame.prePopup()
-	result = Dialog(gui.mainFrame).ShowModal(context)
-	gui.mainFrame.postPopup()
-	return result == wx.ID_OK
 
 
 class Dialog(ContextualDialog):
@@ -127,6 +121,17 @@ class Dialog(ContextualDialog):
 
 		row += 1
 		# Translators: The label for a field in the WebModule editor
+		item = wx.StaticText(self, label=_("Configuration profile:"))
+		gbSizer.Add(item, pos=(row, 0))
+		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
+		item = self.webModuleProfile = wx.Choice(self)
+		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
+
+		row += 1
+		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(row, 0))
+
+		row += 1
+		# Translators: The label for a field in the WebModule editor
 		item = wx.StaticText(self, label=_("Help (in Markdown):"))
 		gbSizer.Add(item, pos=(row, 0))
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
@@ -142,7 +147,7 @@ class Dialog(ContextualDialog):
 			border=scale(guiHelper.BORDER_FOR_DIALOGS),
 		)
 		self.Bind(wx.EVT_BUTTON, self.onOk, id=wx.ID_OK)
-		self.SetSize(scale(790, 400))
+		self.SetSize(scale(790, 440))
 		self.SetSizer(mainSizer)
 		self.CentreOnScreen()
 		self.webModuleName.SetFocus()
@@ -156,6 +161,8 @@ class Dialog(ContextualDialog):
 		if not context.get("new"):
 			webModule = context.get("webModule")
 			data.update(webModule.dump(webModule.layers[-1].name).data["WebModule"])
+			# Might be defined in a lower layer
+			data["profile"] = webModule.configProfile or None
 			# Could not have been saved without triggers from this editor unless invoked
 			# from the Rule or Criteria editor.
 			subModule = data["subModule"] = not (data.get("url") or data.get("windowTitle"))
@@ -252,12 +259,36 @@ class Dialog(ContextualDialog):
 			item.Value = ""
 
 		self.help.Value = data.get("help", "")
+
+		self.updateProfiles()
 	
 	def updateData(self):
 		data = self.getData()
 		data["name"] = self.webModuleName.Value.strip()
 		data["url"] = [url.strip() for url in self.webModuleUrl.Value.split(",") if url.strip()]
 		data["windowTitle"] = self.webModuleWindowTitle.Value.strip()
+		data["profile"] = self.getSelectedProfile()
+	
+	def getSelectedProfile(self) -> str | None:
+		index = self.webModuleProfile.Selection
+		if index == wx.NOT_FOUND:
+			return None
+		return self.profileChoices[index]
+	
+	def updateProfiles(self):
+		"""Refresh the profile choice control from `data["profile"]` and the WebModule's embedded profiles.
+		"""
+		webModule = None if self.context.get("new") else self.context.get("webModule")
+		embeddedKeys = webModule.getProfileKeys() if webModule is not None else ()
+		selected = self.getData().get("profile")
+		choices = profiles.getProfileChoices(embeddedKeys)
+		if selected and selected not in choices:
+			choices[selected] = f"*{selected}"
+		# Translators: The choice for no configuration profile in the WebModule editor
+		labels = [pgettext("webAccess.profile", "None")] + list(choices.values())
+		self.profileChoices = [None] + list(choices)
+		self.webModuleProfile.SetItems(labels)
+		self.webModuleProfile.Selection = self.profileChoices.index(selected or None)
 	
 	@guarded
 	def onOk(self, evt):
@@ -302,12 +333,25 @@ class Dialog(ContextualDialog):
 		webModule.url = url
 		webModule.windowTitle = windowTitle
 		webModule.help = help
-
+		if (webModule.configProfile or None) != data["profile"]:
+			if data["profile"]:
+				webModule.configProfile = data["profile"]
+			elif any("profile" in layer.data["WebModule"] for layer in webModule.layers[:-1]):
+				# An empty string overrides a profile defined in a lower layer.
+				webModule.configProfile = ""
+			else:
+				layer = webModule.getWritableLayer()
+				layer.data["WebModule"].pop("profile", None)
+				layer.data["WebModule"].get("overrides", {}).pop("profile", None)
+				layer.dirty = True
 		if not save(webModule, prompt=self.Title):
 			return
 		context["webModule"] = webModule
-		self.DestroyLater()
-		self.SetReturnCode(wx.ID_OK)
+		if self.IsModal():
+			self.EndModal(wx.ID_OK)
+		else:
+			self.DestroyLater()
+			self.SetReturnCode(wx.ID_OK)
 
 
 def show(context, parent=None):
