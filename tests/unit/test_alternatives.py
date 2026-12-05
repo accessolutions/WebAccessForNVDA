@@ -23,12 +23,107 @@
 
 
 from dataclasses import dataclass
+import importlib.util
+import os
+import sys
+from types import SimpleNamespace
+import types
 import unittest
+from unittest.mock import patch
+import weakref
 
 from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.alternatives import AlternativesMode, mergeResults
 from webAccess.ruleHandler.properties import normalizeRuleData
+
+
+def _loadRuleHandlerModule():
+	"""Load `ruleHandler.__init__` in isolation with minimal NVDA stubs."""
+	added = []
+	saved = {}
+
+	def stub(name, attrs=None):
+		if name in sys.modules:
+			return sys.modules[name]
+		mod = types.ModuleType(name)
+		if attrs:
+			for k, v in attrs.items():
+				setattr(mod, k, v)
+		sys.modules[name] = mod
+		added.append(name)
+		return mod
+
+	class FakeAutoPropertyObject:
+		def __getattr__(self, name):
+			if not name.startswith("_"):
+				getter = object.__getattribute__(self, "__class__") and getattr(self, f"_get_{name}", None)
+				if callable(getter):
+					return getter()
+			raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+
+	class FakeScriptableObject(FakeAutoPropertyObject):
+		def bindGestures(self, gestures):
+			pass
+
+	class FakeOffsets:
+		def __init__(self, startOffset=0, endOffset=0):
+			self.startOffset = startOffset
+			self.endOffset = endOffset
+
+	class FakeEnum:
+		def __getattr__(self, name):
+			return name
+
+	stub("wx")
+	stub("api")
+	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject})
+	stub("browseMode")
+	stub("controlTypes", {
+		"OutputReason": SimpleNamespace(CARET="caret"),
+		"Role": FakeEnum(),
+		"State": FakeEnum(),
+	})
+	stub("inputCore")
+	stub("mouseHandler")
+	stub("queueHandler")
+	stub("scriptHandler")
+	stub("speech")
+	tiOffsets = stub("textInfos.offsets", {"Offsets": FakeOffsets, "OffsetsTextInfo": FakeOffsets})
+	ti = stub("textInfos", {"offsets": tiOffsets})
+	ti.__path__ = []
+	stub("ui")
+	stub("core", {"callLater": lambda *a, **kw: None})
+	stub("garbageHandler", {"TrackedObject": object})
+	stub("winUser")
+	stub("config", {"conf": {}})
+	stub("webAccess.nodeHandler", {"REASON_FOCUS": "focus", "REASON_SHORTCUT": "shortcut", "NodeField": object})
+	stub("webAccess.utils", {"logException": lambda f: f})
+	stub("webAccess.webAppLib", {"html": None, "logTimeStart": lambda: 0, "playWebAccessSound": lambda *a, **kw: None})
+	stub("webAccess.webAppScheduler")
+
+	saved["webAccess.ruleHandler"] = sys.modules["webAccess.ruleHandler"]
+	spec = importlib.util.spec_from_file_location(
+		"webAccess.ruleHandler",
+		os.path.join(ADDON_PACKAGE_DIR, "ruleHandler", "__init__.py"),
+		submodule_search_locations=[os.path.join(ADDON_PACKAGE_DIR, "ruleHandler")],
+	)
+	mod = importlib.util.module_from_spec(spec)
+	sys.modules["webAccess.ruleHandler"] = mod
+	try:
+		spec.loader.exec_module(mod)
+	except Exception:
+		sys.modules["webAccess.ruleHandler"] = saved["webAccess.ruleHandler"]
+		for name in reversed(added):
+			sys.modules.pop(name, None)
+		raise
+
+	def cleanup():
+		sys.modules["webAccess.ruleHandler"] = saved["webAccess.ruleHandler"]
+		for name in reversed(added):
+			sys.modules.pop(name, None)
+
+	return mod, cleanup
 
 
 @dataclass(eq=False)
@@ -109,6 +204,81 @@ class TestAlternativesMode(unittest.TestCase):
 		data = {"name": "R", "type": ruleTypes.MARKER, "criteria": [{}], "alternativesMode": "all"}
 		normalizeRuleData(data)
 		self.assertEqual(data["alternativesMode"], "all")
+
+
+class _DummyObj:
+	"""Weakref-compatible lightweight object for test stubs."""
+
+	def __init__(self, **kwargs):
+		self.__dict__.update(kwargs)
+
+
+class TestRuleAndZoneIntegration(unittest.TestCase):
+
+	@classmethod
+	def setUpClass(cls):
+		cls.rh, cls._cleanup = _loadRuleHandlerModule()
+
+	@classmethod
+	def tearDownClass(cls):
+		cls._cleanup()
+
+	def _makeDummyRuleManager(self):
+		return _DummyObj(
+			webModule=_DummyObj(name="TestModule"),
+			reportRuleError=lambda *a, **kw: None,
+		)
+
+	def test_ruleRoundTripAlternativesMode(self):
+		mgr = self._makeDummyRuleManager()
+		ruleFirst = self.rh.Rule(mgr, {"name": "R1", "type": "marker", "criteria": [{"selector": {}}]})
+		self.assertIs(ruleFirst.alternativesMode, AlternativesMode.FIRST)
+		self.assertNotIn("alternativesMode", ruleFirst.dump())
+
+		ruleAll = self.rh.Rule(mgr, {
+			"name": "R2",
+			"type": "marker",
+			"alternativesMode": "all",
+			"criteria": [{"selector": {}}, {"selector": {}}],
+		})
+		self.assertIs(ruleAll.alternativesMode, AlternativesMode.ALL)
+		self.assertEqual(ruleAll.dump()["alternativesMode"], "all")
+
+	def test_zoneIndexSyncedAfterMerge(self):
+		mgr = self._makeDummyRuleManager()
+		rule = self.rh.Rule(mgr, {
+			"name": "Zones",
+			"type": "zone",
+			"alternativesMode": "all",
+			"criteria": [{"selector": {}}, {"selector": {}}],
+		})
+		nodeEarly = _DummyObj(offset=100, size=10)
+		nodeLate = _DummyObj(offset=200, size=10)
+		with (
+			patch.object(rule.criteria[0], "iterResults", return_value=[
+				rule.createResult(rule.criteria[0], nodeLate, None, 0),
+			]),
+			patch.object(rule.criteria[1], "iterResults", return_value=[
+				rule.createResult(rule.criteria[1], nodeEarly, None, 0),
+			]),
+		):
+			results = rule.getResults()
+		self.assertEqual([r.node for r in results], [nodeEarly, nodeLate])
+		self.assertEqual([r.index for r in results], [0, 1])
+		self.assertEqual([r.zone.index for r in results], [0, 1])
+
+	def test_getPageTypesDeduplicates(self):
+		webMod = _DummyObj(name="TestModule", layers=[])
+		mgr = self.rh.RuleManager(webMod)
+		nodeManager = _DummyObj(isReady=True, identifier=1)
+		mgr._nodeManager = weakref.ref(nodeManager)
+		mgr.nodeManagerIdentifier = 1
+		mgr._ready = True
+		r1 = SimpleNamespace(rule=SimpleNamespace(type=ruleTypes.PAGE_TYPE, name="Home"))
+		r2 = SimpleNamespace(rule=SimpleNamespace(type=ruleTypes.PAGE_TYPE, name="Home"))
+		r3 = SimpleNamespace(rule=SimpleNamespace(type=ruleTypes.PAGE_TYPE, name="Search"))
+		mgr._results = [r1, r2, r3]
+		self.assertEqual(mgr.getPageTypes(), ["Home", "Search"])
 
 
 if __name__ == "__main__":
