@@ -59,18 +59,18 @@ class BindingKind(Enum):
 	OVERRIDE = auto()
 	"""Defined at this level, replacing an inherited binding (Criteria level only)."""
 	DISABLED = auto()
-	"""Inherited binding disabled at this level, the gesture reaching the page (Criteria level only)."""
+	"""Disabled binding (`None`), letting the gesture reach the page."""
 	INHERITED = auto()
 	"""Inherited binding, applying as is (Criteria level only)."""
 
 
 def iterBindingEntries(
 	own: Mapping[str, Sequence[str] | None],
-	inherited: Mapping[str, Sequence[str]],
+	inherited: Mapping[str, Sequence[str] | None],
 ):
-	"""Yield `(gestureId, kind, (scope, action))` for each binding, sorted by gesture.
+	"""Yield `(gestureId, kind, (scope, action) | None)` for each binding, sorted by gesture.
 
-	`own`: The bindings defined at the edited level, `None` disabling an inherited one.
+	`own`: The bindings defined at the edited level (`None` for disabled bindings).
 	`inherited`: The bindings inherited by the edited level (empty at Rule level).
 	The identifiers of the inherited bindings are matched once normalized.
 	"""
@@ -89,8 +89,8 @@ def iterBindingEntries(
 		if id in entries:
 			continue
 		if binding is None:
-			# Disabling a binding the rule no longer defines: Listed so that it can be removed
-			entries[id] = (BindingKind.DISABLED, (GestureScope.NORMAL.value, None))
+			# Defined as disabled at this level (or disabling a binding removed from the rule)
+			entries[id] = (BindingKind.DISABLED, None)
 		else:
 			entries[id] = (BindingKind.OWN, binding)
 	for id in sorted(entries):

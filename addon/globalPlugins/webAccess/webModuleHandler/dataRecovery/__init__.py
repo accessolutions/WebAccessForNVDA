@@ -602,7 +602,7 @@ def recoverFrom_0_13_to_0_14(data):
 
 
 def recoverFrom_0_14_to_0_15(data):
-	# Introduction of `null` gesture bindings at Criteria level, disabling the
-	# corresponding Rule level binding for this alternative.
+	# Introduction of `null` gesture bindings (and the built-in `unavailable` action)
+	# at Rule and Criteria level.
 	# Nothing to recover, but prevents older versions from loading newer files.
 	data["formatVersion"] = "0.15-dev"

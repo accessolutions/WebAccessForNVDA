@@ -235,7 +235,7 @@ rule editor, sets how the alternatives combine:
 	* "Activate" : Perform a mouse click on the element.
 	* "Mouse move" : Move the mouse cursor onto this element, but do not click.
 	* "Announce as unavailable" : Consume the shortcut and announce that it is not available here.
-	* "Disable (let the key reach the page)" : Do not handle this shortcut (useful at rule level to disable it by default while keeping it available to override on specific alternatives).
+	* "Disable (let the key reach the page)" : Do not handle this shortcut and let it reach the web page (e.g. to disable a rule shortcut on an alternative, or disable it by default at rule level and override it only on specific alternatives).
 
 Several keyboard shortcuts, with different actions, can be assigned to the same
 rule.
