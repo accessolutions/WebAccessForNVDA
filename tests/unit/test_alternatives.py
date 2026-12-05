@@ -63,11 +63,16 @@ def _loadRuleHandlerModule():
 			raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
 	class FakeScriptableObject(FakeAutoPropertyObject):
+		def bindGesture(self, gestureIdentifier, scriptName):
+			if not hasattr(self, "_gestureMap"):
+				self._gestureMap = {}
+			self._gestureMap[normalizeGestureIdentifier(gestureIdentifier)] = getattr(
+				self, f"script_{scriptName}"
+			)
+
 		def bindGestures(self, gestures):
-			self._gestureMap = {
-				normalizeGestureIdentifier(k): getattr(self, f"script_{v}")
-				for k, v in gestures.items()
-			}
+			for k, v in gestures.items():
+				self.bindGesture(k, v)
 
 		def getScript(self, gesture):
 			gestureMap = getattr(self, "_gestureMap", {})
@@ -350,6 +355,30 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 			{"kb:control+e+shift": (self.rh.GestureScope.NORMAL, "speak")},
 		)
 		self.assertEqual(rule.criteria[1].getEffectiveGestures(), {})
+
+	def test_scriptUnavailableRespectsSayName(self):
+		mgr = self._makeDummyRuleManager()
+		ruleSilent = self.rh.Rule(mgr, {
+			"name": "TestRule",
+			"type": "marker",
+			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+		})
+		ruleNamed = self.rh.Rule(mgr, {
+			"name": "TestRule",
+			"type": "marker",
+			"properties": {"sayName": True},
+			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+		})
+		node = _DummyObj(offset=10, size=5)
+		rSilent = ruleSilent.createResult(ruleSilent.criteria[0], node, None, 0)
+		rNamed = ruleNamed.createResult(ruleNamed.criteria[0], node, None, 0)
+		with patch.object(self.rh.ui, "message", create=True) as mockMessage:
+			rSilent.script_unavailable(None)
+			rNamed.script_unavailable(None)
+		self.assertEqual(
+			[call.args[0] for call in mockMessage.call_args_list],
+			["Not available here", "TestRule: Not available here"],
+		)
 
 if __name__ == "__main__":
 	unittest.main()

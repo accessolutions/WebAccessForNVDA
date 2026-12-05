@@ -1471,9 +1471,13 @@ class Result(ScriptableObject):
 			self.script_moveto(None, fromSpeak=True)
 	
 	def script_unavailable(self, gesture):
-		# Bound on an alternative to disable a Rule level gesture binding (see `gestureBindings`)
-		# Translators: Announced when pressing a gesture disabled for the matched alternative
-		ui.message(_("{rule}: Not available here").format(rule=self.label))
+		if self.properties.sayName:
+			# Translators: Announced when pressing a gesture bound to the unavailable action with "Speak rule name" enabled
+			msg = _("{rule}: Not available here").format(rule=self.label)
+		else:
+			# Translators: Announced when pressing a gesture bound to the unavailable action
+			msg = _("Not available here")
+		ui.message(msg)
 
 	def script_mouseMove(self, gesture):
 		rule = self.rule
