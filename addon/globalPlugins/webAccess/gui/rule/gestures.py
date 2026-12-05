@@ -328,7 +328,11 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		gestures = data["gestures"] = self.gesturesMap
 		if kind in (BindingKind.INHERITED, BindingKind.DISABLED, BindingKind.UNAVAILABLE):
 			# Editing creates a binding at this level, replacing the inherited one
-			inherited = self.getInheritedGestures().get(id)
+			normId = inputCore.normalizeGestureIdentifier(id)
+			inherited = next((
+				binding for inhId, binding in self.getInheritedGestures().items()
+				if inputCore.normalizeGestureIdentifier(inhId) == normId
+			), None)
 			if inherited:
 				scope, action = inherited
 			else:
@@ -358,10 +362,12 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		listBox.Clear()
 		selectIndex = 0
 		actions = mgr.getActions()
+		normalize = inputCore.normalizeGestureIdentifier
+		normalizedSelectId = normalize(selectId) if selectId else None
 		for index, (gestureIdentifier, kind, binding) in enumerate(self.iterEntries()):
 			label = getBindingLabel(actions, gestureIdentifier, kind, binding)
 			listBox.Append(label, (gestureIdentifier, kind))
-			if gestureIdentifier == selectId:
+			if normalizedSelectId and normalize(gestureIdentifier) == normalizedSelectId:
 				selectIndex = index
 		if listBox.Count:
 			listBox.SetSelection(selectIndex)
@@ -385,7 +391,9 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		else:
 			# Translators: The label for a button in the Rule Editor dialog
 			label = _("&Delete")
-		self.deleteButton.Label = label
+		if self.deleteButton.Label != label:
+			self.deleteButton.Label = label
+			self._sendLayoutUpdatedEvent()
 
 	@guarded
 	def onGesturesListBox(self, evt):
