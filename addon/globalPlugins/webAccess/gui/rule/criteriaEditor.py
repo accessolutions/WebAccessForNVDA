@@ -246,7 +246,7 @@ def getSummary_selector_unit(data) -> Sequence[str]:
 	return [_("No criteria")]
 
 
-def getSummary(context, data, indent="", condensed=False) -> str:
+def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 	parts = []
 	
 	parts.extend(getSummary_selector_full(
@@ -254,12 +254,23 @@ def getSummary(context, data, indent="", condensed=False) -> str:
 	))
 	
 	# Gestures: Only those specific to this alternative, not those inherited from the rule
-	ruleData = context.get("data", {}).get("rule", {})
-	if ruleData.get("type") in ruleTypes.ACTION_TYPES:
+	if ruleData is None:
+		ruleData = context.get("data", {}).get("rule")
+	if ruleData:
+		ruleType = ruleData.get("type")
+		ruleGestures = ruleData.get("gestures", {})
+	elif "rule" in context:
+		rule = context["rule"]
+		ruleType = rule.type
+		ruleGestures = {k: (s.value, a) for k, (s, a) in rule.gestures.items()}
+	else:
+		ruleType = None
+		ruleGestures = {}
+	if ruleType in ruleTypes.ACTION_TYPES:
 		subParts = [
 			("  " if not condensed else "") + label
 			for label in getGesturesSummary(
-				context, data.get("gestures", {}), ruleData.get("gestures", {})
+				context, data.get("gestures", {}), ruleGestures
 			)
 		]
 		if subParts:

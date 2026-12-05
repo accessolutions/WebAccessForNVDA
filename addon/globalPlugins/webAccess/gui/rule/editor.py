@@ -146,7 +146,9 @@ def getSummary(context, data):
 		if len(criteriaSets) == 1:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Criteria:"))
-			parts.append(criteriaEditor.getSummary(context, criteriaSets[0], indent="  "))
+			parts.append(criteriaEditor.getSummary(
+				context, criteriaSets[0], indent="  ", ruleData=data
+			))
 		else:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Multiple criteria sets:"))
@@ -166,7 +168,7 @@ def getSummary(context, data):
 					altHeader = _("Alternative #{index}:").format(index=index + 1)
 				subParts.append("  " + altHeader)
 				subParts.append(criteriaEditor.getSummary(
-					context, alternative, indent="    ", condensed=True
+					context, alternative, indent="    ", condensed=True, ruleData=data
 				))
 		parts.extend(subParts)
 	return "\n".join(parts)
