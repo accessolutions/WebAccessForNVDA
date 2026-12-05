@@ -40,7 +40,7 @@ __authors__ = (
 
 
 from bisect import bisect_right
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass
@@ -512,24 +512,70 @@ class ProfileManager:
 	def _persist(self, embedded: EmbeddedProfile) -> bool:
 		"""Save an embedded profile in the writable layer of a freshly loaded instance of its WebModule.
 
-		The running instances are left untouched, and so is the source of the embedded profile:
-		It is rebuilt only once these instances get reloaded.
+		Running instances are updated in place with the saved profile data without resetting
+		their RuleManagers.
 		"""
-		from .webModuleHandler import getEditableWebModule, getWebModule, save
+		from . import webModuleHandler
 		name = embedded.profile.name
-		webModule = getWebModule(embedded.webModuleName)
+		webModule = webModuleHandler.getWebModule(embedded.webModuleName)
 		if webModule is None or webModule.getProfileData(embedded.key) is None:
 			log.warning(f"Changes to embedded profile {name!r} discarded: No longer defined")
 			return True
-		editable = getEditableWebModule(webModule, prompt=False)
+		layerCount = len(webModule.layers)
+		editable = webModuleHandler.getEditableWebModule(webModule, prompt=False)
 		if not editable:
 			log.warning(f"Changes to embedded profile {name!r} not saved: WebModule not editable")
 			return False
 		editable.setProfileData(embedded.key, toJsonValue(embedded.profile.dict()))
-		if not save(editable, prompt=False, reload=False):
+		if not webModuleHandler.save(editable, prompt=False, reload=False):
 			log.warning(f"Changes to embedded profile {name!r} not saved")
 			return False
+		embedded.source = deepcopy(editable.getProfileData(embedded.key) or {})
+		if len(editable.layers) > layerCount:
+			webModuleHandler.getCatalog(refresh=True)
+		self._syncRunningWebModules(embedded.webModuleName, editable)
 		return True
+
+	def _syncRunningWebModules(self, webModuleName: str, sourceWebModule) -> None:
+		"""Sync embedded profile layers from `sourceWebModule` into running WebModule instances.
+		"""
+		import treeInterceptorHandler
+		from . import webModuleHandler
+		from .overlay import WebAccessBmdti
+
+		seen = set()
+
+		def sync(webModule):
+			if webModule is None or id(webModule) in seen:
+				return
+			seen.add(id(webModule))
+			if webModule.name == webModuleName:
+				for srcLayer in sourceWebModule.layers:
+					dstLayer = webModule.getLayer(srcLayer.name)
+					if dstLayer is None:
+						webModule.load(
+							srcLayer.name,
+							data=deepcopy(srcLayer.data),
+							storeRef=srcLayer.storeRef,
+						)
+					else:
+						profilesData = srcLayer.data.get("Profiles")
+						if profilesData is not None:
+							dstLayer.data["Profiles"] = deepcopy(profilesData)
+						else:
+							dstLayer.data.pop("Profiles", None)
+						if not srcLayer.dirty:
+							dstLayer.dirty = False
+			ruleManager = getattr(webModule, "ruleManager", None)
+			if ruleManager is not None:
+				for subModule in ruleManager.subModules.all():
+					sync(subModule)
+
+		for ti in list(treeInterceptorHandler.runningTable):
+			if isinstance(ti, WebAccessBmdti):
+				sync(ti.webAccess.loadedRootWebModule)
+		for webModule in webModuleHandler._webModules or ():
+			sync(webModule)
 
 	def _update(self, treeInterceptor=None, offset: int | None = None):
 		with self._lock:
@@ -748,10 +794,16 @@ class ProfileManager:
 				del conf._profileCache[name]
 			del self._embedded[name]
 
-	def editEmbeddedProfile(self, webModule, key: str):
+	def editEmbeddedProfile(
+		self,
+		webModule,
+		key: str,
+		onClose: Callable[[], None] | None = None,
+	) -> bool:
 		"""Open NVDA settings to edit an embedded profile, manually activated meanwhile.
 
 		Changes are saved in the WebModule as soon as NVDA settings are closed.
+		Returns whether NVDA settings were opened.
 		"""
 		import gui
 		from gui import blockAction
@@ -770,25 +822,26 @@ class ProfileManager:
 		if modalDialogOpen.blockActionIf():
 			if modalDialogOpen.callback:
 				modalDialogOpen.callback()
-			return
+			return False
 		if any(
-			isinstance(dialog, NVDASettingsDialog) and state is SettingsDialog.DialogState.CREATED
-			for dialog, state in list(SettingsDialog._instances.items())
+			isinstance(dialog, NVDASettingsDialog)
+			for dialog in list(SettingsDialog._instances)
 		):
 			# Translators: An error message upon attempting to edit an embedded profile
 			error(_("Please close NVDA settings first."))
-			return
+			return False
 		data = webModule.getProfileData(key)
 		name = self._getEmbeddedProfile(webModule, key, data) if data is not None else None
 		if name is None:
 			# Translators: An error message upon attempting to edit an embedded profile
 			error(_("Unable to load this profile. See NVDA log for details."))
-			return
+			return False
 		conf = config.conf
 		previous = conf.profiles[-1].name if len(conf.profiles) > 1 and conf.profiles[-1].manual else None
 		conf.manualActivateProfile(name)
 		profile = conf.profiles[-1]
 		closed = False
+		opened = False
 
 		def close():
 			nonlocal closed
@@ -803,6 +856,12 @@ class ProfileManager:
 					conf.manualActivateProfile(None)
 			if NVDAState.shouldWriteToDisk():
 				self.saveEmbeddedProfiles((name,))
+			self.requestUpdate()
+			if opened and onClose is not None:
+				try:
+					onClose()
+				except Exception:
+					log.exception("Error in editEmbeddedProfile onClose callback")
 
 		def onDestroy(evt):
 			evt.Skip()
@@ -818,6 +877,8 @@ class ProfileManager:
 			dialog = NVDASettingsDialog(gui.mainFrame)
 			dialog.Bind(wx.EVT_WINDOW_DESTROY, onDestroy)
 			dialog.Show()
+			opened = True
+			return True
 		except Exception:
 			log.exception()
 			if dialog:
@@ -825,6 +886,7 @@ class ProfileManager:
 			close()
 			# Translators: An error message upon attempting to edit an embedded profile
 			error(_("Unable to open NVDA settings. See NVDA log for details."))
+			return False
 		finally:
 			gui.mainFrame.postPopup()
 
@@ -958,10 +1020,11 @@ def onFocusChanging():
 		manager.onFocusChanging()
 
 
-def editEmbeddedProfile(webModule, key: str):
+def editEmbeddedProfile(webModule, key: str, onClose: Callable[[], None] | None = None) -> bool:
 	manager = profileManager
 	if manager is not None:
-		manager.editEmbeddedProfile(webModule, key)
+		return manager.editEmbeddedProfile(webModule, key, onClose=onClose)
+	return False
 
 
 @contextmanager
