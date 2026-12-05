@@ -142,7 +142,7 @@ def getSummary(context, data):
 			mode = AlternativesMode(data.get("alternativesMode", AlternativesMode.FIRST.value))
 			# Translators: A mention on the Rule Summary report
 			subParts.append("  " + _("{field}: {value}").format(
-				field=stripAccel(ALTERNATIVES_MODE_LABEL).rstrip(":"),
+				field=stripAccelAndColon(ALTERNATIVES_MODE_LABEL),
 				value=mode.displayString,
 			))
 			for index, alternative in enumerate(criteriaSets):
@@ -478,7 +478,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		row += 1
 		item = wx.StaticText(self, label=ALTERNATIVES_MODE_LABEL)
 		gbSizer.Add(item, pos=(row, 0))
-		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL), pos=(row, 1))
+		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
 		item = self.alternativesModeChoice = wx.Choice(
 			self, choices=[mode.displayString for mode in AlternativesMode]
 		)
