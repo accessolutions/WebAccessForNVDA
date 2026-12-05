@@ -41,6 +41,7 @@ import speech
 import ui
 
 from ...ruleHandler import GestureScope
+from ...ruleHandler.gestureBindings import getActionLabel
 from ...utils import guarded, logException
 from .. import ScalingMixin, showContextualDialog
 
@@ -209,16 +210,21 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		newId = data["newId"]
 		normalize = inputCore.normalizeGestureIdentifier
 		conflict = next((
-			id for id, binding in gestures.items()
-			if binding is not None and id != oldId and normalize(id) == normalize(newId)
+			id for id in gestures
+			if id != oldId and normalize(id) == normalize(newId)
 		), None)
 		if conflict is not None:
-			conflictAction = gestures[conflict][1]
-			if gui.messageBox(
+			binding = gestures[conflict]
+			if binding is None:
 				# Translators: A prompt for confirmation on the Input Gesture dialog
-				_('This shortcut is already bound to "{action}". Do you want to replace it?').format(
-					action=data["actions"].get(conflictAction, f"*{conflictAction}")
-				),
+				msg = _("This shortcut is currently disabled for this criteria set. Do you want to replace it?")
+			else:
+				# Translators: A prompt for confirmation on the Input Gesture dialog
+				msg = _('This shortcut is already bound to "{action}". Do you want to replace it?').format(
+					action=getActionLabel(data["actions"], binding[1])
+				)
+			if gui.messageBox(
+				msg,
 				self.Title,
 				wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
 				self
