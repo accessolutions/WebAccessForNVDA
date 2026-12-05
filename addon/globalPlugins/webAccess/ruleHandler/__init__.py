@@ -55,7 +55,6 @@ import speech
 import textInfos
 from textInfos.offsets import Offsets, OffsetsTextInfo
 import ui
-from core import callLater
 from garbageHandler import TrackedObject
 import winUser
 
@@ -110,22 +109,6 @@ class GestureScope(Enum):
 	LOCAL = "local"
 
 
-class DefaultScripts(ScriptableObject):
-
-	def __init__(self, warningMessage):
-		super().__init__()
-		self.warningMessage = warningMessage
-		for ascii in range(ord("a"), ord("z")+1):
-			character = chr(ascii)
-			self.__class__.__gestures["kb:control+shift+%s" % character] = "notAssigned"
-
-	def script_notAssigned(self, gesture):
-		playWebAccessSound("keyError")
-		callLater(200, ui.message, self.warningMessage)
-
-	__gestures = {}
-
-
 class RuleManager(ScriptableObject):
 
 	def __init__(self, webModule):
@@ -149,7 +132,6 @@ class RuleManager(ScriptableObject):
 		self.lastAutoMoveto = None
 		self.lastAutoMovetoTime = 0
 		self.lastMoveto = None
-		self.defaultScripts = DefaultScripts("Aucun marqueur associé à cette touche")
 		self.timerCheckAutoAction = None
 		self._zone: Zone = None
 		self.subModules: SubModules = SubModules(self)
@@ -550,7 +532,7 @@ class RuleManager(ScriptableObject):
 			func = rule.getScript(gesture)
 			if func is not None:
 				return func
-		return self.defaultScripts.getScript(gesture)
+		return None
 	
 	def getWebModuleForControlId(self, controlId):
 		if self.parentZone is not None:

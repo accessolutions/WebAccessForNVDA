@@ -64,9 +64,16 @@ def _loadRuleHandlerModule():
 
 	class FakeScriptableObject(FakeAutoPropertyObject):
 		def bindGestures(self, gestures):
-			pass
+			self._gestureMap = {
+				normalizeGestureIdentifier(k): getattr(self, f"script_{v}")
+				for k, v in gestures.items()
+			}
 
 		def getScript(self, gesture):
+			gestureMap = getattr(self, "_gestureMap", {})
+			for identifier in gesture.normalizedIdentifiers:
+				if identifier in gestureMap:
+					return gestureMap[identifier]
 			return None
 
 	class FakeOffsets:
@@ -294,15 +301,14 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		mgr._nodeManager = weakref.ref(nodeManager)
 		mgr.nodeManagerIdentifier = 1
 		mgr._ready = True
-		mgr.defaultScripts = SimpleNamespace(getScript=lambda g: None)
 
 		rule = self.rh.Rule(mgr, {
 			"name": "LocalRule",
 			"type": "marker",
-			"gestures": {"kb:b": ("normal", "moveto")},
+			"gestures": {"kb:b+control+shift": ("normal", "moveto")},
 			"criteria": [{
 				"selector": {},
-				"gestures": {"kb:a": ("local", "moveto"), "kb:b": None},
+				"gestures": {"kb:a": ("local", "moveto"), "kb:control+shift+b": None},
 			}],
 		})
 		node = _DummyObj(offset=10, size=5)
@@ -314,8 +320,11 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		gLocal = SimpleNamespace(normalizedIdentifiers=["kb:a"])
 		self.assertEqual(mgr.getScript(gLocal), rule.script_notFoundLocally)
 
-		gDisabled = SimpleNamespace(normalizedIdentifiers=["kb:b"])
+		gDisabled = SimpleNamespace(normalizedIdentifiers=["kb:b+control+shift"])
 		self.assertIsNone(mgr.getScript(gDisabled))
+
+		gUnbound = SimpleNamespace(normalizedIdentifiers=["kb:control+shift+z"])
+		self.assertIsNone(mgr.getScript(gUnbound))
 
 
 if __name__ == "__main__":
