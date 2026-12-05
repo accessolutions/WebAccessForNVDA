@@ -2058,6 +2058,8 @@ class Rule(ScriptableObject):
 			# (used to identify zones and sub-modules across updates)
 			for index, result in enumerate(results):
 				result.index = index
+				if result.zone is not None:
+					result.zone.index = index
 			return results
 		for criteria in self.criteria:
 			results = list(criteria.iterResults())
