@@ -69,15 +69,16 @@ editor. It can be either a regular NVDA profile or a profile embedded in the web
 module. Embedded profiles are stored in the web module itself, so that they are
 distributed along with it.
 
-Embedded profiles are managed in the "Embedded profiles" list of the web module
-editor:
+Embedded profiles are managed in a dedicated dialog, opened from the Web Access
+menu ("Manage embedded profiles...") or from the "Web modules manager" dialog:
 
  - "New..." creates an empty embedded profile.
  - "Rename..." and "Delete" rename or delete the selected embedded profile.
    This is not possible for profiles inherited from a web module provided by an
-   add-on.
- - "Save and edit settings..." saves the web module and opens the NVDA settings
-   with the selected embedded profile activated, until they are closed.
+   add-on. When renaming a profile referenced by rules of the same layer, you
+   are offered to update those references automatically.
+ - "Edit settings..." (when opened from the Web Access menu) opens the NVDA
+   settings with the selected embedded profile activated, until they are closed.
    The changes are then saved in the web module.
 
 While an embedded profile is active, the changes made in NVDA settings apply to
