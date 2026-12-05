@@ -1271,7 +1271,7 @@ class EndCriteriaPanel(CriteriaPanel):
 
 class GesturesPanel(GesturesPanelBase, CriteriaEditorPanel):
 
-	supportsUnavailable = True
+	supportsCriteriaActions = True
 
 	def getInheritedGestures(self):
 		return self.getRuleData().get("gestures", {})

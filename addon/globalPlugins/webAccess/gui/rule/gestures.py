@@ -245,7 +245,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		index = self.gesturesListBox.Selection
 		return self.gesturesListBox.GetClientData(index)[0] if index > -1 else None
 
-	supportsUnavailable = False
+	supportsCriteriaActions = False
 
 	def getInheritedGestures(self) -> Mapping[str, Sequence[str]]:
 		"""The bindings inherited by the edited level, as `{gestureId: (scope, action)}`.
@@ -262,7 +262,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	def onAddGesture(self, evt):
 		context = self.context
 		data = context["data"]
-		data["gestureBinding"] = {"allowUnavailable": self.supportsUnavailable}
+		data["gestureBinding"] = {"allowCriteriaActions": self.supportsCriteriaActions}
 		data["gestures"] = self.gesturesMap
 		if gestureBinding.show(context, self):
 			id = data["gestureBinding"]["gestureIdentifier"]
@@ -274,12 +274,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	def onDeleteGesture(self, evt):
 		index = self.gesturesListBox.Selection
 		id, kind = self.gesturesListBox.GetClientData(index)
-		if kind is BindingKind.INHERITED:
-			# Disable the inherited binding at this level (let the key reach the page)
-			self.gesturesMap[id] = None
-		else:
-			# Remove the binding defined at this level, or re-enable the inherited one
-			del self.gesturesMap[id]
+		del self.gesturesMap[id]
 		self.onGestureChange(Change.DELETION, id)
 
 	@guarded
@@ -289,24 +284,30 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		data = context["data"]
 		gestures = data["gestures"] = self.gesturesMap
 		if kind in (BindingKind.INHERITED, BindingKind.DISABLED):
-			# Editing creates a binding at this level, replacing the inherited one
+			# Editing an inherited or disabled binding edits a Criteria-level override
 			normId = inputCore.normalizeGestureIdentifier(id)
 			inherited = next((
 				binding for inhId, binding in self.getInheritedGestures().items()
 				if inputCore.normalizeGestureIdentifier(inhId) == normId
 			), None)
-			if inherited:
-				scope, action = inherited
+			scope = (
+				inherited[0]
+				if inherited
+				else GestureScope.NORMAL.value
+			)
+			if kind is BindingKind.DISABLED:
+				action = gestureBinding.DISABLE_ACTION
+			elif inherited:
+				action = inherited[1]
 			else:
-				# Disabling a binding the rule no longer defines
-				scope, action = (gestures.get(id) or (GestureScope.NORMAL.value,))[0], None
+				action = None
 		else:
 			scope, action = gestures[id]
 		data["gestureBinding"] = {
 			"gestureIdentifier": id,
 			"action": action,
 			"scope": scope,
-			"allowUnavailable": self.supportsUnavailable,
+			"allowCriteriaActions": self.supportsCriteriaActions,
 		}
 		if gestureBinding.show(context=context, parent=self):
 			id = data["gestureBinding"]["gestureIdentifier"]
@@ -344,21 +345,9 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		listBox = self.gesturesListBox
 		index = listBox.Selection
 		enableBtn = index > -1
-		for btn in (self.deleteButton, self.editButton):
-			btn.Enable(enableBtn)
 		kind = listBox.GetClientData(index)[1] if enableBtn else None
-		if kind is BindingKind.INHERITED:
-			# Translators: The label for a button on the Criteria editor dialog
-			label = _("&Disable")
-		elif kind is BindingKind.DISABLED:
-			# Translators: The label for a button on the Criteria editor dialog
-			label = _("&Restore")
-		else:
-			# Translators: The label for a button in the Rule Editor dialog
-			label = _("&Delete")
-		if self.deleteButton.Label != label:
-			self.deleteButton.Label = label
-			self._sendLayoutUpdatedEvent()
+		self.editButton.Enable(enableBtn)
+		self.deleteButton.Enable(enableBtn and kind is not BindingKind.INHERITED)
 
 	@guarded
 	def onGesturesListBox(self, evt):
