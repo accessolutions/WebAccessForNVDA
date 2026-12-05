@@ -697,23 +697,28 @@ def getCompoundSelector(node: Any, maxClasses: int = 3) -> str:
 	return text
 
 
-def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> str:
-	"""Generate a CSS selector designating the given element.
-	
-	`unique`:
-	 - `True`: The selector designates this very element, adding `:nth-of-type()` when
-	   needed to distinguish it from similar siblings, and starting from the closest
-	   ancestor having a unique ID, if any.
-	 - `False`: The selector designates similar elements (same tags and classes along
-	   the same path), eg. all the items of a list.
-	`ancestor`: If specified, the selector is relative to this ancestor (eg. for use
-	   along with a "Parent element" criterion), and only designates elements within it.
-	
-	The selector is then shortened, by dropping its leading steps while it still
-	designates the same elements.
-	"""
+def _hasUniqueId(root: Any, idValue: str, idCounts: dict[str, int] | None = None) -> bool:
+	if idCounts is not None:
+		return idCounts.get(idValue, 0) == 1
+	count = 0
+	for element in iterElementsFrom(root):
+		if getattr(element, "id", None) == idValue:
+			count += 1
+			if count > 1:
+				return False
+	return count == 1
+
+
+def _generateSelector(
+	node: Any,
+	ancestor: Any = None,
+	unique: bool = True,
+	idCounts: dict[str, int] | None = None,
+) -> str:
 	if not isElement(node):
 		raise ValueError("Not an element")
+	if ancestor is not None and not isElement(ancestor):
+		raise ValueError("Ancestor is not an element")
 	root = getDocumentRoot(node)
 	scope = ancestor if ancestor is not None else root
 	steps = []
@@ -722,7 +727,7 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 		currentId = getattr(current, "id", None)
 		if (
 			unique and ancestor is None and currentId
-			and sum(1 for e in iterElementsFrom(root) if getattr(e, "id", None) == currentId) == 1
+			and _hasUniqueId(root, currentId, idCounts=idCounts)
 		):
 			steps.insert(0, "#" + escapeIdentifier(currentId))
 			break
@@ -736,6 +741,10 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 				step += f":nth-of-type({position})"
 		steps.insert(0, step)
 		current = getElementParent(current)
+	if ancestor is not None and current is not ancestor:
+		raise ValueError("Ancestor does not contain the given element")
+	if not steps:
+		raise ValueError("Element must be a descendant of ancestor")
 	target = findMatches(" > ".join(steps), scope)
 	if ancestor is not None:
 		target = [element for element in target if element is not ancestor]
@@ -761,6 +770,24 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 	return best
 
 
+def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> str:
+	"""Generate a CSS selector designating the given element.
+	
+	`unique`:
+	 - `True`: The selector designates this very element, adding `:nth-of-type()` when
+	   needed to distinguish it from similar siblings, and starting from the closest
+	   ancestor having a unique ID, if any.
+	 - `False`: The selector designates similar elements (same tags and classes along
+	   the same path), eg. all the items of a list.
+	`ancestor`: If specified, the selector is relative to this ancestor (eg. for use
+	   along with a "Parent element" criterion), and only designates elements within it.
+	
+	The selector is then shortened, by dropping its leading steps while it still
+	designates the same elements.
+	"""
+	return _generateSelector(node, ancestor=ancestor, unique=unique)
+
+
 def suggestSelectors(node: Any, maxAncestors: int = 5) -> list[str]:
 	"""Selectors suggested for the given node, from the most to the least specific.
 	
@@ -773,18 +800,23 @@ def suggestSelectors(node: Any, maxAncestors: int = 5) -> list[str]:
 		element = element.parent
 	if element is None:
 		return []
+	idCounts: dict[str, int] = {}
+	for candidate in iterElementsFrom(getDocumentRoot(element)):
+		idValue = getattr(candidate, "id", None)
+		if idValue:
+			idCounts[idValue] = idCounts.get(idValue, 0) + 1
 	suggestions = []
 	
 	def add(selector):
 		if selector and selector not in suggestions:
 			suggestions.append(selector)
 	
-	add(generateSelector(element))
-	add(generateSelector(element, unique=False))
+	add(_generateSelector(element, idCounts=idCounts))
+	add(_generateSelector(element, unique=False, idCounts=idCounts))
 	ancestor = getElementParent(element)
 	for i in range(maxAncestors):
 		if ancestor is None:
 			break
-		add(generateSelector(ancestor))
+		add(_generateSelector(ancestor, idCounts=idCounts))
 		ancestor = getElementParent(ancestor)
 	return suggestions

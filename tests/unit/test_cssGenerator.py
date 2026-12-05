@@ -160,6 +160,12 @@ class TestGenerate(unittest.TestCase):
 		self.assertIn("#main", suggestions)
 		self.assertEqual(len(suggestions), len(set(suggestions)))
 
+	def test_invalidAncestorRejected(self):
+		with self.assertRaises(ValueError):
+			generateSelector(self.nodes["a3"], ancestor=self.nodes["a3"])
+		with self.assertRaises(ValueError):
+			generateSelector(self.nodes["a3"], ancestor=self.nodes["header"])
+
 
 if __name__ == "__main__":
 	unittest.main()
