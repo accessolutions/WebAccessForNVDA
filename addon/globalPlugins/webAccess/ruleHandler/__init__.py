@@ -55,7 +55,6 @@ import speech
 import textInfos
 from textInfos.offsets import Offsets, OffsetsTextInfo
 import ui
-from core import callLater
 from garbageHandler import TrackedObject
 import winUser
 
@@ -69,6 +68,7 @@ from ..webAppLib import (
 from .. import webAppScheduler
 from . import ruleTypes
 from .alternatives import AlternativesMode, mergeResults
+from .gestureBindings import getEffectiveGestures, joinGestures, splitGestures
 from .references import (
 	Reference,
 	buildDependencyGraph,
@@ -109,22 +109,6 @@ class GestureScope(Enum):
 	LOCAL = "local"
 
 
-class DefaultScripts(ScriptableObject):
-
-	def __init__(self, warningMessage):
-		super().__init__()
-		self.warningMessage = warningMessage
-		for ascii in range(ord("a"), ord("z")+1):
-			character = chr(ascii)
-			self.__class__.__gestures["kb:control+shift+%s" % character] = "notAssigned"
-
-	def script_notAssigned(self, gesture):
-		playWebAccessSound("keyError")
-		callLater(200, ui.message, self.warningMessage)
-
-	__gestures = {}
-
-
 class RuleManager(ScriptableObject):
 
 	def __init__(self, webModule):
@@ -148,7 +132,6 @@ class RuleManager(ScriptableObject):
 		self.lastAutoMoveto = None
 		self.lastAutoMovetoTime = 0
 		self.lastMoveto = None
-		self.defaultScripts = DefaultScripts("Aucun marqueur associé à cette touche")
 		self.timerCheckAutoAction = None
 		self._zone: Zone = None
 		self.subModules: SubModules = SubModules(self)
@@ -530,17 +513,26 @@ class RuleManager(ScriptableObject):
 		script = self.getGlobalScript(gesture)
 		if script:
 			return script
-		# Handle script_notFound fallback 
-		for rules in reversed(list(self._layers.values())):
-			for rule in list(rules.values()):
-				for criterion in rule.criteria:
-					func = rule.getScript(gesture)
-					if func is not None:
-						return func
-				func = rule.getScript(gesture)
-				if func is not None:
-					return func
-		return self.defaultScripts.getScript(gesture)
+		# Handle script_notFound fallback, for the rules actually evaluated
+		# (a rule overridden by a homonym in a higher layer is not)
+		for rule in self.getActiveRules():
+			results = rule.getResults() if self.isReady else ()
+			if results:
+				# The rule is found: Skip `script_notFound` (the gesture is bound only
+				# on unmatched alternatives or disabled on matched ones).
+				# Still trigger `script_notFoundLocally` when an active Result binds this
+				# gesture in LOCAL scope (meaning caret is outside its region).
+				if any(
+					identifier in result._specialGestureMap.get(GestureScope.LOCAL, ())
+					for result in results
+					for identifier in gesture.normalizedIdentifiers
+				):
+					return rule.script_notFoundLocally
+				continue
+			func = rule.getScript(gesture)
+			if func is not None:
+				return func
+		return None
 	
 	def getWebModuleForControlId(self, controlId):
 		if self.parentZone is not None:
@@ -1322,11 +1314,16 @@ class Result(ScriptableObject):
 				setattr(self.__class__, scriptAttrName, dispatcher)
 				setattr(self, scriptAttrName, dispatcher.__get__(self))
 		
-		for gestureId, (scope, action) in ChainMap(
-			criteria.gestures, rule.gestures
-		).items():
+		for gestureId, (scope, action) in criteria.getEffectiveGestures().items():
 			if scope is GestureScope.NORMAL:
-				self.bindGesture(gestureId, action)
+				try:
+					self.bindGesture(gestureId, action)
+				except Exception:
+					# Eg. a custom action no longer defined in the Python code of the WebModule
+					log.exception(
+						f"Could not bind {gestureId!r} to action {action!r}"
+						f" for {webModule.name} / {rule.name}"
+					)
 			else:
 				self.bindSpecialGesture(gestureId, scope, action)
 	
@@ -1473,6 +1470,15 @@ class Result(ScriptableObject):
 		else:
 			self.script_moveto(None, fromSpeak=True)
 	
+	def script_unavailable(self, gesture):
+		if self.properties.sayName:
+			# Translators: Announced when pressing a gesture bound to the unavailable action with "Speak rule name" enabled
+			msg = _("{rule}: Not available here").format(rule=self.label)
+		else:
+			# Translators: Announced when pressing a gesture bound to the unavailable action
+			msg = _("Not available here")
+		ui.message(msg)
+
 	def script_mouseMove(self, gesture):
 		rule = self.rule
 		if not rule.ruleManager.checkReady():
@@ -1827,6 +1833,8 @@ class Criteria(ScriptableObject):
 		self.startSelector: Selector = None
 		self.endSelector: Selector = None
 		self.gestures = {}
+		self.disabledGestures: set[str] = set()
+		"""Identifiers of the Rule level gestures disabled for this alternative."""
 		self.properties = CriteriaProperties(self)
 		self.load(data)
 	
@@ -1844,10 +1852,12 @@ class Criteria(ScriptableObject):
 			self.endSelector = Selector(self, selector["end"])
 		else:
 			self.nodeSelector = Selector(self, selector)
+		# A `null` binding disables the Rule level binding for this alternative
+		bindings, self.disabledGestures = splitGestures(data.pop("gestures", {}))
 		self.gestures = {
 			gestureId: (GestureScope(scopeName), action)
 			for gestureId, (scopeName, action)
-			in data.pop("gestures", {}).items()
+			in bindings.items()
 		}
 		self.properties.load(data.pop("properties", {}))
 		if data:
@@ -1878,14 +1888,31 @@ class Criteria(ScriptableObject):
 				"start": self.startSelector.dump(),
 				"end": self.endSelector.dump(),
 			}
-		gestures = {
-			gestureId: (scope.value, actionId)
-			for gestureId, (scope, actionId) in self.gestures.items()
-		}
+		gestures = joinGestures(
+			{
+				gestureId: (scope.value, actionId)
+				for gestureId, (scope, actionId) in self.gestures.items()
+			},
+			self.disabledGestures,
+		)
 		setIfNotDefault("gestures", gestures, {})
 		setIfNotDefault("properties", self.properties.dump(), {})
 
 		return data
+	
+	def getEffectiveGestures(self) -> dict[str, tuple[GestureScope, str]]:
+		"""The gesture bindings applying to the Results of this alternative.
+		
+		Merges the Rule and Criteria level bindings, the latter replacing the former,
+		and omits the Rule level bindings disabled for this alternative.
+		Keyed by normalized gesture identifier.
+		"""
+		return getEffectiveGestures(
+			self.rule.gestures,
+			self.gestures,
+			self.disabledGestures,
+			normalize=inputCore.normalizeGestureIdentifier,
+		)
 	
 	def iterResults(self):
 		rule = self.rule
@@ -1930,6 +1957,9 @@ class Rule(ScriptableObject):
 		self.inReferenceCycle = False
 		"""Whether this rule refers to itself, directly or not (see `RuleManager._updateReferenceCycles`)."""
 		self.alternativesMode = AlternativesMode.FIRST
+		self.gestures = {}
+		self.disabledGestures: set[str] = set()
+		"""Identifiers of the disabled (`null`) gestures at Rule level."""
 		self.properties = RuleProperties(self)
 		self.load(data)
 
@@ -1953,10 +1983,13 @@ class Rule(ScriptableObject):
 		data["name"] = self.name
 		data["type"] = self.type
 		setIfNotNoneOrEmptyString("comment", self.comment)
-		gestures = {
-			gestureId: (scope.value, actionId)
-			for gestureId, (scope, actionId) in self.gestures.items()
-		}
+		gestures = joinGestures(
+			{
+				gestureId: (scope.value, actionId)
+				for gestureId, (scope, actionId) in self.gestures.items()
+			},
+			self.disabledGestures,
+		)
 		setIfNotDefault("gestures", gestures, {})
 		if self.criteria:
 			items = data["criteria"] = []
@@ -1976,10 +2009,11 @@ class Rule(ScriptableObject):
 		self.alternativesMode = AlternativesMode(
 			data.pop("alternativesMode", AlternativesMode.FIRST.value)
 		)
+		bindings, self.disabledGestures = splitGestures(data.pop("gestures", {}))
 		self.gestures = {
 			gestureId: (GestureScope(scopeName), action)
 			for gestureId, (scopeName, action)
-			in data.pop("gestures", {}).items()
+			in bindings.items()
 		}
 		self.properties.load(data.pop("properties", {}))
 		if data:

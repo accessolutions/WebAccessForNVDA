@@ -51,6 +51,7 @@ from ...config import EditorMode, UiMode, getUiMode
 from ... import webModuleHandler
 from ...ruleHandler import RuleManager, ruleTypes
 from ...ruleHandler.alternatives import AlternativesMode
+from ...ruleHandler.gestureBindings import getEffectiveGestures, splitGestures
 from ...ruleHandler.references import findCaseInsensitiveHomonyms, getRuleNameError
 from ...ruleHandler.controlMutation import (
 	MUTATIONS_BY_RULE_TYPE,
@@ -69,11 +70,10 @@ from .. import (
 	showContextualDialog,
 	stripAccel,
 	stripAccelAndColon,
-	stripAccelAndColon,
 )
 from . import criteriaEditor, gestureBinding, saveRule
 from .abc import RuleAwarePanelBase
-from .gestures import GesturesPanelBase
+from .gestures import GesturesPanelBase, getGesturesSummary
 from .properties import (
 	EditorType,
 	Property,
@@ -115,6 +115,17 @@ def getSummary(context, data):
 		ruleTypes.ruleTypeLabels.get(ruleType, "")
 	))
 
+	# Gestures
+	if ruleType in ruleTypes.ACTION_TYPES:
+		subParts = [
+			"  " + label
+			for label in getGesturesSummary(context, data.get("gestures", {}))
+		]
+		if subParts:
+			# Translators: The label for a section on the Rule Summary report
+			parts.append(_("{section}:").format(section=GesturesPanel.title))
+			parts.extend(subParts)
+
 	# Properties
 	subParts = []
 	props = Properties(context, data.get("properties", {}), iterOnlyFirstMap=True)
@@ -135,7 +146,9 @@ def getSummary(context, data):
 		if len(criteriaSets) == 1:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Criteria:"))
-			parts.append(criteriaEditor.getSummary(context, criteriaSets[0], indent="  "))
+			parts.append(criteriaEditor.getSummary(
+				context, criteriaSets[0], indent="  ", ruleData=data
+			))
 		else:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Multiple criteria sets:"))
@@ -155,19 +168,20 @@ def getSummary(context, data):
 					altHeader = _("Alternative #{index}:").format(index=index + 1)
 				subParts.append("  " + altHeader)
 				subParts.append(criteriaEditor.getSummary(
-					context, alternative, indent="    ", condensed=True
+					context, alternative, indent="    ", condensed=True, ruleData=data
 				))
 		parts.extend(subParts)
 	return "\n".join(parts)
 
 
 def supportsSimpleMode(context):
+	"""Whether the rule has at most one alternative (Criteria).
+	
+	The simple mode of the Rule editor summarizes this alternative, including
+	its gestures and properties overrides, if any.
+	"""
 	alternatives = context.get("data", {}).get("rule", {}).get("criteria", [])
-	if not alternatives:
-		return True
-	if len(alternatives) > 1:
-		return False
-	return True
+	return len(alternatives) <= 1
 
 
 class RuleEditorTreeContextualPanel(RuleAwarePanelBase, TreeContextualPanel):
@@ -644,10 +658,23 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 				data = deepcopy(data[0])
 				# Keep the Rule level properties and gestures of the pasted rule,
 				# those of its alternative taking precedence.
-				for name in ("properties", "gestures"):
-					merged = {**ruleData.get(name, {}), **data.get(name, {})}
-					if merged:
-						data[name] = merged
+				properties = {**ruleData.get("properties", {}), **data.get("properties", {})}
+				if properties:
+					data["properties"] = properties
+				else:
+					data.pop("properties", None)
+				ruleBindings, _ = splitGestures(ruleData.get("gestures", {}))
+				altBindings, altDisabled = splitGestures(data.get("gestures", {}))
+				gestures = getEffectiveGestures(
+					ruleBindings,
+					altBindings,
+					altDisabled,
+					normalize=inputCore.normalizeGestureIdentifier,
+				)
+				if gestures:
+					data["gestures"] = gestures
+				else:
+					data.pop("gestures", None)
 			except (AttributeError, IndexError, KeyError, TypeError):
 				wx.Bell()
 				return

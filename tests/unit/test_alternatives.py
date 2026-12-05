@@ -63,8 +63,23 @@ def _loadRuleHandlerModule():
 			raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
 	class FakeScriptableObject(FakeAutoPropertyObject):
+		def bindGesture(self, gestureIdentifier, scriptName):
+			if not hasattr(self, "_gestureMap"):
+				self._gestureMap = {}
+			self._gestureMap[normalizeGestureIdentifier(gestureIdentifier)] = getattr(
+				self, f"script_{scriptName}"
+			)
+
 		def bindGestures(self, gestures):
-			pass
+			for k, v in gestures.items():
+				self.bindGesture(k, v)
+
+		def getScript(self, gesture):
+			gestureMap = getattr(self, "_gestureMap", {})
+			for identifier in gesture.normalizedIdentifiers:
+				if identifier in gestureMap:
+					return gestureMap[identifier]
+			return None
 
 	class FakeOffsets:
 		def __init__(self, startOffset=0, endOffset=0):
@@ -75,6 +90,10 @@ def _loadRuleHandlerModule():
 		def __getattr__(self, name):
 			return name
 
+	def normalizeGestureIdentifier(identifier):
+		source, main = identifier.lower().split(":", 1)
+		return f"{source}:{'+'.join(sorted(main.split('+')))}"
+
 	stub("wx")
 	stub("api")
 	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject})
@@ -84,7 +103,7 @@ def _loadRuleHandlerModule():
 		"Role": FakeEnum(),
 		"State": FakeEnum(),
 	})
-	stub("inputCore")
+	stub("inputCore", {"normalizeGestureIdentifier": normalizeGestureIdentifier})
 	stub("mouseHandler")
 	stub("queueHandler")
 	stub("scriptHandler")
@@ -280,6 +299,86 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		mgr._results = [r1, r2, r3]
 		self.assertEqual(mgr.getPageTypes(), ["Home", "Search"])
 
+	def test_localGestureNotFoundLocallyFallback(self):
+		webMod = _DummyObj(name="TestModule", layers=[])
+		mgr = self.rh.RuleManager(webMod)
+		nodeManager = _DummyObj(isReady=True, identifier=1, treeInterceptor=None)
+		mgr._nodeManager = weakref.ref(nodeManager)
+		mgr.nodeManagerIdentifier = 1
+		mgr._ready = True
+
+		rule = self.rh.Rule(mgr, {
+			"name": "LocalRule",
+			"type": "marker",
+			"gestures": {"kb:b+control+shift": ("normal", "moveto")},
+			"criteria": [{
+				"selector": {},
+				"gestures": {"kb:a": ("local", "moveto"), "kb:control+shift+b": None},
+			}],
+		})
+		node = _DummyObj(offset=10, size=5)
+		result = rule.createResult(rule.criteria[0], node, self.rh.textInfos.offsets.Offsets(10, 15), 0)
+		rule._results = [result]
+		mgr._results = [result]
+		mgr.getActiveRules = lambda: [rule]
+
+		gLocal = SimpleNamespace(normalizedIdentifiers=["kb:a"])
+		self.assertEqual(mgr.getScript(gLocal), rule.script_notFoundLocally)
+
+		gDisabled = SimpleNamespace(normalizedIdentifiers=["kb:b+control+shift"])
+		self.assertIsNone(mgr.getScript(gDisabled))
+
+		gUnbound = SimpleNamespace(normalizedIdentifiers=["kb:control+shift+z"])
+		self.assertIsNone(mgr.getScript(gUnbound))
+
+	def test_ruleLevelDisabledGestureRoundTripAndOverride(self):
+		webMod = _DummyObj(name="TestModule", layers=[])
+		mgr = self.rh.RuleManager(webMod)
+		nodeManager = _DummyObj(isReady=True, identifier=1, treeInterceptor=None)
+		mgr._nodeManager = weakref.ref(nodeManager)
+		mgr.nodeManagerIdentifier = 1
+		mgr._ready = True
+		rule = self.rh.Rule(mgr, {
+			"name": "DisabledRule",
+			"type": "marker",
+			"gestures": {"kb:control+e+shift": None},
+			"criteria": [
+				{"selector": {}, "gestures": {"kb:control+shift+e": ("normal", "speak")}},
+				{"selector": {}},
+			],
+		})
+		self.assertEqual(rule.disabledGestures, {"kb:control+e+shift"})
+		self.assertEqual(rule.gestures, {})
+		self.assertEqual(rule.dump()["gestures"], {"kb:control+e+shift": None})
+		self.assertEqual(
+			rule.criteria[0].getEffectiveGestures(),
+			{"kb:control+e+shift": (self.rh.GestureScope.NORMAL, "speak")},
+		)
+		self.assertEqual(rule.criteria[1].getEffectiveGestures(), {})
+
+	def test_scriptUnavailableRespectsSayName(self):
+		mgr = self._makeDummyRuleManager()
+		ruleSilent = self.rh.Rule(mgr, {
+			"name": "TestRule",
+			"type": "marker",
+			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+		})
+		ruleNamed = self.rh.Rule(mgr, {
+			"name": "TestRule",
+			"type": "marker",
+			"properties": {"sayName": True},
+			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+		})
+		node = _DummyObj(offset=10, size=5)
+		rSilent = ruleSilent.createResult(ruleSilent.criteria[0], node, None, 0)
+		rNamed = ruleNamed.createResult(ruleNamed.criteria[0], node, None, 0)
+		with patch.object(self.rh.ui, "message", create=True) as mockMessage:
+			rSilent.script_unavailable(None)
+			rNamed.script_unavailable(None)
+		self.assertEqual(
+			[call.args[0] for call in mockMessage.call_args_list],
+			["Not available here", "TestRule: Not available here"],
+		)
 
 if __name__ == "__main__":
 	unittest.main()

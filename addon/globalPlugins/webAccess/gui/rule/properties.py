@@ -229,14 +229,13 @@ class Properties(PropertiesBase):
 	@property
 	@logException
 	def ruleType(self) -> str:
-		try:
-			return self._context["data"].get("rule", {}).get("type", None)
-		except KeyError as e1:
-			# Support getSummary calls from Rules Manager
-			try:
-				return self._context["rule"].type
-			except Exception as e2:
-				raise NotImplementedError
+		ruleType = self._context.get("data", {}).get("rule", {}).get("type")
+		if ruleType is not None:
+			return ruleType
+		# Support getSummary calls from Rules Manager (including when opened from WebModule manager)
+		if "rule" in self._context:
+			return self._context["rule"].type
+		raise NotImplementedError
 	
 	def getProperty(self, name: str) -> Property:
 		if name not in self.getSupportedPropertiesName():

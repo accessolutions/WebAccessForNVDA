@@ -29,6 +29,7 @@ __authors__ = (
 )
 
 
+from enum import Enum, auto
 from typing import Any
 import wx
 
@@ -38,15 +39,105 @@ import gui
 from gui import guiHelper
 
 from ...ruleHandler import GestureScope, ruleTypes
+from ...ruleHandler.gestureBindings import getActionLabel
 from ...utils import guarded, translate
 from .. import ContextualSettingsPanel, Change
 from . import gestureBinding
 from .abc import RuleAwarePanelBase
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 
 addonHandler.initTranslation()
+
+
+class BindingKind(Enum):
+	"""The kind of an entry in a Gestures panel."""
+
+	OWN = auto()
+	"""Defined at this level, not replacing any inherited binding."""
+	OVERRIDE = auto()
+	"""Defined at this level, replacing an inherited binding (Criteria level only)."""
+	EQUAL = auto()
+	"""Defined at this level with the same binding as the inherited one (Criteria level only)."""
+	DISABLED = auto()
+	"""Disabled binding (`None`), letting the gesture reach the page."""
+	INHERITED = auto()
+	"""Inherited binding, applying as is (Criteria level only)."""
+
+
+def iterBindingEntries(
+	own: Mapping[str, Sequence[str] | None],
+	inherited: Mapping[str, Sequence[str] | None],
+):
+	"""Yield `(gestureId, kind, (scope, action) | None)` for each binding, sorted by gesture.
+
+	`own`: The bindings defined at the edited level (`None` for disabled bindings).
+	`inherited`: The bindings inherited by the edited level (empty at Rule level).
+	The identifiers of the inherited bindings are matched once normalized.
+	"""
+	normalize = inputCore.normalizeGestureIdentifier
+	ownNormalized = {normalize(id): id for id in own}
+	entries = {}
+	for id, binding in inherited.items():
+		ownId = ownNormalized.get(normalize(id))
+		if ownId is None:
+			entries[id] = (BindingKind.INHERITED, binding)
+		elif own[ownId] is None:
+			if binding is None:
+				entries[ownId] = (BindingKind.EQUAL, None)
+			else:
+				entries[ownId] = (BindingKind.DISABLED, binding)
+		elif binding is not None and tuple(own[ownId]) == tuple(binding):
+			entries[ownId] = (BindingKind.EQUAL, own[ownId])
+		else:
+			entries[ownId] = (BindingKind.OVERRIDE, own[ownId])
+	for id, binding in own.items():
+		if id in entries:
+			continue
+		if binding is None:
+			# Defined as disabled at this level (or disabling a binding removed from the rule)
+			entries[id] = (BindingKind.DISABLED, None)
+		else:
+			entries[id] = (BindingKind.OWN, binding)
+	for id in sorted(entries):
+		kind, binding = entries[id]
+		yield id, kind, binding
+
+
+def getBindingLabel(
+	actions: Mapping[str, str],
+	gestureIdentifier: str,
+	kind: BindingKind,
+	binding: Sequence[str] | None,
+) -> str:
+	main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)[1]
+	if kind is BindingKind.DISABLED or binding is None:
+		# Translators: A disabled gesture binding on the editor dialogs
+		label = _("{gesture}: Disabled, reaches the page").format(gesture=main)
+		if kind is BindingKind.INHERITED:
+			# Translators: Mention for an inherited gesture binding on the Criteria editor
+			label += " " + _("(inherited from the rule)")
+		elif kind is BindingKind.EQUAL:
+			# Translators: Mention for an override equal to the rule's value
+			label += " " + _("(same as the rule)")
+		return label
+	scope, action = binding
+	actionDName = getActionLabel(actions, action)
+	# Translators: A gesture binding on the editor dialogs
+	label = _("{gesture}: {action}").format(gesture=main, action=actionDName)
+	if scope != GestureScope.NORMAL.value:
+		label += f" - {SCOPE_LABELS[scope]}"
+	if kind is BindingKind.INHERITED:
+		# Translators: Mention for an inherited gesture binding on the Criteria editor
+		label += " " + _("(inherited from the rule)")
+	elif kind is BindingKind.OVERRIDE:
+		# Translators: Mention for a gesture binding replacing that of the rule on the Criteria editor
+		label += " " + _("(replaces the rule shortcut)")
+	elif kind is BindingKind.EQUAL:
+		# Translators: Mention for an override equal to the rule's value
+		label += " " + _("(same as the rule)")
+	return label
 
 
 SCOPE_LABELS = {
@@ -55,6 +146,21 @@ SCOPE_LABELS = {
 	# Translators: The label for a gesture binding scope
 	GestureScope.LOCAL.value: _("Local scope"),
 }
+
+
+def getGesturesSummary(
+	context: Mapping[str, Any],
+	own: Mapping[str, Sequence[str] | None],
+	inherited: Mapping[str, Sequence[str]] = None,
+) -> list[str]:
+	"""The labels of the bindings defined at the summarized level, omitting inherited ones."""
+	actions = context["webModule"].ruleManager.getActions()
+	return [
+		getBindingLabel(actions, gestureIdentifier, kind, binding)
+		for gestureIdentifier, kind, binding in iterBindingEntries(own, inherited or {})
+		if kind is not BindingKind.INHERITED
+	]
+
 
 class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	"""ABC for Gestures panels
@@ -103,6 +209,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		
 		row += 1
 		item = self.gesturesListBox = wx.ListBox(self, size=scale(-1, 100))
+		item.Bind(wx.EVT_LISTBOX, self.onGesturesListBox)
 		items.append(item)
 		gbSizer.Add(item, pos=(row, col), span=(6, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableCol(col)
@@ -153,8 +260,19 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	
 	def getSelectedGesture(self):
 		index = self.gesturesListBox.Selection
-		return self.gesturesListBox.GetClientData(index) if index > -1 else None
-	
+		return self.gesturesListBox.GetClientData(index)[0] if index > -1 else None
+
+	def getInheritedGestures(self) -> Mapping[str, Sequence[str] | None]:
+		"""The bindings inherited by the edited level, as `{gestureId: (scope, action) | None}`.
+
+		Empty at Rule level. Overridden for alternatives (Criteria).
+		"""
+		return {}
+
+	def iterEntries(self):
+		"""Yield `(gestureId, kind, (scope, action) | None)` for each entry of the list, sorted."""
+		return iterBindingEntries(self.gesturesMap, self.getInheritedGestures())
+
 	@guarded
 	def onAddGesture(self, evt):
 		context = self.context
@@ -166,23 +284,41 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 			self.onGestureChange(Change.CREATION, id)
 		del data["gestureBinding"]
 		del data["gestures"]
-	
+
 	@guarded
 	def onDeleteGesture(self, evt):
-		index = self.gesturesListBox.Selection
-		id = self.gesturesListBox.GetClientData(index)
+		id = self.getSelectedGesture()
 		del self.gesturesMap[id]
-		self.onGestureChange(Change.DELETION, index)
+		self.onGestureChange(Change.DELETION, id)
 
 	@guarded
 	def onEditGesture(self, evt):
 		context = self.context
-		id = self.getSelectedGesture()
+		id, kind = self.gesturesListBox.GetClientData(self.gesturesListBox.Selection)
 		data = context["data"]
 		gestures = data["gestures"] = self.gesturesMap
-		scope, action = gestures[id]
+		if kind in (BindingKind.INHERITED, BindingKind.DISABLED):
+			# Editing an inherited or disabled binding edits an override / binding at this level
+			normId = inputCore.normalizeGestureIdentifier(id)
+			inherited = next((
+				binding for inhId, binding in self.getInheritedGestures().items()
+				if inputCore.normalizeGestureIdentifier(inhId) == normId
+			), None)
+			scope = (
+				inherited[0]
+				if inherited
+				else GestureScope.NORMAL.value
+			)
+			if kind is BindingKind.DISABLED or inherited is None:
+				action = gestureBinding.DISABLE_ACTION
+			else:
+				action = inherited[1]
+		else:
+			scope, action = gestures[id]
 		data["gestureBinding"] = {
-			"gestureIdentifier": id, "action": action, "scope": scope
+			"gestureIdentifier": id,
+			"action": action,
+			"scope": scope,
 		}
 		if gestureBinding.show(context=context, parent=self):
 			id = data["gestureBinding"]["gestureIdentifier"]
@@ -191,35 +327,40 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		del data["gestures"]
 	
 	def onGestureChange(self, change: Change, id: str):
-		if change is Change.DELETION:
-			index = None
 		self.updateGesturesListBox(selectId=id, focus=True)
 	
 	def updateGesturesListBox(self, selectId: str = None, focus: bool = False):
 		mgr = self.getRuleManager()
-		map = self.gesturesMap
 		if selectId is None:
 			selectId = self.getSelectedGesture()
 		listBox = self.gesturesListBox
 		listBox.Clear()
 		selectIndex = 0
-		for index, (gestureIdentifier, (scope, action)) in enumerate(map.items()):
-			source, main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)
-			actionDName = mgr.getActions().get(action, f"*{action}")
-				# Translators: A gesture binding on the editor dialogs
-			label = "{gesture}: {action}".format(gesture=main, action=actionDName)
-			if scope != GestureScope.NORMAL.value:
-				label += f" - {SCOPE_LABELS[scope]}"
-			listBox.Append(label, gestureIdentifier)
-			if gestureIdentifier == selectId:
+		actions = mgr.getActions()
+		normalize = inputCore.normalizeGestureIdentifier
+		normalizedSelectId = normalize(selectId) if selectId else None
+		for index, (gestureIdentifier, kind, binding) in enumerate(self.iterEntries()):
+			label = getBindingLabel(actions, gestureIdentifier, kind, binding)
+			listBox.Append(label, (gestureIdentifier, kind))
+			if normalizedSelectId and normalize(gestureIdentifier) == normalizedSelectId:
 				selectIndex = index
-		if self.gesturesMap:
+		if listBox.Count:
 			listBox.SetSelection(selectIndex)
-		enableBtn = listBox.Selection > -1
-		for btn in (self.deleteButton, self.editButton):
-			btn.Enable(enableBtn)
+		self.updateButtons()
 		if focus:
 			self.gesturesListBox.SetFocus()
+
+	def updateButtons(self):
+		listBox = self.gesturesListBox
+		index = listBox.Selection
+		enableBtn = index > -1
+		kind = listBox.GetClientData(index)[1] if enableBtn else None
+		self.editButton.Enable(enableBtn)
+		self.deleteButton.Enable(enableBtn and kind is not BindingKind.INHERITED)
+
+	@guarded
+	def onGesturesListBox(self, evt):
+		self.updateButtons()
 	
 	@guarded
 	def onPanelActivated(self):

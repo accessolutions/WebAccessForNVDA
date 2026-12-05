@@ -41,6 +41,11 @@ import speech
 import ui
 
 from ...ruleHandler import GestureScope
+from ...ruleHandler.gestureBindings import (
+	UNAVAILABLE_ACTION,
+	UNAVAILABLE_ACTION_LABEL,
+	getActionLabel,
+)
 from ...utils import guarded, logException
 from .. import ScalingMixin, showContextualDialog
 
@@ -58,6 +63,11 @@ SCOPE_LABELS = {
 	# Translators: Gesture Scope
 	GestureScope.LOCAL.value: pgettext("webAccess.gestureScope", "local"),
 }
+
+# Sentinel UI action representing a `None` (disabled, reaches the page) Criteria binding.
+DISABLE_ACTION = "__disable__"
+# Translators: An action in the Input Gesture dialog at Criteria level
+DISABLE_ACTION_LABEL = pgettext("webAccess.action", "Disable (let the key reach the page)")
 
 
 class GestureBindingDialog(wx.Dialog, ScalingMixin):
@@ -146,6 +156,8 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		actions = data["actions"] = {None: _("Select an action")}
 		mgr = context["webModule"].ruleManager
 		actions.update(mgr.getActions())
+		actions[UNAVAILABLE_ACTION] = UNAVAILABLE_ACTION_LABEL
+		actions[DISABLE_ACTION] = DISABLE_ACTION_LABEL
 		action = data.get("action")
 		if action is not None and action not in actions:
 			actions[action] = f"*{action}"
@@ -155,11 +167,13 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		scope = data.setdefault("scope", GestureScope.NORMAL.value)
 		self.scopeChoice.AppendItems(tuple(SCOPE_LABELS.values()))
 		self.scopeChoice.Selection = tuple(SCOPE_LABELS.keys()).index(scope)
+		self.scopeChoice.Enable(action != DISABLE_ACTION)
 	
 	@guarded
 	def onActionChoice(self, evt):
 		data = self.getData()
-		data["action"] = tuple(data["actions"].keys())[evt.Selection]
+		action = data["action"] = tuple(data["actions"].keys())[evt.Selection]
+		self.scopeChoice.Enable(action != DISABLE_ACTION)
 		evt.Skip()
 	
 	@guarded
@@ -205,14 +219,42 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			self.actionChoice.SetFocus()
 			return
 		gestures = self.context["data"]["gestures"]
-		oldId = data.pop("oldId")
-		newId = data["gestureIdentifier"] = data.pop("newId")
+		oldId = data["oldId"]
+		newId = data["newId"]
+		normalize = inputCore.normalizeGestureIdentifier
+		conflict = next((
+			id for id in gestures
+			if id != oldId and normalize(id) == normalize(newId)
+		), None)
+		if conflict is not None:
+			binding = gestures[conflict]
+			if binding is None:
+				# Translators: A prompt for confirmation on the Input Gesture dialog
+				msg = _("This shortcut is currently disabled. Do you want to replace it?")
+			else:
+				# Translators: A prompt for confirmation on the Input Gesture dialog
+				msg = _('This shortcut is already bound to "{action}". Do you want to replace it?').format(
+					action=getActionLabel(data["actions"], binding[1])
+				)
+			if gui.messageBox(
+				msg,
+				self.Title,
+				wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+				self
+			) != wx.YES:
+				self.gestureInput.SetFocus()
+				return
+		del data["oldId"]
+		data["gestureIdentifier"] = data.pop("newId")
 		scope = data["scope"]
 		action = data["action"]
 		tmp = gestures.copy()
 		if oldId:
-			del tmp[oldId]
-		tmp[newId] = (scope, action)
+			# The old identifier is absent when overriding an inherited binding
+			tmp.pop(oldId, None)
+		if conflict is not None:
+			del tmp[conflict]
+		tmp[newId] = None if action == DISABLE_ACTION else (scope, action)
 		gestures.clear()
 		gestures.update({k : tmp[k] for k in sorted(tmp)})
 		data["index"] = tuple(gestures.keys()).index(newId)
