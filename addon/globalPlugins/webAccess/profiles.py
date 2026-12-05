@@ -83,11 +83,11 @@ class ProfileContext:
 	def getPageTypes(self) -> list[str]:
 		from .ruleHandler import ruleTypes
 		# Not using `RuleManager.getPageTypes` as it waits for ongoing updates.
-		return [
+		return list(dict.fromkeys(
 			result.rule.name
 			for result in self.webModules[0].ruleManager.getResults()
 			if result.rule.type == ruleTypes.PAGE_TYPE
-		]
+		))
 
 	def getResultsAtCaret(self) -> tuple["Result", ...]:
 		"""The Results containing the caret, for all the WebModules active on the document.

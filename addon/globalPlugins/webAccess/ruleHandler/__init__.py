@@ -857,7 +857,7 @@ class RuleManager(ScriptableObject):
 			if not self.isReady:
 				return types
 			for result in self.getResults():
-				if result.rule.type == ruleTypes.PAGE_TYPE:
+				if result.rule.type == ruleTypes.PAGE_TYPE and result.rule.name not in types:
 					types.append(result.rule.name)
 			return types
 
