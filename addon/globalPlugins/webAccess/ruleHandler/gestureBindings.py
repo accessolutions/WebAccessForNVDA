@@ -56,8 +56,9 @@ T = TypeVar("T")
 UNAVAILABLE_ACTION = "unavailable"
 """Built-in action announcing that a gesture is not available for the matched alternative.
 
-Meant to disable a Rule level binding on an alternative, while letting the user know.
-Not offered in the actions lists, as it is meaningless elsewhere.
+Meant for Criteria (alternative) level bindings to override or explicitly signal an
+unavailable gesture while letting the user know. Offered only in Criteria gesture actions,
+as it is meaningless at Rule level or as an auto action.
 """
 
 # Translators: The name of the action announcing a disabled gesture is unavailable

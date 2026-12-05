@@ -41,7 +41,11 @@ import speech
 import ui
 
 from ...ruleHandler import GestureScope
-from ...ruleHandler.gestureBindings import getActionLabel
+from ...ruleHandler.gestureBindings import (
+	UNAVAILABLE_ACTION,
+	UNAVAILABLE_ACTION_LABEL,
+	getActionLabel,
+)
 from ...utils import guarded, logException
 from .. import ScalingMixin, showContextualDialog
 
@@ -147,6 +151,8 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		actions = data["actions"] = {None: _("Select an action")}
 		mgr = context["webModule"].ruleManager
 		actions.update(mgr.getActions())
+		if data.pop("allowUnavailable", False):
+			actions[UNAVAILABLE_ACTION] = UNAVAILABLE_ACTION_LABEL
 		action = data.get("action")
 		if action is not None and action not in actions:
 			actions[action] = f"*{action}"

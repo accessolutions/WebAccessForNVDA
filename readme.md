@@ -344,11 +344,12 @@ Keyboard shortcuts:
 
  - The shortcuts of the rule are listed as "inherited from the rule".
  - A shortcut defined on the alternative adds to those of the rule, or replaces
-   the one of the rule for the same key combination.
- - "Disable" disables a shortcut of the rule for this alternative, choosing
-   either to let the key combination reach the web page as if it was not
-   assigned, or to announce that the shortcut is not available here.
-   "Restore" enables it again.
+   the one of the rule for the same key combination. Choosing the "Announce
+   as unavailable" action consumes the key and announces that the shortcut is
+   not available here.
+ - "Disable" disables a shortcut of the rule for this alternative so that the
+   key combination reaches the web page as if it was not assigned. "Restore"
+   enables it again.
 
 
 

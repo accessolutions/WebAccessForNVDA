@@ -39,7 +39,7 @@ import gui
 from gui import guiHelper
 
 from ...ruleHandler import GestureScope, ruleTypes
-from ...ruleHandler.gestureBindings import UNAVAILABLE_ACTION, getActionLabel, isUnavailableBinding
+from ...ruleHandler.gestureBindings import getActionLabel
 from ...utils import guarded, translate
 from .. import ContextualSettingsPanel, Change
 from . import gestureBinding
@@ -60,8 +60,6 @@ class BindingKind(Enum):
 	"""Defined at this level, replacing an inherited binding (Criteria level only)."""
 	DISABLED = auto()
 	"""Inherited binding disabled at this level, the gesture reaching the page (Criteria level only)."""
-	UNAVAILABLE = auto()
-	"""Inherited binding disabled at this level, announced as unavailable (Criteria level only)."""
 	INHERITED = auto()
 	"""Inherited binding, applying as is (Criteria level only)."""
 
@@ -72,8 +70,7 @@ def iterBindingEntries(
 ):
 	"""Yield `(gestureId, kind, (scope, action))` for each binding, sorted by gesture.
 
-	`own`: The bindings defined at the edited level, `None` or the "unavailable" action
-	disabling an inherited one.
+	`own`: The bindings defined at the edited level, `None` disabling an inherited one.
 	`inherited`: The bindings inherited by the edited level (empty at Rule level).
 	The identifiers of the inherited bindings are matched once normalized.
 	"""
@@ -86,8 +83,6 @@ def iterBindingEntries(
 			entries[id] = (BindingKind.INHERITED, binding)
 		elif own[ownId] is None:
 			entries[ownId] = (BindingKind.DISABLED, binding)
-		elif isUnavailableBinding(own[ownId]):
-			entries[ownId] = (BindingKind.UNAVAILABLE, own[ownId])
 		else:
 			entries[ownId] = (BindingKind.OVERRIDE, own[ownId])
 	for id, binding in own.items():
@@ -96,8 +91,6 @@ def iterBindingEntries(
 		if binding is None:
 			# Disabling a binding the rule no longer defines: Listed so that it can be removed
 			entries[id] = (BindingKind.DISABLED, (GestureScope.NORMAL.value, None))
-		elif isUnavailableBinding(binding):
-			entries[id] = (BindingKind.UNAVAILABLE, binding)
 		else:
 			entries[id] = (BindingKind.OWN, binding)
 	for id in sorted(entries):
@@ -116,11 +109,6 @@ def getBindingLabel(
 	if kind is BindingKind.DISABLED:
 		# Translators: A disabled gesture binding on the Criteria editor
 		return _("{gesture}: Disabled for this criteria set, reaches the page").format(gesture=main)
-	if kind is BindingKind.UNAVAILABLE:
-		# Translators: A disabled gesture binding on the Criteria editor
-		return _("{gesture}: Disabled for this criteria set, announced as unavailable").format(
-			gesture=main
-		)
 	actionDName = getActionLabel(actions, action)
 	# Translators: A gesture binding on the editor dialogs
 	label = _("{gesture}: {action}").format(gesture=main, action=actionDName)
@@ -257,6 +245,8 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		index = self.gesturesListBox.Selection
 		return self.gesturesListBox.GetClientData(index)[0] if index > -1 else None
 
+	supportsUnavailable = False
+
 	def getInheritedGestures(self) -> Mapping[str, Sequence[str]]:
 		"""The bindings inherited by the edited level, as `{gestureId: (scope, action)}`.
 
@@ -272,49 +262,21 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	def onAddGesture(self, evt):
 		context = self.context
 		data = context["data"]
-		data["gestureBinding"] = {}
+		data["gestureBinding"] = {"allowUnavailable": self.supportsUnavailable}
 		data["gestures"] = self.gesturesMap
 		if gestureBinding.show(context, self):
 			id = data["gestureBinding"]["gestureIdentifier"]
 			self.onGestureChange(Change.CREATION, id)
 		del data["gestureBinding"]
 		del data["gestures"]
-	
-	def promptDisableMode(self) -> bool | None:
-		"""Ask how to disable an inherited binding.
-
-		Returns `True` to announce the gesture as unavailable, `False` to let it reach
-		the page, `None` if cancelled.
-		"""
-		menu = wx.Menu()
-		# Translators: A choice when disabling a rule gesture on the Criteria editor
-		passItem = menu.Append(wx.ID_ANY, _("Let the key reach the page"))
-		# Translators: A choice when disabling a rule gesture on the Criteria editor
-		announceItem = menu.Append(wx.ID_ANY, _("Announce the shortcut is not available here"))
-		try:
-			menuId = self.GetPopupMenuSelectionFromUser(menu)
-		finally:
-			menu.Destroy()
-		if menuId == passItem.Id:
-			return False
-		elif menuId == announceItem.Id:
-			return True
-		return None
 
 	@guarded
 	def onDeleteGesture(self, evt):
 		index = self.gesturesListBox.Selection
 		id, kind = self.gesturesListBox.GetClientData(index)
 		if kind is BindingKind.INHERITED:
-			# Disable the inherited binding at this level
-			announce = self.promptDisableMode()
-			if announce is None:
-				return
-			if announce:
-				scope = self.getInheritedGestures()[id][0]
-				self.gesturesMap[id] = (scope, UNAVAILABLE_ACTION)
-			else:
-				self.gesturesMap[id] = None
+			# Disable the inherited binding at this level (let the key reach the page)
+			self.gesturesMap[id] = None
 		else:
 			# Remove the binding defined at this level, or re-enable the inherited one
 			del self.gesturesMap[id]
@@ -326,7 +288,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		id, kind = self.gesturesListBox.GetClientData(self.gesturesListBox.Selection)
 		data = context["data"]
 		gestures = data["gestures"] = self.gesturesMap
-		if kind in (BindingKind.INHERITED, BindingKind.DISABLED, BindingKind.UNAVAILABLE):
+		if kind in (BindingKind.INHERITED, BindingKind.DISABLED):
 			# Editing creates a binding at this level, replacing the inherited one
 			normId = inputCore.normalizeGestureIdentifier(id)
 			inherited = next((
@@ -341,7 +303,10 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		else:
 			scope, action = gestures[id]
 		data["gestureBinding"] = {
-			"gestureIdentifier": id, "action": action, "scope": scope
+			"gestureIdentifier": id,
+			"action": action,
+			"scope": scope,
+			"allowUnavailable": self.supportsUnavailable,
 		}
 		if gestureBinding.show(context=context, parent=self):
 			id = data["gestureBinding"]["gestureIdentifier"]
@@ -385,7 +350,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		if kind is BindingKind.INHERITED:
 			# Translators: The label for a button on the Criteria editor dialog
 			label = _("&Disable")
-		elif kind in (BindingKind.DISABLED, BindingKind.UNAVAILABLE):
+		elif kind is BindingKind.DISABLED:
 			# Translators: The label for a button on the Criteria editor dialog
 			label = _("&Restore")
 		else:
