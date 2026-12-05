@@ -66,6 +66,9 @@ def _loadRuleHandlerModule():
 		def bindGestures(self, gestures):
 			pass
 
+		def getScript(self, gesture):
+			return None
+
 	class FakeOffsets:
 		def __init__(self, startOffset=0, endOffset=0):
 			self.startOffset = startOffset
@@ -283,6 +286,36 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		r3 = SimpleNamespace(rule=SimpleNamespace(type=ruleTypes.PAGE_TYPE, name="Search"))
 		mgr._results = [r1, r2, r3]
 		self.assertEqual(mgr.getPageTypes(), ["Home", "Search"])
+
+	def test_localGestureNotFoundLocallyFallback(self):
+		webMod = _DummyObj(name="TestModule", layers=[])
+		mgr = self.rh.RuleManager(webMod)
+		nodeManager = _DummyObj(isReady=True, identifier=1, treeInterceptor=None)
+		mgr._nodeManager = weakref.ref(nodeManager)
+		mgr.nodeManagerIdentifier = 1
+		mgr._ready = True
+		mgr.defaultScripts = SimpleNamespace(getScript=lambda g: None)
+
+		rule = self.rh.Rule(mgr, {
+			"name": "LocalRule",
+			"type": "marker",
+			"gestures": {"kb:b": ("normal", "moveto")},
+			"criteria": [{
+				"selector": {},
+				"gestures": {"kb:a": ("local", "moveto"), "kb:b": None},
+			}],
+		})
+		node = _DummyObj(offset=10, size=5)
+		result = rule.createResult(rule.criteria[0], node, self.rh.textInfos.offsets.Offsets(10, 15), 0)
+		rule._results = [result]
+		mgr._results = [result]
+		mgr.getActiveRules = lambda: [rule]
+
+		gLocal = SimpleNamespace(normalizedIdentifiers=["kb:a"])
+		self.assertEqual(mgr.getScript(gLocal), rule.script_notFoundLocally)
+
+		gDisabled = SimpleNamespace(normalizedIdentifiers=["kb:b"])
+		self.assertIsNone(mgr.getScript(gDisabled))
 
 
 if __name__ == "__main__":

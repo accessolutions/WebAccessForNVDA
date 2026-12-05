@@ -534,10 +534,18 @@ class RuleManager(ScriptableObject):
 		# Handle script_notFound fallback, for the rules actually evaluated
 		# (a rule overridden by a homonym in a higher layer is not)
 		for rule in self.getActiveRules():
-			if self.isReady and rule.getResults():
-				# The rule is found, but none of its Results handles this gesture:
-				# It is bound only on alternatives that did not match, or disabled
-				# on those that did. Let the gesture reach the browser.
+			results = rule.getResults() if self.isReady else ()
+			if results:
+				# The rule is found: Skip `script_notFound` (the gesture is bound only
+				# on unmatched alternatives or disabled on matched ones).
+				# Still trigger `script_notFoundLocally` when an active Result binds this
+				# gesture in LOCAL scope (meaning caret is outside its region).
+				if any(
+					identifier in result._specialGestureMap.get(GestureScope.LOCAL, ())
+					for result in results
+					for identifier in gesture.normalizedIdentifiers
+				):
+					return rule.script_notFoundLocally
 				continue
 			func = rule.getScript(gesture)
 			if func is not None:
