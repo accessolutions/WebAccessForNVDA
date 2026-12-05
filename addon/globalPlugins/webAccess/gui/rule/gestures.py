@@ -58,6 +58,8 @@ class BindingKind(Enum):
 	"""Defined at this level, not replacing any inherited binding."""
 	OVERRIDE = auto()
 	"""Defined at this level, replacing an inherited binding (Criteria level only)."""
+	EQUAL = auto()
+	"""Defined at this level with the same binding as the inherited one (Criteria level only)."""
 	DISABLED = auto()
 	"""Disabled binding (`None`), letting the gesture reach the page."""
 	INHERITED = auto()
@@ -82,7 +84,12 @@ def iterBindingEntries(
 		if ownId is None:
 			entries[id] = (BindingKind.INHERITED, binding)
 		elif own[ownId] is None:
-			entries[ownId] = (BindingKind.DISABLED, binding)
+			if binding is None:
+				entries[ownId] = (BindingKind.EQUAL, None)
+			else:
+				entries[ownId] = (BindingKind.DISABLED, binding)
+		elif binding is not None and tuple(own[ownId]) == tuple(binding):
+			entries[ownId] = (BindingKind.EQUAL, own[ownId])
 		else:
 			entries[ownId] = (BindingKind.OVERRIDE, own[ownId])
 	for id, binding in own.items():
@@ -111,6 +118,9 @@ def getBindingLabel(
 		if kind is BindingKind.INHERITED:
 			# Translators: Mention for an inherited gesture binding on the Criteria editor
 			label += " " + _("(inherited from the rule)")
+		elif kind is BindingKind.EQUAL:
+			# Translators: Mention for an override equal to the rule's value
+			label += " " + _("(same as the rule)")
 		return label
 	scope, action = binding
 	actionDName = getActionLabel(actions, action)
@@ -124,6 +134,9 @@ def getBindingLabel(
 	elif kind is BindingKind.OVERRIDE:
 		# Translators: Mention for a gesture binding replacing that of the rule on the Criteria editor
 		label += " " + _("(replaces the rule shortcut)")
+	elif kind is BindingKind.EQUAL:
+		# Translators: Mention for an override equal to the rule's value
+		label += " " + _("(same as the rule)")
 	return label
 
 

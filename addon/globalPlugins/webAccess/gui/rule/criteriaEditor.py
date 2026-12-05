@@ -260,6 +260,7 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 	if ruleData:
 		ruleType = ruleData.get("type")
 		ruleGestures = ruleData.get("gestures", {})
+		ruleProps = ruleData.get("properties", {})
 	elif "rule" in context:
 		rule = context["rule"]
 		ruleType = rule.type
@@ -267,9 +268,11 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 			{k: (s.value, a) for k, (s, a) in rule.gestures.items()},
 			rule.disabledGestures,
 		)
+		ruleProps = rule.properties.dump()
 	else:
 		ruleType = None
 		ruleGestures = {}
+		ruleProps = {}
 	if ruleType in ruleTypes.ACTION_TYPES:
 		subParts = [
 			("  " if not condensed else "") + label
@@ -281,27 +284,38 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 			# Translators: The label for a section on the Criteria Summary report
 			parts.append(_("{section}:").format(section=GesturesPanel.title))
 			if condensed:
-				parts.append(", ".join(subParts))
+				parts.append("  " + ", ".join(subParts))
 			else:
 				parts.extend(subParts)
 	
 	# Properties
 	subParts = []
-	props = Properties(context, data.get("properties", {}), iterOnlyFirstMap=True)
+	props = Properties(context, data.get("properties", {}), ruleProps, iterOnlyFirstMap=True)
 	for prop in props:
+		if prop.value == prop.default:
+			# Translators: An override equal to the inherited rule value on the Criteria Summary report
+			value = _("{value} (same as the rule)").format(value=prop.displayValue)
+		elif prop.name in ruleProps:
+			# Translators: An override replacing a rule property value on the Criteria Summary report
+			value = _("{value} (replaces: {ruleValue})").format(
+				value=prop.displayValue,
+				ruleValue=prop.displayDefault,
+			)
+		else:
+			value = prop.displayValue
 		subParts.append(
 			# Translators: A mention on the Criteria Summary report
 			_("{indent}{field}: {value}").format(
 				indent="  " if not condensed else "",
 				field=prop.displayName,
-				value=prop.displayValue,
+				value=value,
 			)
 		)
 	if subParts:
 		# Translators: The label for a section on the Criteria Summary report
 		parts.append(_("{section}:").format(section=PropertiesPanel.title))
 		if condensed:
-			parts.append(", ".join(subParts))
+			parts.append("  " + ", ".join(subParts))
 		else:
 			parts.extend(subParts)
 
