@@ -182,13 +182,16 @@ class WebAccessBmdtiHelper(TrackedObject):
 			self._rootWebModule = None
 		if webModule is not None:
 			webModule.ruleManager.cancelCheckAutoAction()
+			self._releaseModuleProfiles(webModule)
 		# Reload, which in turn schedules the update of its RuleManager
 		self.rootWebModule
 		profiles.onWebModulesReset()
-		nodeManager = self._nodeManager
-		if nodeManager is not None:
-			from .webAppScheduler import scheduler
-			scheduler.send(eventName="nodeManagerUpdated", nodeManager=nodeManager)
+
+	@classmethod
+	def _releaseModuleProfiles(cls, webModule):
+		profiles.releaseProfiles(webModule)
+		for subModule in webModule.ruleManager.subModules.all():
+			cls._releaseModuleProfiles(subModule)
 	
 	@property
 	@logException

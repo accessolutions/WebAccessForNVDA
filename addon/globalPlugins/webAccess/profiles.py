@@ -457,6 +457,8 @@ class ProfileManager:
 
 	def onWebModulesReset(self):
 		self._warnedMissing.clear()
+		self._stateTreeInterceptor = None
+		self._interval = None
 		self.requestUpdate()
 
 	def onConfigProfileSwitch(self, *args, **kwargs):
@@ -679,6 +681,7 @@ class ProfileManager:
 			# Being updated: Keep the contextual profiles until the update completes.
 			raise _KeepState
 		positions = set(ruleManager.subModules.iterPositions())
+		pageTypeResults = []
 		rangedResults = []
 		for result in ruleManager.getAllResults():
 			try:
@@ -689,7 +692,7 @@ class ProfileManager:
 				if owner not in context.webModules:
 					continue
 				if result.rule.type == ruleTypes.PAGE_TYPE:
-					refs.append((owner, ref))
+					pageTypeResults.append(result)
 					continue
 				# Inclusive end offset, see `containsOffset`
 				positions.add((result.startOffset, result.endOffset + 1))
@@ -700,7 +703,15 @@ class ProfileManager:
 				if self._isSameState(context.treeInterceptor):
 					raise _KeepState
 				log.exception()
-		rangedResults.sort(key=lambda result: (result.startOffset, -result.endOffset))
+		webModuleIndex = {webModule: index for index, webModule in enumerate(context.webModules)}
+		pageTypeResults.sort(key=lambda result: webModuleIndex[result.rule.ruleManager.webModule])
+		for result in pageTypeResults:
+			refs.append((result.rule.ruleManager.webModule, result.properties.profile))
+		rangedResults.sort(key=lambda result: (
+			result.startOffset,
+			-result.endOffset,
+			webModuleIndex[result.rule.ruleManager.webModule],
+		))
 		for result in rangedResults:
 			refs.append((result.rule.ruleManager.webModule, result.properties.profile))
 		self._setInterval(context, sorted({offset for position in positions for offset in position}))
