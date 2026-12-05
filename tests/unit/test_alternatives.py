@@ -75,6 +75,10 @@ def _loadRuleHandlerModule():
 		def __getattr__(self, name):
 			return name
 
+	def normalizeGestureIdentifier(identifier):
+		source, main = identifier.lower().split(":", 1)
+		return f"{source}:{'+'.join(sorted(main.split('+')))}"
+
 	stub("wx")
 	stub("api")
 	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject})
@@ -84,7 +88,7 @@ def _loadRuleHandlerModule():
 		"Role": FakeEnum(),
 		"State": FakeEnum(),
 	})
-	stub("inputCore")
+	stub("inputCore", {"normalizeGestureIdentifier": normalizeGestureIdentifier})
 	stub("mouseHandler")
 	stub("queueHandler")
 	stub("scriptHandler")
