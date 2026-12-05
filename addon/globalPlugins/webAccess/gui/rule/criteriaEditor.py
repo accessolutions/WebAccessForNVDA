@@ -50,8 +50,19 @@ from ...cssSelectors import CssSyntaxError, compileSelector, suggestSelectors
 from ...ruleHandler import ruleTypes
 from ...ruleHandler.gestureBindings import joinGestures
 from ...ruleHandler.properties import suggestOverrideValue
-from ...ruleHandler.searchMode import CSS_REPLACED_FIELDS, SEARCH_MODE_SHORT_LABELS, SearchMode, getSearchMode
-from ...ruleHandler.references import findCaseInsensitiveHomonyms, findCyclePathIfSaved, iterContextNames
+from ...ruleHandler.searchMode import (
+	CSS_REPLACED_FIELDS,
+	SEARCH_MODE_SHORT_LABELS,
+	SearchMode,
+	getSearchMode,
+	normalizeSelectorData,
+)
+from ...ruleHandler.references import (
+	findCaseInsensitiveHomonyms,
+	findCyclePathIfSaved,
+	iterContextNames,
+	iterSelectorsData,
+)
 from ...utils import guarded, notifyError, updateOrDrop
 from .. import (
 	ContextualMultiCategorySettingsDialog,
@@ -338,9 +349,9 @@ def testCriteria(context, restrictDualNodeTo=None):
 	ruleData["name"] = "__tmp__"
 	if restrictDualNodeTo:
 		critData = {
-			"selector": context["data"]["criteria"]["selector"][
+			"selector": deepcopy(context["data"]["criteria"]["selector"][
 				restrictDualNodeTo
-			],
+			]),
 		}
 		caption = {
 			# Translators: The title of a dialog in the Criteria Set editor
@@ -349,13 +360,15 @@ def testCriteria(context, restrictDualNodeTo=None):
 			"end": _("End Criteria test"),
 		}[restrictDualNodeTo]
 	else:
-		critData = context["data"]["criteria"].copy()
+		critData = deepcopy(context["data"]["criteria"])
 		if isDualNode(critData):
 			# Translators: The title of a dialog in the Criteria Set editor
 			caption = _("Combined Criteria test")
 		else:
 			# Translators: The title of a dialog in the Criteria Set editor
 			caption = _("Criteria test")
+	for unusedKey, selectorData in iterSelectorsData(critData):
+		normalizeSelectorData(selectorData)
 	critData.pop("new", None)
 	critData.pop("criteriaIndex", None)
 	ruleData["criteria"] = [critData]
@@ -880,13 +893,19 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def updateSearchModeVisibility(self):
 		mode = self.getSearchMode()
 		hidable = self.hidable
+
+		def setItemsShown(items, show):
+			for item in items:
+				item.Show(show)
+				window = item.GetWindow() if isinstance(item, wx.SizerItem) else item
+				if isinstance(window, wx.Window):
+					# Hidden controls can still be targeted by their accelerator
+					window.Enable(show)
+
 		self.Freeze()
-		for item in hidable["searchMode"]:
-			item.Show(self.searchModeShown)
-		for item in hidable["css"]:
-			item.Show(mode is SearchMode.CSS)
-		for item in hidable["cssReplaced"]:
-			item.Show(mode is not SearchMode.CSS)
+		setItemsShown(hidable["searchMode"], self.searchModeShown)
+		setItemsShown(hidable["css"], mode is SearchMode.CSS)
+		setItemsShown(hidable["cssReplaced"], mode is not SearchMode.CSS)
 		self.Thaw()
 		self._sendLayoutUpdatedEvent()
 
@@ -1055,7 +1074,9 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 	def copySelector(self):
 		self.updateData()
-		data = {"webAccess.selector" : self.getData()}
+		selectorData = deepcopy(self.getData())
+		normalizeSelectorData(selectorData)
+		data = {"webAccess.selector": selectorData}
 		import json
 		data = json.dumps(data, indent=4)
 		import api
@@ -1298,7 +1319,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				self.cssText.SetInsertionPoint(min(e.position, len(css)))
 				return False
 		
-		if not data:
+		if not any(key != "mode" for key in data):
 			gui.messageBox(
 				# Translators: An error message on the Criteria Editor
 				message=_("You must choose at least one criteria."),
