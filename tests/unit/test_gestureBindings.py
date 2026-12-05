@@ -29,7 +29,6 @@ from webAccess.ruleHandler.gestureBindings import (
 	UNAVAILABLE_ACTION,
 	getActionLabel,
 	getEffectiveGestures,
-	isUnavailableBinding,
 	joinGestures,
 	splitGestures,
 )
@@ -115,12 +114,6 @@ class TestUnavailable(unittest.TestCase):
 	def test_replacesRuleBinding(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", UNAVAILABLE_ACTION)})
 		self.assertEqual(eff["kb:control+a"], ("normal", UNAVAILABLE_ACTION))
-	
-	def test_isUnavailableBinding(self):
-		self.assertTrue(isUnavailableBinding(["normal", UNAVAILABLE_ACTION]))
-		self.assertTrue(isUnavailableBinding(("local", UNAVAILABLE_ACTION)))
-		self.assertFalse(isUnavailableBinding(["normal", "moveto"]))
-		self.assertFalse(isUnavailableBinding(None))
 	
 	def test_roundTrip(self):
 		data = {"kb:control+a": ["normal", UNAVAILABLE_ACTION], "kb:control+b": None}

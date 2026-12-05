@@ -47,6 +47,7 @@ import ui
 import addonHandler
 from ...config import EditorMode, UiMode, getUiMode
 from ...ruleHandler import ruleTypes
+from ...ruleHandler.gestureBindings import joinGestures
 from ...ruleHandler.properties import suggestOverrideValue
 from ...ruleHandler.references import findCaseInsensitiveHomonyms, findCyclePathIfSaved, iterContextNames
 from ...utils import guarded, notifyError, updateOrDrop
@@ -262,7 +263,10 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 	elif "rule" in context:
 		rule = context["rule"]
 		ruleType = rule.type
-		ruleGestures = {k: (s.value, a) for k, (s, a) in rule.gestures.items()}
+		ruleGestures = joinGestures(
+			{k: (s.value, a) for k, (s, a) in rule.gestures.items()},
+			rule.disabledGestures,
+		)
 	else:
 		ruleType = None
 		ruleGestures = {}
@@ -1270,8 +1274,6 @@ class EndCriteriaPanel(CriteriaPanel):
 
 
 class GesturesPanel(GesturesPanelBase, CriteriaEditorPanel):
-
-	supportsCriteriaActions = True
 
 	def getInheritedGestures(self):
 		return self.getRuleData().get("gestures", {})

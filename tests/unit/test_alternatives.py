@@ -326,6 +326,30 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		gUnbound = SimpleNamespace(normalizedIdentifiers=["kb:control+shift+z"])
 		self.assertIsNone(mgr.getScript(gUnbound))
 
+	def test_ruleLevelDisabledGestureRoundTripAndOverride(self):
+		webMod = _DummyObj(name="TestModule", layers=[])
+		mgr = self.rh.RuleManager(webMod)
+		nodeManager = _DummyObj(isReady=True, identifier=1, treeInterceptor=None)
+		mgr._nodeManager = weakref.ref(nodeManager)
+		mgr.nodeManagerIdentifier = 1
+		mgr._ready = True
+		rule = self.rh.Rule(mgr, {
+			"name": "DisabledRule",
+			"type": "marker",
+			"gestures": {"kb:control+e+shift": None},
+			"criteria": [
+				{"selector": {}, "gestures": {"kb:control+shift+e": ("normal", "speak")}},
+				{"selector": {}},
+			],
+		})
+		self.assertEqual(rule.disabledGestures, {"kb:control+e+shift"})
+		self.assertEqual(rule.gestures, {})
+		self.assertEqual(rule.dump()["gestures"], {"kb:control+e+shift": None})
+		self.assertEqual(
+			rule.criteria[0].getEffectiveGestures(),
+			{"kb:control+e+shift": (self.rh.GestureScope.NORMAL, "speak")},
+		)
+		self.assertEqual(rule.criteria[1].getEffectiveGestures(), {})
 
 if __name__ == "__main__":
 	unittest.main()

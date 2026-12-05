@@ -128,7 +128,8 @@ class WebModule(baseObject.ScriptableObject):
 	
 	0.8: Introduces configuration profiles.
 	0.9: Introduces `Rule.alternativesMode` (see `ruleHandler.alternatives.AlternativesMode`).
-	0.10: Alternatives (Criteria) overrides: `Criteria.disabledGestures`,
+	0.10: Alternatives (Criteria) overrides & disabled gestures:
+		`Rule.disabledGestures`, `Criteria.disabledGestures`,
 		`Criteria.getEffectiveGestures()`, `PropertiesBase.isOverride`, `isOverridden()`
 		and `getInheritedValue()`.
 	"""

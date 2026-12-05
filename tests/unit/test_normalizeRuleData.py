@@ -173,10 +173,10 @@ class TestDisabledGestures(unittest.TestCase):
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": None})
 	
-	def test_disabledDroppedAtRuleLevel(self):
+	def test_disabledKeptAtRuleLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": None})
 		normalizeRuleData(data)
-		self.assertNotIn("gestures", data)
+		self.assertEqual(data["gestures"], {"kb:a": None})
 
 
 class TestUnavailableGestures(unittest.TestCase):
@@ -187,13 +187,16 @@ class TestUnavailableGestures(unittest.TestCase):
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": ["normal", "unavailable"]})
 	
-	def test_droppedAtRuleLevel(self):
+	def test_keptAtRuleLevel(self):
 		data = makeData(
 			ruleTypes.MARKER, None, None,
 			gestures={"kb:a": ["normal", "unavailable"], "kb:b": ["normal", "moveto"]},
 		)
 		normalizeRuleData(data)
-		self.assertEqual(data["gestures"], {"kb:b": ["normal", "moveto"]})
+		self.assertEqual(
+			data["gestures"],
+			{"kb:a": ["normal", "unavailable"], "kb:b": ["normal", "moveto"]},
+		)
 
 
 class TestLoadTolerance(unittest.TestCase):

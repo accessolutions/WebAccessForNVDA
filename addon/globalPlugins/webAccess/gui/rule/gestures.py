@@ -102,13 +102,17 @@ def getBindingLabel(
 	actions: Mapping[str, str],
 	gestureIdentifier: str,
 	kind: BindingKind,
-	binding: Sequence[str],
+	binding: Sequence[str] | None,
 ) -> str:
-	scope, action = binding
 	_, main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)
-	if kind is BindingKind.DISABLED:
-		# Translators: A disabled gesture binding on the Criteria editor
-		return _("{gesture}: Disabled for this criteria set, reaches the page").format(gesture=main)
+	if kind is BindingKind.DISABLED or binding is None:
+		# Translators: A disabled gesture binding on the editor dialogs
+		label = _("{gesture}: Disabled, reaches the page").format(gesture=main)
+		if kind is BindingKind.INHERITED:
+			# Translators: Mention for an inherited gesture binding on the Criteria editor
+			label += " " + _("(inherited from the rule)")
+		return label
+	scope, action = binding
 	actionDName = getActionLabel(actions, action)
 	# Translators: A gesture binding on the editor dialogs
 	label = _("{gesture}: {action}").format(gesture=main, action=actionDName)
@@ -245,24 +249,22 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		index = self.gesturesListBox.Selection
 		return self.gesturesListBox.GetClientData(index)[0] if index > -1 else None
 
-	supportsCriteriaActions = False
+	def getInheritedGestures(self) -> Mapping[str, Sequence[str] | None]:
+		"""The bindings inherited by the edited level, as `{gestureId: (scope, action) | None}`.
 
-	def getInheritedGestures(self) -> Mapping[str, Sequence[str]]:
-		"""The bindings inherited by the edited level, as `{gestureId: (scope, action)}`.
-
-		None at Rule level. Overridden for alternatives (Criteria).
+		Empty at Rule level. Overridden for alternatives (Criteria).
 		"""
 		return {}
 
 	def iterEntries(self):
-		"""Yield `(gestureId, kind, (scope, action))` for each entry of the list, sorted."""
+		"""Yield `(gestureId, kind, (scope, action) | None)` for each entry of the list, sorted."""
 		return iterBindingEntries(self.gesturesMap, self.getInheritedGestures())
-	
+
 	@guarded
 	def onAddGesture(self, evt):
 		context = self.context
 		data = context["data"]
-		data["gestureBinding"] = {"allowCriteriaActions": self.supportsCriteriaActions}
+		data["gestureBinding"] = {}
 		data["gestures"] = self.gesturesMap
 		if gestureBinding.show(context, self):
 			id = data["gestureBinding"]["gestureIdentifier"]
@@ -283,7 +285,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		data = context["data"]
 		gestures = data["gestures"] = self.gesturesMap
 		if kind in (BindingKind.INHERITED, BindingKind.DISABLED):
-			# Editing an inherited or disabled binding edits a Criteria-level override
+			# Editing an inherited or disabled binding edits an override / binding at this level
 			normId = inputCore.normalizeGestureIdentifier(id)
 			inherited = next((
 				binding for inhId, binding in self.getInheritedGestures().items()
@@ -294,19 +296,16 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 				if inherited
 				else GestureScope.NORMAL.value
 			)
-			if kind is BindingKind.DISABLED:
+			if kind is BindingKind.DISABLED or inherited is None:
 				action = gestureBinding.DISABLE_ACTION
-			elif inherited:
-				action = inherited[1]
 			else:
-				action = None
+				action = inherited[1]
 		else:
 			scope, action = gestures[id]
 		data["gestureBinding"] = {
 			"gestureIdentifier": id,
 			"action": action,
 			"scope": scope,
-			"allowCriteriaActions": self.supportsCriteriaActions,
 		}
 		if gestureBinding.show(context=context, parent=self):
 			id = data["gestureBinding"]["gestureIdentifier"]

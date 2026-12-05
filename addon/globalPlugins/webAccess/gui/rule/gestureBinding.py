@@ -156,9 +156,8 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		actions = data["actions"] = {None: _("Select an action")}
 		mgr = context["webModule"].ruleManager
 		actions.update(mgr.getActions())
-		if data.pop("allowCriteriaActions", False):
-			actions[UNAVAILABLE_ACTION] = UNAVAILABLE_ACTION_LABEL
-			actions[DISABLE_ACTION] = DISABLE_ACTION_LABEL
+		actions[UNAVAILABLE_ACTION] = UNAVAILABLE_ACTION_LABEL
+		actions[DISABLE_ACTION] = DISABLE_ACTION_LABEL
 		action = data.get("action")
 		if action is not None and action not in actions:
 			actions[action] = f"*{action}"
@@ -231,7 +230,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			binding = gestures[conflict]
 			if binding is None:
 				# Translators: A prompt for confirmation on the Input Gesture dialog
-				msg = _("This shortcut is currently disabled for this criteria set. Do you want to replace it?")
+				msg = _("This shortcut is currently disabled. Do you want to replace it?")
 			else:
 				# Translators: A prompt for confirmation on the Input Gesture dialog
 				msg = _('This shortcut is already bound to "{action}". Do you want to replace it?').format(

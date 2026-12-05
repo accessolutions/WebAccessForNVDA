@@ -234,6 +234,8 @@ rule editor, sets how the alternatives combine:
 	* "Say all" : Move the browse mode cursor to the element and start reading aloud all the text from this position.
 	* "Activate" : Perform a mouse click on the element.
 	* "Mouse move" : Move the mouse cursor onto this element, but do not click.
+	* "Announce as unavailable" : Consume the shortcut and announce that it is not available here.
+	* "Disable (let the key reach the page)" : Do not handle this shortcut (useful at rule level to disable it by default while keeping it available to override on specific alternatives).
 
 Several keyboard shortcuts, with different actions, can be assigned to the same
 rule.
@@ -344,11 +346,9 @@ Keyboard shortcuts:
 
  - The shortcuts of the rule are listed as "inherited from the rule".
  - A shortcut defined on the alternative adds to those of the rule, or replaces
-   the one of the rule for the same key combination.
- - In addition to normal actions, an alternative offers two ways to disable a
-   rule shortcut: "Announce as unavailable" (consumes the key and announces that
-   the shortcut is not available here) and "Disable (let the key reach the
-   page)" (lets the key reach the web page as if it was not assigned).
+   the one of the rule for the same key combination, including with "Announce
+   as unavailable" or "Disable (let the key reach the page)" (both also
+   available at rule level).
  - Choosing "Delete" on an override or disabled shortcut removes it so that the
    rule shortcut is inherited again.
 

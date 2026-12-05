@@ -1953,6 +1953,9 @@ class Rule(ScriptableObject):
 		self.inReferenceCycle = False
 		"""Whether this rule refers to itself, directly or not (see `RuleManager._updateReferenceCycles`)."""
 		self.alternativesMode = AlternativesMode.FIRST
+		self.gestures = {}
+		self.disabledGestures: set[str] = set()
+		"""Identifiers of the disabled (`null`) gestures at Rule level."""
 		self.properties = RuleProperties(self)
 		self.load(data)
 
@@ -1976,10 +1979,13 @@ class Rule(ScriptableObject):
 		data["name"] = self.name
 		data["type"] = self.type
 		setIfNotNoneOrEmptyString("comment", self.comment)
-		gestures = {
-			gestureId: (scope.value, actionId)
-			for gestureId, (scope, actionId) in self.gestures.items()
-		}
+		gestures = joinGestures(
+			{
+				gestureId: (scope.value, actionId)
+				for gestureId, (scope, actionId) in self.gestures.items()
+			},
+			self.disabledGestures,
+		)
 		setIfNotDefault("gestures", gestures, {})
 		if self.criteria:
 			items = data["criteria"] = []
@@ -1999,14 +2005,11 @@ class Rule(ScriptableObject):
 		self.alternativesMode = AlternativesMode(
 			data.pop("alternativesMode", AlternativesMode.FIRST.value)
 		)
-		gestures = data.pop("gestures", {})
-		if any(binding is None for binding in gestures.values()):
-			# Disabling a gesture is meaningful only at Criteria level
-			log.warning(f"Rule {self.name!r}: Ignoring disabled gestures at Rule level")
+		bindings, self.disabledGestures = splitGestures(data.pop("gestures", {}))
 		self.gestures = {
-			gestureId: (GestureScope(binding[0]), binding[1])
-			for gestureId, binding in gestures.items()
-			if binding is not None
+			gestureId: (GestureScope(scopeName), action)
+			for gestureId, (scopeName, action)
+			in bindings.items()
 		}
 		self.properties.load(data.pop("properties", {}))
 		if data:

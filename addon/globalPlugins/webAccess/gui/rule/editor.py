@@ -51,7 +51,7 @@ from ...config import EditorMode, UiMode, getUiMode
 from ... import webModuleHandler
 from ...ruleHandler import RuleManager, ruleTypes
 from ...ruleHandler.alternatives import AlternativesMode
-from ...ruleHandler.gestureBindings import getEffectiveGestures, isUnavailableBinding, splitGestures
+from ...ruleHandler.gestureBindings import getEffectiveGestures, splitGestures
 from ...ruleHandler.references import findCaseInsensitiveHomonyms, getRuleNameError
 from ...ruleHandler.controlMutation import (
 	MUTATIONS_BY_RULE_TYPE,
@@ -663,17 +663,14 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 					data["properties"] = properties
 				else:
 					data.pop("properties", None)
+				ruleBindings, _ = splitGestures(ruleData.get("gestures", {}))
 				altBindings, altDisabled = splitGestures(data.get("gestures", {}))
-				gestures = {
-					k: v
-					for k, v in getEffectiveGestures(
-						ruleData.get("gestures", {}),
-						altBindings,
-						altDisabled,
-						normalize=inputCore.normalizeGestureIdentifier,
-					).items()
-					if not isUnavailableBinding(v)
-				}
+				gestures = getEffectiveGestures(
+					ruleBindings,
+					altBindings,
+					altDisabled,
+					normalize=inputCore.normalizeGestureIdentifier,
+				)
 				if gestures:
 					data["gestures"] = gestures
 				else:

@@ -251,22 +251,9 @@ def normalizeRuleData(data: dict[str, Any]) -> None:
 	ruleType = data["type"]
 	supported = tuple(p.name for p in PropertySpec.forRuleType(ruleType))
 
-	def normalizeGestures(container: dict[str, Any], allowDisabled: bool) -> None:
+	def normalizeGestures(container: dict[str, Any]) -> None:
 		if ruleType not in ruleTypes.ACTION_TYPES or not container.get("gestures"):
 			container.pop("gestures", None)
-			return
-		if not allowDisabled:
-			# Disabling a gesture (`None` or the "unavailable" action) is meaningful
-			# only at Criteria level
-			from .gestureBindings import isUnavailableBinding
-			gestures = {
-				k: v for k, v in container["gestures"].items()
-				if v is not None and not isUnavailableBinding(v)
-			}
-			if gestures:
-				container["gestures"] = gestures
-			else:
-				container.pop("gestures")
 
 	def normalizeProperties(
 		container: dict[str, Any],
@@ -286,10 +273,10 @@ def normalizeRuleData(data: dict[str, Any]) -> None:
 
 	if data.get("alternativesMode", "first") == "first":
 		data.pop("alternativesMode", None)
-	normalizeGestures(data, allowDisabled=False)
+	normalizeGestures(data)
 	normalizeProperties(data, DEFAULT_VALUES)
 	for critData in data.get("criteria", ()):
-		normalizeGestures(critData, allowDisabled=True)
+		normalizeGestures(critData)
 		normalizeProperties(critData, None)
 
 

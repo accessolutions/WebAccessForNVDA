@@ -24,16 +24,15 @@
 Serialized form, both at Rule and Criteria level:
 
 	"gestures": {
-		"kb:control+shift+a": ["normal", "moveto"],  # Binding
-		"kb:control+shift+b": null,                  # Criteria level only: Disabled
-		"kb:control+shift+c": ["normal", "unavailable"],  # Criteria level only: Disabled, announced
+		"kb:control+shift+a": ["normal", "moveto"],       # Binding
+		"kb:control+shift+b": null,                       # Disabled (reaches the page)
+		"kb:control+shift+c": ["normal", "unavailable"],  # Announced as unavailable here
 	}
 
-At Criteria level, a binding adds or replaces a Rule level binding, while a Rule level
-binding can be disabled for this alternative either:
- - with `null`: The gesture then reaches the browser as if it were not bound.
- - with a binding to the `UNAVAILABLE_ACTION` action: The gesture is consumed and
-   announced as unavailable here.
+Both `null` (reaches the page as if not bound) and `UNAVAILABLE_ACTION` (consumed and
+announced as unavailable here) are valid at both Rule and Criteria level. At Criteria
+level, a binding adds or replaces a Rule level binding, while `null` disables it for that
+alternative.
 
 This module does not depend on NVDA (apart from translations), so that it can be
 unit tested.
@@ -54,11 +53,11 @@ T = TypeVar("T")
 
 
 UNAVAILABLE_ACTION = "unavailable"
-"""Built-in action announcing that a gesture is not available for the matched alternative.
+"""Built-in action announcing that a gesture is not available for the matched result.
 
-Meant for Criteria (alternative) level bindings to override or explicitly signal an
-unavailable gesture while letting the user know. Offered only in Criteria gesture actions,
-as it is meaningless at Rule level or as an auto action.
+Valid in gesture bindings at both Rule and Criteria level (so that a rule can also mark
+a shortcut as unavailable by default and override it on specific alternatives). Omitted from
+Auto Actions, where it is meaningless.
 """
 
 # Translators: The name of the action announcing a disabled gesture is unavailable
@@ -72,11 +71,6 @@ def getActionLabel(actions: Mapping[str, str], action: str) -> str:
 	if action == UNAVAILABLE_ACTION:
 		return UNAVAILABLE_ACTION_LABEL
 	return f"*{action}"
-
-
-def isUnavailableBinding(binding: Any) -> bool:
-	"""Whether the given serialized or loaded binding announces the gesture as unavailable."""
-	return binding is not None and binding[1] == UNAVAILABLE_ACTION
 
 
 def splitGestures(
