@@ -271,7 +271,7 @@ def normalizeRuleData(data: dict[str, Any]) -> None:
 	def normalizeProperties(
 		container: dict[str, Any],
 		defaults: Mapping[str, PropertyValue] | None,
-	) -> dict[str, PropertyValue]:
+	) -> None:
 		"""Omits the values equal to `defaults`, if specified."""
 		props = container.get("properties") or {}
 		props = {
@@ -283,7 +283,6 @@ def normalizeRuleData(data: dict[str, Any]) -> None:
 			container["properties"] = props
 		else:
 			container.pop("properties", None)
-		return props
 
 	if data.get("alternativesMode", "first") == "first":
 		data.pop("alternativesMode", None)

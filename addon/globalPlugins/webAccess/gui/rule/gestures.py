@@ -105,7 +105,7 @@ def getBindingLabel(
 	binding: Sequence[str],
 ) -> str:
 	scope, action = binding
-	source, main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)
+	_, main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)
 	if kind is BindingKind.DISABLED:
 		# Translators: A disabled gesture binding on the Criteria editor
 		return _("{gesture}: Disabled for this criteria set, reaches the page").format(gesture=main)
@@ -272,8 +272,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 
 	@guarded
 	def onDeleteGesture(self, evt):
-		index = self.gesturesListBox.Selection
-		id, kind = self.gesturesListBox.GetClientData(index)
+		id = self.getSelectedGesture()
 		del self.gesturesMap[id]
 		self.onGestureChange(Change.DELETION, id)
 
@@ -316,8 +315,6 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		del data["gestures"]
 	
 	def onGestureChange(self, change: Change, id: str):
-		if change is Change.DELETION:
-			index = None
 		self.updateGesturesListBox(selectId=id, focus=True)
 	
 	def updateGesturesListBox(self, selectId: str = None, focus: bool = False):
