@@ -104,7 +104,7 @@ def getBindingLabel(
 	kind: BindingKind,
 	binding: Sequence[str] | None,
 ) -> str:
-	_, main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)
+	main = inputCore.getDisplayTextForGestureIdentifier(gestureIdentifier)[1]
 	if kind is BindingKind.DISABLED or binding is None:
 		# Translators: A disabled gesture binding on the editor dialogs
 		label = _("{gesture}: Disabled, reaches the page").format(gesture=main)
