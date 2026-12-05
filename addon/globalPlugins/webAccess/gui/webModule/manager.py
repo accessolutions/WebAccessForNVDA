@@ -163,12 +163,22 @@ class Dialog(ContextualDialog):
 			return
 		evt.Skip()
 	
+	def _refreshContextWebModule(self):
+		focus = self.context.get("focusObject")
+		ti = getattr(focus, "treeInterceptor", None)
+		if ti is not None and hasattr(ti, "webAccess"):
+			webModule = ti.webAccess.webModule
+			if webModule is not None:
+				self.context["webModule"] = webModule
+
 	@guarded
 	def onModuleCreate(self, evt=None):
 		context = self.context.copy()
 		context["new"] = True
+		context.pop("data", None)
 		from .editor import show
 		if show(context, self):
+			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
 	
 	@guarded
@@ -180,6 +190,7 @@ class Dialog(ContextualDialog):
 		webModule = self.modules[index]
 		from ...webModuleHandler import delete
 		if delete(webModule=webModule):
+			self._refreshContextWebModule()
 			self.refreshModulesList()
 	
 	@guarded
@@ -188,12 +199,14 @@ class Dialog(ContextualDialog):
 		if index < 0:
 			wx.Bell()
 			return
-		context = self.context
+		context = self.context.copy()
 		context.pop("new", None)
+		context.pop("data", None)
 		context["webModule"] = self.modules[index]
 		from .editor import show
 		if show(context, self):
-			self.refreshModulesList(selectIndex=index)
+			self._refreshContextWebModule()
+			self.refreshModulesList(selectItem=context["webModule"])
 	
 	@guarded
 	def onModulesListItemSelected(self, evt):

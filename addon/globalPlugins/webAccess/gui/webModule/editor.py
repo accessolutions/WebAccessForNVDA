@@ -71,13 +71,6 @@ def promptOverwrite():
 		) == wx.YES
 
 
-def show(context):
-	gui.mainFrame.prePopup()
-	result = Dialog(gui.mainFrame).ShowModal(context)
-	gui.mainFrame.postPopup()
-	return result == wx.ID_OK
-
-
 class Dialog(ContextualDialog):
 
 	def __init__(self, parent):
@@ -545,8 +538,16 @@ class Dialog(ContextualDialog):
 		webModule.windowTitle = windowTitle
 		webModule.help = help
 		if (webModule.configProfile or None) != data["profile"]:
-			# An empty string overrides a profile defined in a lower layer.
-			webModule.configProfile = data["profile"] or ""
+			if data["profile"]:
+				webModule.configProfile = data["profile"]
+			elif any("profile" in layer.data["WebModule"] for layer in webModule.layers[:-1]):
+				# An empty string overrides a profile defined in a lower layer.
+				webModule.configProfile = ""
+			else:
+				layer = webModule.getWritableLayer()
+				layer.data["WebModule"].pop("profile", None)
+				layer.data["WebModule"].get("overrides", {}).pop("profile", None)
+				layer.dirty = True
 		profilesData = self.getProfilesData()
 		for key in webModule.getProfileKeys():
 			if key not in profilesData and key not in self.lockedEmbeddedProfileKeys:
@@ -558,8 +559,11 @@ class Dialog(ContextualDialog):
 		if not save(webModule, prompt=self.Title):
 			return
 		context["webModule"] = webModule
-		self.DestroyLater()
-		self.SetReturnCode(wx.ID_OK)
+		if self.IsModal():
+			self.EndModal(wx.ID_OK)
+		else:
+			self.DestroyLater()
+			self.SetReturnCode(wx.ID_OK)
 		if self.editEmbeddedProfileKey is not None:
 			wx.CallAfter(profiles.editEmbeddedProfile, webModule, self.editEmbeddedProfileKey)
 
