@@ -70,6 +70,25 @@ class Menu(wx.Menu):
 					_("Manage &rules...")
 				)
 				self.Bind(wx.EVT_MENU, self.onRulesManager, item)
+				stack = context.get("webModuleStackAtCaret", [])
+				if stack:
+					subMenu = wx.Menu()
+					for mod in stack:
+						handler = lambda evt, webModule=mod: self.onProfilesManager(evt, webModule=webModule)
+						item = subMenu.Append(wx.ID_ANY, mod.name)
+						subMenu.Bind(wx.EVT_MENU, handler, item)
+					self.AppendSubMenu(
+						subMenu,
+						# Translators: Web Access menu item label.
+						_("Manage embedded &profiles")
+					)
+				else:
+					item = self.Append(
+						wx.ID_ANY,
+						# Translators: Web Access menu item label.
+						_("Manage embedded &profiles...")
+					)
+					self.Bind(wx.EVT_MENU, self.onProfilesManager, item)
 				self.AppendSeparator()
 			
 			if not webModule:
@@ -147,6 +166,14 @@ class Menu(wx.Menu):
 			context["data"].pop("rule", None)
 		showRuleWizardOrEditor(context)
 	
+	@guarded
+	def onProfilesManager(self, evt, webModule=None):
+		context = self.context.copy()
+		if webModule is not None:
+			context["webModule"] = webModule
+		from .webModule.profiles import show
+		show(context)
+
 	@guarded
 	def onRulesManager(self, evt):
 		from .rule.manager import show

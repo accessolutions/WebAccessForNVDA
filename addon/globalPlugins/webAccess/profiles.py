@@ -494,6 +494,19 @@ class ProfileManager:
 		config.conf._dirtyProfiles.update(self._unsaved)
 		self._unsaved.clear()
 
+	def popDirtyEmbeddedProfileData(self, webModule, key: str) -> dict | None:
+		"""If an embedded profile has unsaved changes, return its JSON data and clear its dirty state.
+		"""
+		name = getEmbeddedProfileName(webModule, key)
+		conf = config.conf
+		embedded = self._embedded.get(name)
+		isDirty = name in conf._dirtyProfiles or name in self._unsaved
+		conf._dirtyProfiles.discard(name)
+		self._unsaved.discard(name)
+		if isDirty and embedded is not None:
+			return toJsonValue(embedded.profile.dict())
+		return None
+
 	def saveEmbeddedProfiles(self, names: Iterable[str] | None = None):
 		"""Save the given, or all, modified embedded profiles in their WebModule.
 		"""
@@ -1036,6 +1049,13 @@ def editEmbeddedProfile(webModule, key: str, onClose: Callable[[], None] | None 
 	if manager is not None:
 		return manager.editEmbeddedProfile(webModule, key, onClose=onClose)
 	return False
+
+
+def popDirtyEmbeddedProfileData(webModule, key: str) -> dict | None:
+	manager = profileManager
+	if manager is not None:
+		return manager.popDirtyEmbeddedProfileData(webModule, key)
+	return None
 
 
 @contextmanager

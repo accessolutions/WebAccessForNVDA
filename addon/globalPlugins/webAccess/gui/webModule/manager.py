@@ -79,8 +79,8 @@ class Dialog(ContextualDialog):
 		item.Bind(
 			wx.EVT_LIST_ITEM_FOCUSED,
 			self.onModulesListItemSelected)
-		gbSizer.Add(item, (row, col), span=(8, 1), flag=wx.EXPAND)
-		gbSizer.AddGrowableRow(row+7)
+		gbSizer.Add(item, (row, col), span=(10, 1), flag=wx.EXPAND)
+		gbSizer.AddGrowableRow(row+9)
 		gbSizer.AddGrowableCol(col)
 		
 		col += 1
@@ -113,6 +113,16 @@ class Dialog(ContextualDialog):
 		item = self.rulesManagerButton = wx.Button(self, label=_("Manage &rules..."))
 		item.Disable()
 		item.Bind(wx.EVT_BUTTON, self.onRulesManager)
+		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
+
+		row += 1
+		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
+		
+		row += 1
+		# Translators: The label for a button in the Web Modules Manager dialog
+		item = self.profilesManagerButton = wx.Button(self, label=_("Manage embedded &profiles..."))
+		item.Disable()
+		item.Bind(wx.EVT_BUTTON, self.onProfilesManager)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
 
 		row += 1
@@ -160,6 +170,9 @@ class Dialog(ContextualDialog):
 			return
 		elif keycode == wx.WXK_F3:
 			self.onRulesManager(None)
+			return
+		elif keycode == wx.WXK_F4 and evt.GetModifiers() == wx.MOD_NONE:
+			self.onProfilesManager(None)
 			return
 		evt.Skip()
 	
@@ -213,6 +226,20 @@ class Dialog(ContextualDialog):
 		self.refreshButtons()
 	
 	@guarded
+	def onProfilesManager(self, evt=None):
+		index = self.modulesList.GetFirstSelected()
+		if index < 0:
+			wx.Bell()
+			return
+		webModule = self.modules[index]
+		context = self.context.copy()
+		context["webModule"] = webModule
+		from .profiles import show
+		show(context, self)
+		self._refreshContextWebModule()
+		self.refreshModulesList(selectItem=context["webModule"])
+
+	@guarded
 	def onRulesManager(self, evt=None):
 		index = self.modulesList.GetFirstSelected()
 		if index < 0:
@@ -231,6 +258,7 @@ class Dialog(ContextualDialog):
 		hasSelection = index >= 0
 		self.moduleEditButton.Enable(hasSelection)
 		self.rulesManagerButton.Enable(hasSelection)
+		self.profilesManagerButton.Enable(hasSelection)
 		self.moduleDeleteButton.Enable(hasSelection)
 	
 	def refreshModulesList(self, selectIndex: int = None, selectItem: "WebModule" = None):
