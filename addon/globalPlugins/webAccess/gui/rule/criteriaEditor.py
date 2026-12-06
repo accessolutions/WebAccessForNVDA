@@ -32,7 +32,6 @@ __authors__ = (
 
 from collections import OrderedDict
 from copy import deepcopy
-import re
 from typing import Any
 import wx
 
@@ -49,7 +48,10 @@ from ...config import EditorMode, UiMode, getUiMode
 from ...criteriaExpressions import (
 	ExpressionSyntaxError,
 	ExpressionTooComplex,
+	Value,
 	escapeValue,
+	formatExpression,
+	mapValues,
 	parseExpression,
 	toCnf,
 )
@@ -97,21 +99,6 @@ from collections.abc import Mapping, Sequence
 addonHandler.initTranslation()
 
 
-EXPR_VALUE = re.compile("(([^!&|() ])+( (?=[^!&|()]))*)+")
-"""
-Compiled pattern used to capture values in expressions.
-"""
-
-
-def captureValues(expr):
-	"""
-	Yields value, startPos, endPos
-	"""
-	for match in EXPR_VALUE.finditer(expr):
-		span = match.span()
-		yield expr[span[0]:span[1]], span[0], span[1]
-
-
 def getStatesLblExprForSet(states):
 	return " & ".join((
 		state.displayString if isinstance(state, controlTypes.State) else str(state)
@@ -119,16 +106,18 @@ def getStatesLblExprForSet(states):
 	))
 
 
-def translateExprValues(expr, func):
-	buf = list(expr)
-	offset = 0
-	for src, start, end in captureValues(expr):
-		dest = str(func(src))
-		start += offset
-		end += offset
-		buf[start:end] = dest
-		offset += len(dest) - len(src)
-	return "".join(buf)
+def translateExprValues(expr, func, raiseOnSyntaxError=False):
+	if isinstance(expr, int):
+		expr = str(expr)
+	if not expr or not expr.strip():
+		return ""
+	try:
+		node = parseExpression(expr, partial=False)
+	except ExpressionSyntaxError as e:
+		if raiseOnSyntaxError:
+			raise ValidationError(str(e)) from e
+		return expr
+	return formatExpression(mapValues(node, lambda value: Value(str(func(value.text)))))
 
 
 def translateRoleIdToLbl(expr):
@@ -148,7 +137,7 @@ def translateRoleLblToId(expr, raiseOnError=True):
 		if raiseOnError:
 			raise ValidationError(value)
 		return value
-	return translateExprValues(expr, translate)
+	return translateExprValues(expr, translate, raiseOnSyntaxError=raiseOnError)
 
 
 def translateStatesIdToLbl(expr):
@@ -168,7 +157,7 @@ def translateStatesLblToId(expr, raiseOnError=True):
 		if raiseOnError:
 			raise ValidationError(value)
 		return value
-	return translateExprValues(expr, translate)
+	return translateExprValues(expr, translate, raiseOnSyntaxError=raiseOnError)
 
 
 def getSummary_context(data) -> Sequence[str]:
@@ -1216,7 +1205,11 @@ class CriteriaPanel(CriteriaEditorPanel):
 				if field == "contextParent":
 					parseContextExpression(text)
 			else:
-				toCnf(parseExpression(text, spaceIsAnd=spaceIsAnd))
+				toCnf(parseExpression(
+					text,
+					spaceIsAnd=spaceIsAnd,
+					partial=field not in ("role", "states"),
+				))
 		except ExpressionSyntaxError as e:
 			position = e.position
 			# Translators: Error message when the field doesn't meet the required syntax

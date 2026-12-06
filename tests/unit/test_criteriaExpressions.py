@@ -210,9 +210,11 @@ class TestSearchKwargs(unittest.TestCase):
 
 	def test_convert(self):
 		self.assertEqual(
-			buildSearchKwargs("role", parseExpression("8 | 9"), convert=int),
+			buildSearchKwargs("role", parseExpression("8 | 9", partial=False), convert=int),
 			{"eq_role#0": [8, 9]},
 		)
+		with self.assertRaises(ValueError):
+			buildSearchKwargs("role", parseExpression("*8*", partial=False), convert=int)
 
 
 class TestLegacy(unittest.TestCase):

@@ -2168,11 +2168,17 @@ def getSimpleSearchKwargs(
 			continue
 		if prop != "url":
 			# A boolean expression (see `criteriaExpressions`). For "className", spaces
-			# separate class names, as an implicit "and" operator.
+			# separate class names, as an implicit "and" operator. Role and states are
+			# integer identifiers and only support exact/negated matches.
 			# Raises `ValueError` (eg. `ExpressionSyntaxError`) if invalid.
-			node = parseExpression(expr, spaceIsAnd=(prop == "className"))
+			isIntProp = prop in ("role", "states")
+			node = parseExpression(
+				expr,
+				spaceIsAnd=(prop == "className"),
+				partial=not isIntProp,
+			)
 			kwargs.update(buildSearchKwargs(
-				prop, node, convert=int if prop in ("role", "states") else str
+				prop, node, convert=int if isIntProp else str
 			))
 			continue
 		# For "url", only space is treated as "and" operator, as URLs may contain
