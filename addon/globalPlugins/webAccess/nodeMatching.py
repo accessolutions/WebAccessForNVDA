@@ -82,6 +82,45 @@ def clauseHolds(node: Any, prop: str, literals: Iterable[tuple[str, Any]]) -> bo
 	return any(literalHolds(node, prop, test, value) for test, value in literals)
 
 
+def stepClauseOnPath(
+	node: Any,
+	prop: str,
+	literals: Iterable[tuple[str, Any]],
+) -> tuple[bool, list[tuple[str, Any]] | None]:
+	"""Evaluate one step of an `any_` clause along the ancestor-to-match path ("simple" mode).
+
+	In the "simple" search mode, a positive literal (`eq`, `in`) holds on a path once any
+	node on that path satisfies it, whereas a negative literal (`notEq`, `notIn`) holds on
+	a path only if no node on that path violates it:
+
+	 - If any positive literal holds on `node`, the clause is permanently satisfied for
+	   `node` and its whole sub-tree: returns `(True, None)`.
+	 - Otherwise, any negative literal violated on `node` is dropped for `node` and its
+	   sub-tree:
+	   - if no literals remain, the clause can no longer hold anywhere in the sub-tree:
+	     returns `(False, [])`;
+	   - if at least one negative literal still holds, the clause currently holds at `node`
+	     but must keep being checked on descendants: returns `(True, remaining)`;
+	   - if only unsatisfied positive literals remain, returns `(False, remaining)`.
+	"""
+	literals = tuple(literals)
+	for test, value in literals:
+		if test in ("eq", "in") and literalHolds(node, prop, test, value):
+			return True, None
+	remaining = []
+	hasUnviolatedNegative = False
+	for test, value in literals:
+		if test in ("notEq", "notIn"):
+			if literalHolds(node, prop, test, value):
+				remaining.append((test, value))
+				hasUnviolatedNegative = True
+		else:
+			remaining.append((test, value))
+	if not remaining:
+		return False, []
+	return hasUnviolatedNegative, remaining
+
+
 def matchesOnSameNode(
 	node: Any,
 	criteria: Mapping[str, Any],

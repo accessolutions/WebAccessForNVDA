@@ -53,7 +53,7 @@ import ui
 import winUser
 from garbageHandler import TrackedObject
 
-from .nodeMatching import clauseHolds, matchesOnSameNode
+from .nodeMatching import matchesOnSameNode, stepClauseOnPath
 from .utils import tryInt
 from .webAppLib import *
 
@@ -707,12 +707,16 @@ class NodeField(TrackedObject):
 				continue
 			if test == "any":
 				# A disjunction of positive and/or negative literals (see
-				# `criteriaExpressions.buildSearchKwargs`): Satisfied, as the other
-				# criteria, by the first node on the path for which it holds.
-				if clauseHolds(self, prop, searchedValues):
+				# `criteriaExpressions.buildSearchKwargs` and `nodeMatching.stepClauseOnPath`).
+				holdsNow, remaining = stepClauseOnPath(self, prop, searchedValues)
+				if remaining is None:
 					del kwargs[key]
+				elif not remaining:
+					return []
 				else:
-					found = False
+					kwargs[key] = remaining
+					if not holdsNow:
+						found = False
 				continue
 			if not hasattr(self, prop):
 				if test in ("eq", "in"):

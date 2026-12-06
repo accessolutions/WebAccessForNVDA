@@ -126,6 +126,79 @@ class TestAnyClauses(unittest.TestCase):
 		self.assertFalse(match(node(className="c d"), **criteria))
 		self.assertFalse(match(node(className="a"), **criteria))
 
+	def test_stepClauseOnPath(self):
+		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
+		from webAccess.nodeMatching import iterCandidateValues, stepClauseOnPath, testValue
+
+		def treeNode(children=(), **attrs):
+			n = node(**attrs)
+			n.children = list(children)
+			return n
+
+		def searchSimple(n, **kwargs):
+			found = True
+			for key, searchedValues in list(kwargs.items()):
+				test, prop = key.split("_", 1)
+				prop = prop.rsplit("#", 1)[0]
+				if test == "any":
+					holdsNow, remaining = stepClauseOnPath(n, prop, searchedValues)
+					if remaining is None:
+						del kwargs[key]
+					elif not remaining:
+						return []
+					else:
+						kwargs[key] = remaining
+						if not holdsNow:
+							found = False
+					continue
+				if not hasattr(n, prop):
+					if test in ("eq", "in"):
+						found = False
+					continue
+				hit = any(testValue(test, c, searchedValues) for c in iterCandidateValues(n, prop))
+				if test in ("eq", "in"):
+					if hit:
+						del kwargs[key]
+					else:
+						found = False
+				elif hit:
+					return []
+			if found:
+				return [n]
+			res = []
+			for child in n.children:
+				res.extend(searchSimple(child, **kwargs.copy()))
+			return res
+
+		# A root node without className must not prematurely satisfy `!d` or `!b`
+		bad = treeNode(tag="li", className="c d")
+		goodC = treeNode(tag="li", className="c")
+		goodAB = treeNode(tag="li", className="b")
+		wrappedAB = treeNode(tag="div", className="d", children=[
+			treeNode(tag="div", className="a", children=[goodAB]),
+		])
+		root = treeNode(children=[bad, goodC, wrappedAB])
+
+		criteria = {
+			"eq_tag#0": ["li"],
+			**buildSearchKwargs("className", parseExpression("(a & b) | (c & !d)", spaceIsAnd=True)),
+		}
+		self.assertEqual(searchSimple(root, **criteria), [goodC, goodAB])
+
+		# Purely negated conjunction `!(a & b)` -> `!a | !b`: prunes once both `a` and `b` appear
+		bothSame = treeNode(tag="span", className="a b")
+		splitBoth = treeNode(tag="span", className="b")
+		onlyOne = treeNode(tag="span", className="a")
+		root2 = treeNode(children=[
+			bothSame,
+			treeNode(tag="div", className="a", children=[splitBoth, onlyOne]),
+		])
+		negBoth = {
+			"eq_tag#0": ["span"],
+			**buildSearchKwargs("className", parseExpression("!(a & b)", spaceIsAnd=True)),
+		}
+		self.assertEqual(searchSimple(root2, **negBoth), [onlyOne])
+
 
 if __name__ == "__main__":
 	unittest.main()
