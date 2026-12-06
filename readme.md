@@ -262,8 +262,9 @@ combined with standard boolean operators:
 Spaces around operators and values are ignored. In the "Class" field, spaces
 separate class names, as an implicit `&`: `item active` means `item & active`.
 A value starting or ending with an asterisk (`*`) matches a substring.
-To use a character having a meaning (`&`, `|`, `!`, parentheses, `\`) as part
-of a value, precede it with a backslash, eg. `image\(1\).png`.
+To use a character having a meaning (`&`, `|`, `!`, parentheses, `\`, or a
+leading or trailing `*`) as part of a value, precede it with a backslash, eg.
+`image\(1\).png` or `\*note`.
 
 The "Parent element" field only supports names combined with `|`, negated names
 and their combination with `&`, eg. `(Menu | Navigation) & !Popup`, as the

@@ -201,14 +201,14 @@ class _Parser:
 
 	def parseValue(self) -> Value:
 		start = self.pos
-		chars = []
+		tokens: list[tuple[str, bool]] = []
 		rawEnd = start
 		while self.pos < len(self.text):
 			char = self.text[self.pos]
 			if char == "\\":
 				if self.pos + 1 >= len(self.text):
 					self.error("Incomplete escape sequence")
-				chars.append(self.text[self.pos + 1])
+				tokens.append((self.text[self.pos + 1], True))
 				self.pos += 2
 				rawEnd = self.pos
 			elif char in "&|!()":
@@ -216,20 +216,25 @@ class _Parser:
 			elif char.isspace():
 				if self.spaceIsAnd:
 					break
-				chars.append(char)
+				tokens.append((char, False))
 				self.pos += 1
 			else:
-				chars.append(char)
+				tokens.append((char, False))
 				self.pos += 1
 				rawEnd = self.pos
-		# Trailing spaces are not part of the value
-		text = "".join(chars).rstrip()
+		# Unescaped trailing spaces are not part of the value
+		while tokens and not tokens[-1][1] and tokens[-1][0].isspace():
+			tokens.pop()
 		raw = self.text[start:rawEnd]
 		self.pos = rawEnd
 		partial = False
-		if self.partial and (text.startswith("*") or text.endswith("*")):
+		if self.partial and tokens and (tokens[0] == ("*", False) or tokens[-1] == ("*", False)):
 			partial = True
-			text = text.strip("*").strip()
+			while tokens and not tokens[0][1] and (tokens[0][0] == "*" or tokens[0][0].isspace()):
+				tokens.pop(0)
+			while tokens and not tokens[-1][1] and (tokens[-1][0] == "*" or tokens[-1][0].isspace()):
+				tokens.pop()
+		text = "".join(char for char, escaped in tokens)
 		if not text:
 			self.error("Empty value", start)
 		return Value(text, partial, raw)
@@ -469,6 +474,11 @@ def parseLegacyContextExpression(text: str | None) -> Node | None:
 
 def _migrate(text: str | None, legacy: Node | None, **parseKwargs) -> str | None:
 	if legacy is None:
+		if text and text.strip():
+			try:
+				parseExpression(text, **parseKwargs)
+			except ExpressionSyntaxError:
+				return ""
 		return None
 	try:
 		current = parseExpression(text, **parseKwargs)
@@ -513,7 +523,10 @@ def _migrateCriteria(criteria: dict) -> list[tuple[str, str, str]]:
 			continue
 		newValue = migrateLegacyExpression(value, spaceIsAnd=spaceIsAnd)
 		if newValue is not None:
-			criteria[field] = newValue
+			if newValue:
+				criteria[field] = newValue
+			else:
+				criteria.pop(field, None)
 			changes.append((field, value, newValue))
 	return changes
 
@@ -562,7 +575,10 @@ def migrateLegacyRules(rules: dict) -> list[str]:
 					if isinstance(value, str):
 						newValue = migrateLegacyContextExpression(value)
 						if newValue is not None:
-							selectorData[field] = newValue
+							if newValue:
+								selectorData[field] = newValue
+							else:
+								selectorData.pop(field, None)
 							changes.append((field, value, newValue))
 				for field, old, new in changes:
 					messages.append(

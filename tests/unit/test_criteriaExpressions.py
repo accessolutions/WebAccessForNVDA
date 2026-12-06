@@ -111,6 +111,10 @@ class TestParse(unittest.TestCase):
 	def test_escapes(self):
 		self.assertEqual(parseExpression(r"image\(1\).png"), Value("image(1).png"))
 		self.assertEqual(parseExpression(r"a\&b"), Value("a&b"))
+		self.assertEqual(parseExpression(r"\*foo"), Value("*foo", partial=False))
+		self.assertEqual(parseExpression(r"foo\*"), Value("foo*", partial=False))
+		self.assertEqual(parseExpression(r"\*"), Value("*", partial=False))
+		self.assertEqual(parseExpression(r"*\*"), Value("*", partial=True))
 
 	def test_errors(self):
 		for text in ("(", "a)", "(a", "a &", "& a", "a | | b", "!", "a !b", "()", "a\\", "(a))"):
@@ -266,6 +270,15 @@ class TestLegacy(unittest.TestCase):
 
 	def test_contextNamesAreNotPartial(self):
 		self.assertIsNone(migrateLegacyContextExpression("Menu*"))
+
+	def test_operatorOnlyCleared(self):
+		for text in ("|", "!", "*", "&", "! | *"):
+			self.assertEqual(migrateLegacyExpression(text), "", text)
+		self.assertEqual(migrateLegacyContextExpression("|"), "")
+		rules = {"R": {"criteria": [{"selector": {"tag": "li", "className": "|", "contextParent": "!"}}]}}
+		messages = migrateLegacyRules(rules)
+		self.assertEqual(rules["R"]["criteria"][0]["selector"], {"tag": "li"})
+		self.assertEqual(len(messages), 2)
 
 
 class TestMigrateRules(unittest.TestCase):
