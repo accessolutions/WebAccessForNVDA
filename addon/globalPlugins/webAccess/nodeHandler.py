@@ -53,7 +53,7 @@ import ui
 import winUser
 from garbageHandler import TrackedObject
 
-from .nodeMatching import matchesOnSameNode
+from .nodeMatching import matchesOnSameNode, stepClauseOnPath
 from .utils import tryInt
 from .webAppLib import *
 
@@ -705,6 +705,19 @@ class NodeField(TrackedObject):
 			prop = prop.rsplit("#", 1)[0]
 			if prop in ("text", "prevText"):
 				continue
+			if test == "any":
+				# A disjunction of positive and/or negative literals (see
+				# `criteriaExpressions.buildSearchKwargs` and `nodeMatching.stepClauseOnPath`).
+				holdsNow, remaining = stepClauseOnPath(self, prop, searchedValues)
+				if remaining is None:
+					del kwargs[key]
+				elif not remaining:
+					return []
+				else:
+					kwargs[key] = remaining
+					if not holdsNow:
+						found = False
+				continue
 			if not hasattr(self, prop):
 				if test in ("eq", "in"):
 					found = False
@@ -937,8 +950,17 @@ class NodeField(TrackedObject):
 						return None
 					# TODO: Refactor to break this coupling
 					from .ruleHandler import getSimpleSearchKwargs
-					critData = literal_eval(match.group())
-					searchKwargs = getSimpleSearchKwargs(critData, raiseOnUnsupported=True)
+					try:
+						critData = literal_eval(match.group())
+						if not isinstance(critData, Mapping):
+							raise ValueError("Expected a mapping of criteria")
+						searchKwargs = getSimpleSearchKwargs(critData, raiseOnUnsupported=True)
+					except (ValueError, SyntaxError) as e:
+						log.error((
+							"Invalid criteria in relative path expression "
+							"at position {index} ({error}): {path}"
+						).format(index=index, error=e, path=path))
+						return None
 					skipUntil = index + match.end()
 					continue
 				else:
