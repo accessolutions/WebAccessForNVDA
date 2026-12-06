@@ -101,7 +101,7 @@ addonHandler.initTranslation()
 
 def getStatesLblExprForSet(states):
 	return " & ".join((
-		state.displayString if isinstance(state, controlTypes.State) else str(state)
+		escapeValue(state.displayString if isinstance(state, controlTypes.State) else str(state))
 		for state in states
 	))
 
@@ -960,12 +960,15 @@ class CriteriaPanel(CriteriaEditorPanel):
 			urlChoices = []
 			# todo: actually there are empty choices created
 			while node is not None:
-				roleChoices.append(node.role.displayString if node.role else "")
-				tagChoices.append(node.tag or "")
-				idChoices.append(node.id or "")
-				classChoices.append(node.className or "")
+				roleChoices.append(escapeValue(node.role.displayString) if node.role else "")
+				tagChoices.append(escapeValue(node.tag) if node.tag else "")
+				idChoices.append(escapeValue(node.id) if node.id else "")
+				classChoices.append(
+					" ".join(escapeValue(cls) for cls in node.className.split())
+					if node.className else ""
+				)
 				statesChoices.append(getStatesLblExprForSet(node.states) or "")
-				srcChoices.append(node.src or "")
+				srcChoices.append(escapeValue(node.src) if node.src else "")
 				urlChoices.append(node.url or "")
 				node = node.parent
 			
