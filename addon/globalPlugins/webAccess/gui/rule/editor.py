@@ -1071,7 +1071,8 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 		self.testCriteria()
 	
 	def testCriteria(self):
-		self.updateData()
+		if not self.isValid_forTest():
+			return
 		context = self.context
 		context["data"]["criteria"] = {"selector": self.getData()}
 		criteriaEditor.testCriteria(context)

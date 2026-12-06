@@ -332,6 +332,61 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 
 
 @guarded
+def _getSelectorValidationError(selectorData: Mapping[str, Any]) -> str | None:
+	"""Validate normalized selector data, returning a translated error message or `None`.
+
+	Used by `testCriteria` when testing from a panel other than the offending `CriteriaPanel`
+	(eg. `GeneralPanel`, or the other end of a dual-node zone upon `Ctrl+F5`).
+	"""
+	mode = getSearchMode(selectorData)
+	if mode is SearchMode.CSS:
+		css = selectorData.get("css") or ""
+		try:
+			compileSelector(css)
+		except CssSyntaxError as e:
+			if not css.strip():
+				return _("You must enter a CSS selector.")
+			return _("Invalid CSS selector: {error}").format(error=e)
+	if not any(key != "mode" for key in selectorData):
+		return _("You must choose at least one criteria.")
+	for field in ("role", "states"):
+		if isinstance(selectorData.get(field), InvalidValue):
+			return _('Unknown identifier in the field "{field}"').format(
+				field=stripAccelAndColon(CriteriaPanel.FIELDS[field])
+			)
+	index = selectorData.get("index")
+	if isinstance(index, InvalidValue) or (isinstance(index, int) and index <= 0):
+		return _("Index, if set, must be a positive integer.")
+	for field in ("contextPageType", "contextParent", "tag", "id", "className", "src", "role", "states"):
+		if mode is SearchMode.CSS and field in CSS_REPLACED_FIELDS:
+			continue
+		value = selectorData.get(field)
+		if not isinstance(value, str) or not value.strip():
+			continue
+		fieldLabel = stripAccelAndColon(CriteriaPanel.FIELDS[field])
+		try:
+			if field in ("contextPageType", "contextParent"):
+				parseExpression(value, partial=False)
+				if field == "contextParent":
+					parseContextExpression(value)
+			else:
+				toCnf(parseExpression(
+					value,
+					spaceIsAnd=(field == "className"),
+					partial=field not in ("role", "states"),
+				))
+		except ExpressionSyntaxError as e:
+			return _('Syntax error in the field "{field}": {error}').format(field=fieldLabel, error=e)
+		except ExpressionTooComplex:
+			return _('The expression of the field "{field}" is too complex.').format(field=fieldLabel)
+		except ContextNotSupported:
+			return _(
+				'The field "{field}" only supports names combined with "|", '
+				'negated names ("!A"), and their combination with "&", eg. "(A | B) & !C".'
+			).format(field=fieldLabel)
+	return None
+
+
 def testCriteria(context, restrictDualNodeTo=None):
 	ruleData = deepcopy(context["data"]["rule"])
 	ruleData["name"] = "__tmp__"
@@ -357,6 +412,14 @@ def testCriteria(context, restrictDualNodeTo=None):
 			caption = _("Criteria test")
 	for unusedKey, selectorData in iterSelectorsData(critData):
 		normalizeSelectorData(selectorData)
+		error = _getSelectorValidationError(selectorData)
+		if error is not None:
+			gui.messageBox(
+				message=error,
+				caption=_("Error"),
+				style=wx.OK | wx.ICON_ERROR,
+			)
+			return
 	critData.pop("new", None)
 	critData.pop("criteriaIndex", None)
 	ruleData["criteria"] = [critData]
@@ -1177,20 +1240,21 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 	@guarded
 	def onTestCriteria(self, evt):
-		self.updateData()
+		if not self.isValid_forTest():
+			return
 		testCriteria(self.context)
 	
 	def onPanelActivated(self):
 		self.refreshContextMacroChoices()
 		super().onPanelActivated()
 	
-	def onTestCriteria(self, evt):
-		self.updateData()
-		testCriteria(self.context)
-	
 	def isValid(self):
 		self.updateData()
 		return self.isValid_context() and self.isValid_others()
+
+	def isValid_forTest(self) -> bool:
+		self.updateData()
+		return self.isValid_contextSyntax() and self.isValid_others()
 	
 	def checkExpression(self, field: str, ctrl: wx.Control, spaceIsAnd: bool = False) -> bool:
 		"""Check the syntax of the expression of a field, reporting any error.
@@ -1242,6 +1306,15 @@ class CriteriaPanel(CriteriaEditorPanel):
 				pass
 		return False
 
+	def isValid_contextSyntax(self) -> bool:
+		for field, ctrl in (
+			("contextPageType", self.contextPageTypeCombo),
+			("contextParent", self.contextParentCombo),
+		):
+			if not self.checkExpression(field, ctrl):
+				return False
+		return True
+
 	def isValid_context(self):
 		"""Check the references to other rules of the context criteria.
 
@@ -1249,12 +1322,8 @@ class CriteriaPanel(CriteriaEditorPanel):
 		   upon confirmation, suggesting names differing only by case.
 		 - A reference making the rule refer to itself, directly or not, is refused (#13).
 		"""
-		for field, ctrl in (
-			("contextPageType", self.contextPageTypeCombo),
-			("contextParent", self.contextParentCombo),
-		):
-			if not self.checkExpression(field, ctrl):
-				return False
+		if not self.isValid_contextSyntax():
+			return False
 		data = self.getData()
 		mgr = self.getRuleManager()
 		ruleData = self.context["data"]["rule"]
@@ -1344,7 +1413,6 @@ class CriteriaPanel(CriteriaEditorPanel):
 		return findCyclePathIfSaved(rulesData, ruleData.get("name"), ruleData, oldName=oldName)
 	
 	def isValid_others(self):
-		# TODO: Check the syntax of expressions
 		data = self.getData()
 		if self.getSearchMode() is SearchMode.CSS:
 			css = self.cssText.Value
@@ -1667,7 +1735,11 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 					restrictDualNodeTo = "start"
 				elif isinstance(currCat, EndCriteriaPanel):
 					restrictDualNodeTo = "end"
-			currCat.updateData()
+			if isinstance(currCat, CriteriaPanel):
+				if not currCat.isValid_forTest():
+					return
+			else:
+				currCat.updateData()
 			testCriteria(self.context, restrictDualNodeTo=restrictDualNodeTo)
 		elif keyCode == wx.WXK_F8 and mods == wx.MOD_NONE:
 			from ..inspector import show
