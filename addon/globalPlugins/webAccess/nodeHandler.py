@@ -950,8 +950,17 @@ class NodeField(TrackedObject):
 						return None
 					# TODO: Refactor to break this coupling
 					from .ruleHandler import getSimpleSearchKwargs
-					critData = literal_eval(match.group())
-					searchKwargs = getSimpleSearchKwargs(critData, raiseOnUnsupported=True)
+					try:
+						critData = literal_eval(match.group())
+						if not isinstance(critData, Mapping):
+							raise ValueError("Expected a mapping of criteria")
+						searchKwargs = getSimpleSearchKwargs(critData, raiseOnUnsupported=True)
+					except (ValueError, SyntaxError) as e:
+						log.error((
+							"Invalid criteria in relative path expression "
+							"at position {index} ({error}): {path}"
+						).format(index=index, error=e, path=path))
+						return None
 					skipUntil = index + match.end()
 					continue
 				else:
