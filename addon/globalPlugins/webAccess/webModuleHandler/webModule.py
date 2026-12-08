@@ -449,8 +449,7 @@ class WebModule(baseObject.ScriptableObject):
 			nextHandler()
 
 	def event_focusEntered(self, obj, nextHandler):
-		if obj.role != controlTypes.Role.DOCUMENT:
-			nextHandler()
+		nextHandler()
 
 	def event_gainFocus(self, obj, nextHandler):
 		nextHandler()

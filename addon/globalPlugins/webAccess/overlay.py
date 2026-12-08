@@ -1038,6 +1038,33 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				return
 		super().event_treeInterceptor_gainFocus()
 
+	def event_gainFocus(self, obj, nextHandler):
+		preservePassThrough = (
+			self._enteringFromOutside
+			and self._hadFirstGainFocus
+			and self.passThrough
+			and self._lastFocusObj is not None
+			and obj == self._lastFocusObj
+			and obj != self.currentExpandedControl
+		)
+		if not preservePassThrough:
+			return super().event_gainFocus(obj, nextHandler)
+		# Returning to the document from outside while focus/form mode was active on the
+		# same element (eg. via a rule's `formMode=True` on a control where NVDA's
+		# `shouldPassThrough` would otherwise return `False`): preserve focus/form mode.
+		self._preservingPassThroughOnReturn = True
+		try:
+			return super().event_gainFocus(obj, nextHandler)
+		finally:
+			self._preservingPassThroughOnReturn = False
+
+	event_gainFocus.ignoreIsReady = True
+
+	def shouldPassThrough(self, obj, reason=None):
+		if getattr(self, "_preservingPassThroughOnReturn", False):
+			return True
+		return super().shouldPassThrough(obj, reason=reason)
+
 	def script_disablePassThrough(self, gesture):
 		if (
 			(not self.passThrough or self.disableAutoPassThrough)
