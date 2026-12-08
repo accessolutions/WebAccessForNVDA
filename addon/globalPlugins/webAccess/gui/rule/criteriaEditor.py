@@ -1392,12 +1392,12 @@ class CriteriaPanel(CriteriaEditorPanel):
 		if index.strip():
 			try:
 				index = int(index)
-			except Exception:
+			except ValueError:
 				index = 0
-			if index <= 0:
+			if index == 0:
 				gui.messageBox(
-					# Translators: Error message when the index is not positive
-					message=_("Index, if set, must be a positive integer."),
+					# Translators: Error message when the index is not a non-zero integer
+					message=_("Index, if set, must be a non-zero integer."),
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
 					parent=self
