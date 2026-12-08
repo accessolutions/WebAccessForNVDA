@@ -286,6 +286,13 @@ In your user configuration folder:
 
 	def event_focusEntered(self, obj, nextHandler):
 		profiles.onFocusChanging()
+		ti = getattr(obj, "treeInterceptor", None)
+		if isinstance(ti, overlay.WebAccessBmdti) and obj == ti.rootNVDAObject:
+			# Ensure `BrowseModeDocumentTreeInterceptor` knows focus is entering the
+			# document from outside (so it does not jump the browse-mode caret back to
+			# `_lastFocusObj`), even if a custom WebModule consumes `event_focusEntered`
+			# without calling `nextHandler`.
+			ti._enteringFromOutside = True
 		nextHandler()
 
 	def event_gainFocus(self, obj, nextHandler):
