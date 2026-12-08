@@ -605,7 +605,7 @@ def migrateLegacyRules(rules: dict) -> list[str]:
 	paths, and the context criteria (page type, parent element) of all the selectors of
 	all the alternatives. Returns a message describing each rewrite.
 	"""
-	from .ruleHandler.references import iterSelectorsData
+	from .ruleHandler.references import CONTEXT_REFERENCE_FIELDS, iterSelectorsData
 	messages = []
 	for ruleName, rule in rules.items():
 		for index, crit in enumerate(rule.get("criteria") or ()):
@@ -620,6 +620,16 @@ def migrateLegacyRules(rules: dict) -> list[str]:
 					if newPath != path:
 						selectorData["relativePath"] = newPath
 						changes.append(("relativePath", path, newPath))
+				for field in CONTEXT_REFERENCE_FIELDS:
+					value = selectorData.get(field)
+					if isinstance(value, str):
+						newValue = migrateLegacyContextExpression(value)
+						if newValue is not None:
+							if newValue:
+								selectorData[field] = newValue
+							else:
+								selectorData.pop(field, None)
+							changes.append((field, value, newValue))
 				for field, old, new in changes:
 					messages.append(
 						f"{location}, {field}: {old!r} rewritten as {new!r}, "

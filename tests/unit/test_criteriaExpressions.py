@@ -274,10 +274,10 @@ class TestLegacy(unittest.TestCase):
 		for text in ("|", "!", "*", "&", "! | *"):
 			self.assertEqual(migrateLegacyExpression(text), "", text)
 		self.assertEqual(migrateLegacyContextExpression("|"), "")
-		rules = {"R": {"criteria": [{"selector": {"tag": "li", "className": "|"}}]}}
+		rules = {"R": {"criteria": [{"selector": {"tag": "li", "className": "|", "contextParent": "!"}}]}}
 		messages = migrateLegacyRules(rules)
 		self.assertEqual(rules["R"]["criteria"][0]["selector"], {"tag": "li"})
-		self.assertEqual(len(messages), 1)
+		self.assertEqual(len(messages), 2)
 
 
 class TestMigrateRules(unittest.TestCase):
@@ -311,6 +311,16 @@ class TestMigrateRules(unittest.TestCase):
 		self.assertEqual(end["relativePath"], "u{'className': 'a & !b'}d")
 		self.assertEqual(len(messages), 4)
 		self.assertIn("alternative #2 (end), relativePath", messages[-1])
+	
+	def test_contexts(self):
+		rules = {"R": {"criteria": [{"selector": {
+			"contextParent": "!A | B", "contextPageType": "Home | Search & Results",
+		}}, {"selector": {"contextParent": "A | B & !C"}}]}}
+		messages = migrateLegacyRules(rules)
+		self.assertEqual(rules["R"]["criteria"][0]["selector"]["contextParent"], "!(A | B)")
+		self.assertEqual(rules["R"]["criteria"][0]["selector"]["contextPageType"], "(Home | Search) & Results")
+		self.assertEqual(rules["R"]["criteria"][1]["selector"]["contextParent"], "(A | B) & !C")
+		self.assertEqual(len(messages), 3)
 	
 	def test_nothingToMigrate(self):
 		rules = {"R": {"criteria": [{"selector": {"className": "a b", "tag": "li|ul"}}]}}
