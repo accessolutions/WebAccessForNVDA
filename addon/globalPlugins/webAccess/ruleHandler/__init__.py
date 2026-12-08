@@ -1805,17 +1805,63 @@ class Selector(AutoPropertyObject):
 		excludedNodes.update(iterResultsNodes(mgr.subModules._results))
 		if excludedNodes:
 			kwargs["exclude"] = excludedNodes
-		limit = None
-		if not properties.multiple:
-			limit = self.index or 1  # 1-based
-
-		index = 0
+		if self.index == 0:
+			mgr.reportRuleError(rule, "Invalid index: 0")
+			return
+		mainNode = mgr.nodeManager.mainNode
 		if not rootNodes:
 			parentZone = mgr.parentZone
 			if parentZone is not None:
 				rootNodes = (parentZone.result.node,)
 			else:
-				rootNodes = (mgr.nodeManager.mainNode,)
+				rootNodes = (mainNode,)
+		elif len(rootNodes) > 1:
+			rootNodes = sorted(rootNodes, key=lambda n: n.offset)
+
+		def getContext(root):
+			if root is mainNode:
+				return None
+			return textInfos.offsets.Offsets(
+				startOffset=root.offset,
+				endOffset=root.offset + root.size,
+			)
+
+		if self.index is not None and self.index < 0:
+			if multipleContext:
+				for root in rootNodes:
+					nodes = root.searchNode(limit=None, **kwargs)
+					try:
+						node = nodes[self.index]
+					except IndexError:
+						continue
+					yield node, getContext(root)
+				return
+			if len(rootNodes) == 1:
+				root = rootNodes[0] if isinstance(rootNodes, (tuple, list)) else next(iter(rootNodes))
+				nodes = root.searchNode(limit=None, **kwargs)
+				try:
+					node = nodes[self.index]
+				except IndexError:
+					return
+				yield node, getContext(root)
+				return
+			matches = [
+				(node, root)
+				for root in rootNodes
+				for node in root.searchNode(limit=None, **kwargs)
+			]
+			try:
+				node, root = matches[self.index]
+			except IndexError:
+				return
+			yield node, getContext(root)
+			return
+
+		limit = None
+		if not properties.multiple:
+			limit = self.index or 1  # 1-based
+
+		index = 0
 		for root in rootNodes:
 			rootLimit = limit
 			if multipleContext:
@@ -1829,11 +1875,7 @@ class Selector(AutoPropertyObject):
 						break
 				if limit is not None and not multipleContext:
 					limit -= 1
-				context = textInfos.offsets.Offsets(
-					startOffset=root.offset,
-					endOffset=root.offset + root.size
-				) if root is not mgr.nodeManager.mainNode else None
-				yield node, context
+				yield node, getContext(root)
 				if not properties.multiple and not multipleContext:
 					return
 

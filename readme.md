@@ -249,8 +249,10 @@ The field "SRC" is useful only for image elements with a source filename or URL.
 
 ##### Index
 
-If several elements match the criteria for the rule, this field sets the index
-of the element to consider as the intended one.
+If several elements match the criteria for the rule, this field sets the
+1-based index of the element to retain (e.g. `1` for the first match, `2` for
+the second). A negative integer counts from the end (e.g. `-1` for the last
+matching element, `-2` for the second to last).
 
 
 Once the criteria are set, hit `enter` or tab to the "OK" button to close the

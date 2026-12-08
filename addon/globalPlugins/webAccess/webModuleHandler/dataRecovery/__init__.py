@@ -92,6 +92,9 @@ def recover(data):
 	if formatVersion < version.parse("0.16-dev"):
 		recoverFrom_0_15_to_0_16(data)
 		formatVersion = version.parse(data["formatVersion"])
+	if formatVersion < version.parse("0.17-dev"):
+		recoverFrom_0_16_to_0_17(data)
+		formatVersion = version.parse(data["formatVersion"])
 	
 	from ..webModule import WebModule
 	if formatVersion > WebModule.FORMAT_VERSION:
@@ -615,3 +618,10 @@ def recoverFrom_0_15_to_0_16(data):
 	# Introduction of the "mode" (search mode) and "css" selector fields.
 	# Nothing to recover, but prevents older versions from loading newer files.
 	data["formatVersion"] = "0.16-dev"
+
+
+def recoverFrom_0_16_to_0_17(data):
+	# Support for negative values in the "index" selector field (counting from the end).
+	# Nothing to recover, but prevents older versions from loading newer files that would
+	# otherwise silently fail to match.
+	data["formatVersion"] = "0.17-dev"

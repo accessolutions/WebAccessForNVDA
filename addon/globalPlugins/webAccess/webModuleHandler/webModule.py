@@ -120,7 +120,7 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 
 class WebModule(baseObject.ScriptableObject):
 
-	API_VERSION = version.parse("0.11")
+	API_VERSION = version.parse("0.12")
 	"""The version of the Python API offered to custom WebModules.
 	
 	Bump the minor version upon each addition, so that custom WebModules can declare
@@ -135,6 +135,7 @@ class WebModule(baseObject.ScriptableObject):
 	0.11: Search modes of selectors: `Selector.mode` (see `ruleHandler.searchMode.SearchMode`),
 		`Selector.css` and the `cssSelectors` module. References between rules:
 		`RuleManager.resolveRule()`, `getActiveRules()` and `getDependents()`.
+	0.12: Negative values for `Selector.index` (counting from the end).
 	"""
 	MIN_API_VERSION = version.parse("0.7")
 	"""The oldest version still supported by custom WebModules.
@@ -142,7 +143,7 @@ class WebModule(baseObject.ScriptableObject):
 	Raise only upon a breaking change of the API.
 	"""
 
-	FORMAT_VERSION_STR = "0.16-dev"
+	FORMAT_VERSION_STR = "0.17-dev"
 	FORMAT_VERSION = version.parse(FORMAT_VERSION_STR)
 
 	def __init__(self):
