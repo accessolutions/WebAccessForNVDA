@@ -68,6 +68,7 @@ import globalPluginHandler
 import gui
 from logHandler import log
 from scriptHandler import script
+import treeInterceptorHandler
 import ui
 
 from . import overlay, profiles, webModuleHandler
@@ -136,6 +137,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 		self.restorePackage()
 		self._terminated = False
+		treeInterceptorHandler.post_browseModeStateChange.register(
+			self._onBrowseModeStateChange
+		)
 		app = wx.GetApp()
 		if app is not None and app.IsMainLoopRunning():
 			# Add-ons are being reloaded while NVDA is already running (`postNvdaStartup`
@@ -150,6 +154,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		webModuleHandler.initialize()
 		log.info("Web Access for NVDA version %s initialized" % getVersion())
 		showWebModulesLoadErrors()
+		for ti in list(treeInterceptorHandler.runningTable):
+			if isinstance(ti, overlay.WebAccessBmdti) and ti.isReady:
+				ti.webAccess.requestUpdate(immediate=True)
+
+	def _onBrowseModeStateChange(self, browseMode=False):
+		if not browseMode or self._terminated:
+			return
+		focus = api.getFocusObject()
+		ti = getattr(focus, "treeInterceptor", None)
+		if isinstance(ti, overlay.WebAccessBmdti):
+			ti.webAccess.flushIfDirty()
 
 	def restorePackage(self):
 		"""Temporary remediation for the end of the webModulesMC transition phase
@@ -246,6 +261,9 @@ In your user configuration folder:
 	def terminate(self):
 		self._terminated = True
 		core.postNvdaStartup.unregister(self.loadWebModules)
+		treeInterceptorHandler.post_browseModeStateChange.unregister(
+			self._onBrowseModeStateChange
+		)
 		try:
 			profiles.terminate()
 		except Exception:

@@ -31,6 +31,7 @@ __authors__ = (
 
 
 import threading
+import time
 import wx
 
 import api
@@ -90,16 +91,6 @@ class WebAppScheduler(threading.Thread):
 		
 	def event_timeout(self):
 		profiles.onTimeout()
-		focus = api.getFocusObject()
-		if not (
-			isinstance(focus, WebAccessObject)
-			and focus.webAccess.treeInterceptor
-		):
-			return
-		self.send(
-			eventName="updateNodeManager",
-			treeInterceptor=focus.webAccess.treeInterceptor,
-		)
 	
 	def fakeNext(self = None):
 		return True
@@ -111,13 +102,32 @@ class WebAppScheduler(threading.Thread):
 		if func:
 			func(obj, self.fakeNext)
 
-	def event_updateNodeManager(self, treeInterceptor):
-		if not (
-			isinstance(treeInterceptor, WebAccessBmdti)
-			and treeInterceptor.webAccess.nodeManager
-		):
+	def event_updateNodeManager(self, treeInterceptor, generation=None):
+		if not isinstance(treeInterceptor, WebAccessBmdti):
 			return
-		treeInterceptor.webAccess.nodeManager.update()
+		helper = getattr(treeInterceptor, "webAccess", None)
+		if helper is None:
+			return
+		if generation is None:
+			if helper.nodeManager:
+				helper.nodeManager.update()
+			return
+		t0 = time.monotonic()
+		succeeded = True
+		try:
+			nodeMgr = helper._nodeManager
+			if nodeMgr is not None:
+				ok = bool(nodeMgr.update(notifyScheduler=False))
+				if ok:
+					self.event_nodeManagerUpdated(nodeManager=nodeMgr)
+				elif nodeMgr.abortedMidParse:
+					succeeded = False
+		finally:
+			helper.onScheduledUpdateCompleted(
+				generation=generation,
+				duration=time.monotonic() - t0,
+				succeeded=succeeded,
+			)
 
 	def event_nodeManagerUpdated(self, nodeManager):
 		if not (

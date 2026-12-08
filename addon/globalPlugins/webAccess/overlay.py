@@ -32,6 +32,7 @@ __authors__ = (
 
 
 import threading
+import time
 import weakref
 import wx
 
@@ -55,6 +56,7 @@ import ui
 import virtualBuffers
 
 from . import profiles
+from .updateThrottle import UpdateThrottle
 from .utils import guarded, logException, tryInt
 
 
@@ -158,8 +160,14 @@ class WebAccessBmdtiHelper(TrackedObject):
 		self._rootWebModule = None
 		self._rootWebModuleLock = threading.RLock()
 		self._loadingRootWebModule = False
+		self._terminated = False
+		self._updateLock = threading.Lock()
+		self._updateThrottle = UpdateThrottle()
+		self._updateTimer = None
 	
 	def terminate(self):
+		self._terminated = True
+		self._stopUpdateTimer()
 		if self._rootWebModule is not None:
 			self._rootWebModule.terminate()
 		self._rootWebModule = None
@@ -167,6 +175,140 @@ class WebAccessBmdtiHelper(TrackedObject):
 			self._nodeManager.terminate()
 		self._nodeManager = None
 		profiles.requestUpdate()
+
+	@property
+	def updateGeneration(self) -> int:
+		with self._updateLock:
+			return self._updateThrottle.generation
+
+	def _stopUpdateTimer(self):
+		timer = self._updateTimer
+		self._updateTimer = None
+		if timer is not None:
+			try:
+				timer.Stop()
+			except Exception:
+				pass
+
+	def _scheduleDispatch(self, delay: float | None):
+		if delay is None or self._terminated:
+			return
+		self._stopUpdateTimer()
+		if delay <= 0:
+			self._dispatchUpdate()
+		else:
+			self._updateTimer = wx.CallLater(
+				max(1, int(delay * 1000)),
+				self._dispatchUpdate,
+			)
+
+	def _ensureNodeManagerAsync(self):
+		if self._nodeManager is None:
+			ti = self.treeInterceptor
+			if ti is None:
+				return None
+			from .nodeHandler import NodeManager
+			from .webAppScheduler import scheduler
+			self._nodeManager = NodeManager(
+				ti,
+				scheduler.onNodeMoveto,
+				initialUpdate=False,
+			)
+		return self._nodeManager
+
+	def requestUpdate(self, immediate: bool = False):
+		"""Schedule a background analysis of the VirtualBuffer on the scheduler thread."""
+		if threading.current_thread() is not threading.main_thread():
+			if not self._terminated:
+				wx.CallAfter(self.requestUpdate, immediate)
+			return
+		if self._terminated:
+			return
+		ti = self.treeInterceptor
+		if not ti or not ti.isReady:
+			return
+		if not self.WALK_ALL_TREES and not self.rootWebModule:
+			return
+		if self._ensureNodeManagerAsync() is None:
+			return
+		with self._updateLock:
+			delay = self._updateThrottle.markChanged(
+				time.monotonic(),
+				immediate=immediate,
+				passThrough=bool(ti.passThrough),
+			)
+		self._scheduleDispatch(delay)
+
+	def flushIfDirty(self):
+		"""Immediately dispatch any pending or uninitialized document analysis."""
+		if self._terminated:
+			return
+		ti = self.treeInterceptor
+		if not ti or not ti.isReady:
+			return
+		if self._nodeManager is None or not self._nodeManager.isReady:
+			self.requestUpdate(immediate=True)
+			return
+		with self._updateLock:
+			delay = self._updateThrottle.flushDelay(time.monotonic())
+		self._scheduleDispatch(delay)
+
+	def _dispatchUpdate(self):
+		self._updateTimer = None
+		if self._terminated:
+			return
+		ti = self.treeInterceptor
+		if not ti or not ti.isReady:
+			return
+		if self._ensureNodeManagerAsync() is None:
+			return
+		with self._updateLock:
+			generation = self._updateThrottle.tryBeginDispatch()
+		if generation is not None:
+			# Refresh cached document URL on the main thread before background parsing
+			# so `State.INTERNAL_LINK` (NVDA >= 2024.4) sees up-to-date SPA URLs off-thread.
+			ti.documentConstantIdentifier
+			from .webAppScheduler import scheduler
+			scheduler.send(
+				eventName="updateNodeManager",
+				treeInterceptor=ti,
+				generation=generation,
+			)
+
+	def onScheduledUpdateCompleted(
+		self,
+		generation: int,
+		duration: float,
+		succeeded: bool,
+	):
+		if not self._terminated:
+			wx.CallAfter(
+				self._finishScheduledUpdate,
+				generation,
+				duration,
+				succeeded,
+			)
+
+	def _finishScheduledUpdate(
+		self,
+		generation: int,
+		duration: float,
+		succeeded: bool,
+	):
+		if self._terminated:
+			return
+		ti = self.treeInterceptor
+		passThrough = bool(ti and ti.passThrough)
+		with self._updateLock:
+			delay = self._updateThrottle.onUpdateCompleted(
+				generation,
+				time.monotonic(),
+				duration,
+				succeeded=succeeded,
+				passThrough=passThrough,
+			)
+		if ti and ti.isReady:
+			self._scheduleDispatch(delay)
 	
 	def resetWebModule(self):
 		"""Detach the root WebModule and reload it.
@@ -184,7 +326,11 @@ class WebAccessBmdtiHelper(TrackedObject):
 			webModule.ruleManager.cancelCheckAutoAction()
 			self._releaseModuleProfiles(webModule)
 		# Reload, which in turn schedules the update of its RuleManager
-		self.rootWebModule
+		newWebModule = self.rootWebModule
+		if newWebModule is not None and (
+			self._nodeManager is None or not self._nodeManager.isReady
+		):
+			self.requestUpdate(immediate=True)
 		profiles.onWebModulesReset()
 
 	@classmethod
@@ -245,7 +391,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 				finally:
 					self._loadingRootWebModule = False
 			nodeManager = self._nodeManager
-			if webModule is not None and nodeManager is not None:
+			if webModule is not None and nodeManager is not None and nodeManager.isReady:
 				# The NodeManager notifies its updates only when the document changes:
 				# Have the RuleManager of a WebModule (re)loaded meanwhile updated now,
 				# eg. after a WebModule has been reset, or it would remain not ready.
@@ -530,6 +676,16 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 	def terminate(self):
 		self.webAccess.terminate()
 		super().terminate()
+
+	def _loadBufferDone(self, success=True):
+		genBefore = self.webAccess.updateGeneration
+		super()._loadBufferDone(success=success)
+		if success and self.isReady and self.webAccess.updateGeneration == genBefore:
+			self.webAccess.requestUpdate(immediate=True)
+
+	def _handleUpdate(self):
+		super()._handleUpdate()
+		self.webAccess.requestUpdate(immediate=False)
 
 	def _get_documentConstantIdentifier(self):
 		if threading.current_thread() is not threading.main_thread():
@@ -1069,6 +1225,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 	def event_treeInterceptor_gainFocus(self):
 		# Before the document is reported
 		profiles.onFocusChanging()
+		self.webAccess.flushIfDirty()
 		webModule = self.webAccess.webModule
 		if webModule and hasattr(webModule, "event_treeInterceptor_gainFocus"):
 			if webModule.event_treeInterceptor_gainFocus():

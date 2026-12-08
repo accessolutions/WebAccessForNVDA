@@ -434,7 +434,8 @@ class ProfileManager:
 
 		Catches caret movements not notified, eg. during or at the end of say all.
 		"""
-		if self._interval is not None:
+		interval = self._interval
+		if interval is not None and interval[1:] != (float("-inf"), float("inf")):
 			wx.CallAfter(self._checkCaret)
 
 	def _checkCaret(self):

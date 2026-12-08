@@ -29,6 +29,7 @@ __authors__ = (
 
 
 import re
+import threading
 import time
 import weakref
 from ast import literal_eval
@@ -87,13 +88,16 @@ class DeepCopyWeakRef(weakref.ref):
 
 class NodeManager(baseObject.AutoPropertyObject):
 
-	def __init__(self, treeInterceptor, callbackNodeMoveto=None):
+	def __init__(self, treeInterceptor, callbackNodeMoveto=None, initialUpdate=True):
 		super().__init__()
 		global nodeManagerIndex
 		nodeManagerIndex = nodeManagerIndex + 1
 		self.index = nodeManagerIndex
+		self._lock = threading.RLock()
 		self._ready = False
 		self.identifier = None
+		self._lastXMLSignature = None
+		self.abortedMidParse = False
 		self.treeInterceptor = treeInterceptor
 		self.treeInterceptorSize = 0
 		self.mainNode = None
@@ -113,7 +117,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 			log.info("nodeManager created with none treeInterceptor")
 			return
 		self.callbackNodeMoveto = callbackNodeMoveto
-		self.update()
+		if initialUpdate:
+			self.update()
 
 	def _get_treeInterceptor(self):
 		if hasattr(self, "_treeInterceptor"):
@@ -134,6 +139,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 
 	def terminate(self):
 		self._ready = False
+		self._lastXMLSignature = None
+		self.abortedMidParse = False
 		self.treeInterceptor = None
 		self.treeInterceptorSize = 0
 		for node in (self.mainNode, self._previousMainNode):
@@ -275,108 +282,120 @@ class NodeManager(baseObject.AutoPropertyObject):
 			s += self.afficheNode(child, level + 1)
 		return s
 
-	def update(self, force=False, ruleManager=None, debug=False):
-		"""Analyze the VirtualBuffer
-		
+	def update(self, force=False, ruleManager=None, debug=False, notifyScheduler=True):
+		"""Analyze the VirtualBuffer.
+
 		If a RuleManager is specified, it is immediately updated and no
 		event is sent to the scheduler.
 		"""
-		# t = logTimeStart()
-		if self.treeInterceptor is None or not self.treeInterceptor.isReady:
-			self._ready = False
-			if debug:
-				log.info(f"No TreeInterceptor")
-			return False
-		try:
-			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_LAST)
-		except Exception:
-			self._ready = False
-			if debug:
-				log.exception()
-			return False
-		try:
-			size = info._endOffset + 1
-		except Exception:
-			self._ready = False
-			if debug:
-				log.exception()
-			return False
-		if not force and size == self.treeInterceptorSize:
-			# probably not changed
-			if debug:
-				log.info(f"Size unchanged: {size}")
-			return False
-		self.treeInterceptorSize = size
-		self.updating = True
-		info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_ALL)
-		self.info = info
-		start = info._startOffset
-		end = info._endOffset
-		if start == end:
-			self.updating = False
-			self._ready = False
-			if debug:
-				log.info("The VirtualBuffer is empty")
-			return False
-		text = VBuf_getTextInRange(
-			info.obj.VBufHandle, start, end, True)
-		# Build the new tree aside: Until swapped, the current one remains consistent
-		# with the current identifier, hence with the Results of the RuleManagers.
-		try:
-			mainNode = self.parseXML(text)
-		finally:
-			self.info = None
-		# logTime("Update node manager %d, text=%d" % (self.index, len(text)), t)
-		if mainNode is None:
-			self.updating = False
-			self._ready = False
-			if debug:
-				log.info("NodeManager.update: ")
-			return False
-		# Keep the previous tree alive until the next analysis, as it might still be
-		# in use from the main thread (eg. a script that checked readiness just before).
-		previous = self._previousMainNode
-		self._previousMainNode = self.mainNode
-		# Swap the tree before changing the identifier: In-between, the RuleManagers
-		# report being ready and still refer to nodes of the previous tree, kept alive.
-		self.mainNode = mainNode
-		self.identifier = time.time()
-		if previous is not None:
-			previous.recursiveDelete()
-		# logTime ("Update node manager %d nodes" % len(fields), t)
-		self.updating = False
-		# playWebAccessSound("tick")
-		if ruleManager:
-			# Synchronous update, eg. from WebAccessBmdti.script_refreshResults
+		with self._lock:
+			self.abortedMidParse = False
+			ti = self.treeInterceptor
+			if ti is None or not ti.isReady:
+				self._ready = False
+				if debug:
+					log.info("No TreeInterceptor")
+				return False
+			try:
+				info = ti.makeTextInfo(textInfos.POSITION_ALL)
+				start = info._startOffset
+				end = info._endOffset
+			except Exception:
+				self._ready = False
+				if debug:
+					log.exception()
+				return False
+			if start == end:
+				self.treeInterceptorSize = 0
+				self._lastXMLSignature = None
+				self._ready = False
+				if debug:
+					log.info("The VirtualBuffer is empty")
+				return False
+			try:
+				text = VBuf_getTextInRange(info.obj.VBufHandle, start, end, True)
+			except Exception:
+				self._ready = False
+				if debug:
+					log.exception()
+				return False
+			if not text:
+				self._ready = False
+				return False
+			signature = (len(text), hash(text))
+			if not force and self._ready and signature == self._lastXMLSignature:
+				self.treeInterceptorSize = end
+				if debug:
+					log.info(f"XML unchanged: {signature[0]}")
+				if ruleManager:
+					return ruleManager.update(nodeManager=self, force=False)
+				return True
+			self.treeInterceptorSize = end
+			self.updating = True
+			self.info = info
+			# Build the new tree aside: Until swapped, the current one remains consistent
+			# with the current identifier, hence with the Results of the RuleManagers.
+			try:
+				mainNode = self.parseXML(text)
+			finally:
+				self.info = None
+				self.updating = False
+			if mainNode is None:
+				self._lastXMLSignature = None
+				self._ready = False
+				if debug:
+					log.info("NodeManager.update: parseXML returned None")
+				return False
+			# Keep the previous tree alive until the next analysis, as it might still be
+			# in use from the main thread (eg. a script that checked readiness just before).
+			previous = self._previousMainNode
+			self._previousMainNode = self.mainNode
+			# Swap the tree before changing the identifier: In-between, the RuleManagers
+			# report being ready and still refer to nodes of the previous tree, kept alive.
+			self.mainNode = mainNode
+			now = time.time()
+			if self.identifier is not None and now <= self.identifier:
+				now = self.identifier + 1e-6
+			self.identifier = now
+			if previous is not None:
+				previous.recursiveDelete()
+			if ruleManager:
+				# Synchronous update, eg. from WebAccessBmdti.script_refreshResults
+				self._lastXMLSignature = signature
+				self._ready = True
+				return ruleManager.update(nodeManager=self, force=force)
+			try:
+				postInfo = ti.makeTextInfo(textInfos.POSITION_ALL)
+				postSize = postInfo._endOffset
+			except Exception:
+				self._lastXMLSignature = None
+				self._ready = False
+				if debug:
+					log.exception()
+				return False
+			if postSize != self.treeInterceptorSize:
+				# treeInterceptor has changed during analysis
+				self.abortedMidParse = True
+				self._lastXMLSignature = None
+				self._ready = False
+				if debug:
+					log.info("VirtualBuffer has changed during analysis")
+				if notifyScheduler:
+					from . import webAppScheduler
+					webAppScheduler.scheduler.send(
+						eventName="updateNodeManager",
+						treeInterceptor=ti,
+					)
+				return False
+			self._lastXMLSignature = signature
 			self._ready = True
-			return ruleManager.update(nodeManager=self, force=force)
-		try:
-			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_LAST)
-		except Exception:
-			self._ready = False
-			if debug:
-				log.exception()
-			return False
-		size = info._endOffset + 1
-		from . import webAppScheduler
-		if size != self.treeInterceptorSize:
-			# treeInterceptor has changed during analyze
-			self._ready = False
-			if debug:
-				log.info("VirtualBuffer has changed during analysis")
-			webAppScheduler.scheduler.send(
-				eventName="updateNodeManager",
-				treeInterceptor=self.treeInterceptor
-			)
-			return False
-		else:
-			self._ready = True
-			webAppScheduler.scheduler.send(
-				eventName="nodeManagerUpdated",
-				nodeManager=self
-			)
+			if notifyScheduler:
+				from . import webAppScheduler
+				webAppScheduler.scheduler.send(
+					eventName="nodeManagerUpdated",
+					nodeManager=self,
+				)
 			return True
-		return False
 
 	def _get_isReady(self):
 		if (
