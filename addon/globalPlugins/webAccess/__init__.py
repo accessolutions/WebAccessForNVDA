@@ -40,8 +40,6 @@ Monkey-patched NVDA functions:
 * eventHandler._EventExecuter.gen
 * gui.mainFrame.prePopup
 * gui.mainFrame.postPopup
-* virtualBuffers.VirtualBuffer.changeNotify
-* virtualBuffers.VirtualBuffer._loadBufferDone
 """
 
 
@@ -55,7 +53,6 @@ __authors__ = (
 
 
 import os
-import re
 import wx
 
 from NVDAObjects.IAccessible import IAccessible
@@ -64,7 +61,6 @@ from NVDAObjects.IAccessible.ia2Web import Ia2Web
 from NVDAObjects.IAccessible.mozilla import Mozilla
 import addonHandler
 import api
-import baseObject
 import controlTypes
 import core
 import eventHandler
@@ -72,11 +68,10 @@ import globalPluginHandler
 import gui
 from logHandler import log
 from scriptHandler import script
+import treeInterceptorHandler
 import ui
-import virtualBuffers
 
 from . import overlay, profiles, webModuleHandler
-from .webAppLib import playWebAccessSound, sleep
 from .webAppScheduler import WebAppScheduler
 
 
@@ -95,25 +90,6 @@ activeWebModule = None
 
 webAccessEnabled = True
 scheduler = None
-
-
-class DefaultBrowserScripts(baseObject.ScriptableObject):
-
-	def __init__(self, warningMessage):
-		super().__init__()
-		self.warningMessage = warningMessage
-		for ascii in range(ord("a"), ord("z")+1):
-			character = chr(ascii)
-			self.__class__.__gestures["kb:control+shift+%s" % character] = "notAssigned"
-
-	def script_notAssigned(self, gesture):  # @UnusedVariable
-		playWebAccessSound("keyError")
-		sleep(0.2)
-		ui.message(self.warningMessage)
-
-	__gestures = {}
-
-defaultBrowserScripts = DefaultBrowserScripts("Pas de web module pour cette page")
 
 
 def getVersion():
@@ -146,14 +122,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 		profiles.initialize()
 
+		eventExecuter_gen.super = eventHandler._EventExecuter.gen
 		eventHandler._EventExecuter.gen = eventExecuter_gen
-		VirtualBuffer_changeNotify.super = virtualBuffers.VirtualBuffer.changeNotify
-		# This is a classmethod, thus requires binding
-		virtualBuffers.VirtualBuffer.changeNotify = VirtualBuffer_changeNotify.__get__(
-			virtualBuffers.VirtualBuffer
-		)
-		virtualBuffer_loadBufferDone.super = virtualBuffers.VirtualBuffer._loadBufferDone
-		virtualBuffers.VirtualBuffer._loadBufferDone = virtualBuffer_loadBufferDone
 
 		# Used to announce the opening of the Web Access menu
 		mainFrame_prePopup.super = gui.mainFrame.prePopup
@@ -166,12 +136,35 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init
 
 		self.restorePackage()
-		core.callLater (2000, self.loadWebModules)
+		self._terminated = False
+		treeInterceptorHandler.post_browseModeStateChange.register(
+			self._onBrowseModeStateChange
+		)
+		app = wx.GetApp()
+		if app is not None and app.IsMainLoopRunning():
+			# Add-ons are being reloaded while NVDA is already running (`postNvdaStartup`
+			# has already fired): initialize WebModules on the next main-loop tick.
+			wx.CallAfter(self.loadWebModules)
+		else:
+			core.postNvdaStartup.register(self.loadWebModules)
 
 	def loadWebModules(self):
+		if self._terminated:
+			return
 		webModuleHandler.initialize()
 		log.info("Web Access for NVDA version %s initialized" % getVersion())
 		showWebModulesLoadErrors()
+		for ti in list(treeInterceptorHandler.runningTable):
+			if isinstance(ti, overlay.WebAccessBmdti) and ti.isReady:
+				ti.webAccess.requestUpdate(immediate=True)
+
+	def _onBrowseModeStateChange(self, browseMode=False):
+		if not browseMode or self._terminated:
+			return
+		focus = api.getFocusObject()
+		ti = getattr(focus, "treeInterceptor", None)
+		if isinstance(ti, overlay.WebAccessBmdti):
+			ti.webAccess.flushIfDirty()
 
 	def restorePackage(self):
 		"""Temporary remediation for the end of the webModulesMC transition phase
@@ -266,6 +259,11 @@ In your user configuration folder:
 		)
 
 	def terminate(self):
+		self._terminated = True
+		core.postNvdaStartup.unregister(self.loadWebModules)
+		treeInterceptorHandler.post_browseModeStateChange.unregister(
+			self._onBrowseModeStateChange
+		)
 		try:
 			profiles.terminate()
 		except Exception:
@@ -276,6 +274,17 @@ In your user configuration folder:
 		config_terminate()
 		from .gui.settings import terminate as settings_terminate
 		settings_terminate()
+		import gui
+		from appModules.nvda import AppModule as NvdaAppModule
+		if eventHandler._EventExecuter.gen is eventExecuter_gen:
+			eventHandler._EventExecuter.gen = eventExecuter_gen.super
+		if gui.mainFrame is not None:
+			if getattr(gui.mainFrame.prePopup, "__func__", None) is mainFrame_prePopup:
+				gui.mainFrame.prePopup = mainFrame_prePopup.super
+			if getattr(gui.mainFrame.postPopup, "__func__", None) is mainFrame_postPopup:
+				gui.mainFrame.postPopup = mainFrame_postPopup.super
+		if NvdaAppModule.event_NVDAObject_init is appModule_nvda_event_NVDAObject_init:
+			NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init.super
 
 	# Apply profiles before the new focus is reported, as NVDA does for the application
 	# profile. See `profiles.ProfileManager.onFocusChanging`.
@@ -421,30 +430,10 @@ def getActiveWebModule():
 	return activeWebModule
 
 
-def webModuleLoseFocus(obj):
-	global activeWebModule
-	if activeWebModule is not None:
-		sendWebModuleEvent('webModule_loseFocus', obj, activeWebModule)
-		activeWebModule = None
-		#log.info("Losing webModule focus for object:\n%s\n" % ("\n".join(obj.devInfo)))
-
-
 def canHaveWebAccessSupport(obj):
 	if obj is None or obj.appModule is None:
 		return False
 	return obj.appModule.appName in SUPPORTED_HOSTS
-
-
-def VirtualBuffer_changeNotify(cls, rootDocHandle, rootID):
-	# log.info(u"change notify")
-	# Stock classmethod was stored bound
-	VirtualBuffer_changeNotify.super(rootDocHandle, rootID)
-
-
-def virtualBuffer_loadBufferDone(self, success=True):
-	# log.info(u"load buffer done")
-	# Stock method was stored unbound
-	virtualBuffer_loadBufferDone.super.__get__(self)(success=success)
 
 
 def sendWebModuleEvent(eventName, obj, webModule=None):
@@ -467,9 +456,11 @@ def eventExecuter_gen(self, eventName, obj):
 	# WebModule level.
 	webModule = obj.webAccess.webModule if isinstance(obj, overlay.WebAccessObject) else None
 	if webModule is not None:
-		# log.info("Getting method %s -> %s" %(webApp.name, funcName))
 		func = getattr(webModule, funcName, None)
-		if func:
+		if func and getattr(func, "__func__", None) not in (
+			webModuleHandler.WebModule.event_focusEntered,
+			webModuleHandler.WebModule.event_gainFocus,
+		):
 			yield func, (obj, self.next)
 
 	# App module level.

@@ -535,11 +535,17 @@ class RuleManager(ScriptableObject):
 				return func
 		return None
 	
+	@property
+	def hasMutatedControls(self) -> bool:
+		return bool(self._mutatedControlsById)
+
 	def getWebModuleForControlId(self, controlId):
 		if self.parentZone is not None:
 			raise Exception("Supported on the root RuleManager only")
 		if not self.isReady:
 			return None
+		if self.subModules.isEmpty:
+			return self.webModule
 		try:
 			offset = self._controlIdToPosition[controlId]
 		except KeyError:
@@ -700,8 +706,10 @@ class RuleManager(ScriptableObject):
 			self.subModules.update()
 			self._allResults.sort(key=resultSortKey)
 			if self is self.rootRuleManager:
-				self._mutatedControlsByOffset.sort(key=lambda m: m.start)
-				self._controlIdToPosition = nodeManager.getControlIdToPosition()
+				if self._mutatedControlsByOffset:
+					self._mutatedControlsByOffset.sort(key=lambda m: m.start)
+				if not self.subModules.isEmpty:
+					self._controlIdToPosition = nodeManager.getControlIdToPosition()
 			self._ready = True
 			# Zone update check can be performed only once ready
 			if self.zone is not None:
@@ -1118,9 +1126,19 @@ class SubModules(AutoPropertyObject):
 	
 	def _get_ruleManager(self):
 		return self._ruleManager()
-	
+
+	@property
+	def isEmpty(self) -> bool:
+		return not self._webModulesByPosition
+
 	def all(self) -> Sequence["WebModule"]:
 		return tuple(self._webModulesByPosition.values())
+
+	def iterAll(self) -> Iterator["WebModule"]:
+		"""Yield all loaded SubModules, including nested ones."""
+		for webModule in tuple(self._webModulesByPosition.values()):
+			yield webModule
+			yield from webModule.ruleManager.subModules.iterAll()
 	
 	@logException
 	def atPosition(self, offset) -> "WebModule":

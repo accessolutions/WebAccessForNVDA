@@ -31,6 +31,7 @@ __authors__ = (
 
 
 import threading
+import time
 import wx
 
 import api
@@ -90,16 +91,6 @@ class WebAppScheduler(threading.Thread):
 		
 	def event_timeout(self):
 		profiles.onTimeout()
-		focus = api.getFocusObject()
-		if not (
-			isinstance(focus, WebAccessObject)
-			and focus.webAccess.treeInterceptor
-		):
-			return
-		self.send(
-			eventName="updateNodeManager",
-			treeInterceptor=focus.webAccess.treeInterceptor,
-		)
 	
 	def fakeNext(self = None):
 		return True
@@ -110,34 +101,33 @@ class WebAppScheduler(threading.Thread):
 		func = getattr(webModule, funcName, None)
 		if func:
 			func(obj, self.fakeNext)
-	
-	def event_treeInterceptor_gainFocus(self, treeInterceptor, firstGainFocus):
-		# TODO: Isn't it dead code?
-		log.error("event_treeInterceptor_gainFocus")
-		hadFirstGainFocus=treeInterceptor._hadFirstGainFocus
-		treeInterceptor._hadFirstGainFocus = True
-		if not hadFirstGainFocus:
-			# This treeInterceptor is gaining focus for the first time.
-			# Fake a focus event on the focus object, as the treeInterceptor may have missed the actual focus event.
-			#focus = api.getFocusObject()
-			#self.event_gainFocus(focus, lambda: focus.event_gainFocus())
-			if not treeInterceptor.passThrough:
-				# We only set the caret position if in browse mode.
-				# If in focus mode, the document must have forced the focus somewhere,
-				# so we don't want to override it.
-				initialPos = treeInterceptor._getInitialCaretPos()
-				if initialPos:
-					treeInterceptor.selection = treeInterceptor.makeTextInfo(initialPos)
-				#browseMode.reportPassThrough(treeInterceptor)
-		self.send(eventName="updateNodeManager", treeInterceptor=treeInterceptor)
 
-	def event_updateNodeManager(self, treeInterceptor):
-		if not (
-			isinstance(treeInterceptor, WebAccessBmdti)
-			and treeInterceptor.webAccess.nodeManager
-		):
+	def event_updateNodeManager(self, treeInterceptor, generation=None):
+		if not isinstance(treeInterceptor, WebAccessBmdti):
 			return
-		treeInterceptor.webAccess.nodeManager.update()
+		helper = getattr(treeInterceptor, "webAccess", None)
+		if helper is None:
+			return
+		if generation is None:
+			if helper.nodeManager:
+				helper.nodeManager.update()
+			return
+		t0 = time.monotonic()
+		succeeded = True
+		try:
+			nodeMgr = helper._nodeManager
+			if nodeMgr is not None:
+				ok = bool(nodeMgr.update(notifyScheduler=False))
+				if ok:
+					self.event_nodeManagerUpdated(nodeManager=nodeMgr)
+				elif nodeMgr.abortedMidParse:
+					succeeded = False
+		finally:
+			helper.onScheduledUpdateCompleted(
+				generation=generation,
+				duration=time.monotonic() - t0,
+				succeeded=succeeded,
+			)
 
 	def event_nodeManagerUpdated(self, nodeManager):
 		if not (
@@ -160,9 +150,6 @@ class WebAppScheduler(threading.Thread):
 		# Doesn't work outside of the main thread for Google Chrome 83
 		wx.CallAfter(ruleManager.checkPageTitle)
 		profiles.requestUpdate()
-
-	def event_gainFocus(self, obj):
-		pass
 
 	def onNodeMoveto(self, node, reason):
 		focus = api.getFocusObject()

@@ -81,13 +81,23 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		super().__init__()
 		# Monkey-patch the User Global Gesture Map
 		userGestureMap = inputCore.manager.userGestureMap
-		userGestureMap_add.super = userGestureMap.add
-		userGestureMap_remove.super = userGestureMap.remove
-		if not getattr(userGestureMap, MONKEY_PATCH_ATTR_NAME, False):		
+		if not getattr(userGestureMap, MONKEY_PATCH_ATTR_NAME, False):
+			userGestureMap_add.super = userGestureMap.add
+			userGestureMap_remove.super = userGestureMap.remove
 			userGestureMap.add = userGestureMap_add.__get__(userGestureMap)
 			userGestureMap.remove = userGestureMap_remove.__get__(userGestureMap)
 			# Mark the object as patched to avoid reapplying on plugins reload
 			setattr(userGestureMap, MONKEY_PATCH_ATTR_NAME, True)
+
+	def terminate(self):
+		userGestureMap = getattr(inputCore.manager, "userGestureMap", None)
+		if userGestureMap is not None and getattr(userGestureMap, MONKEY_PATCH_ATTR_NAME, False):
+			if getattr(userGestureMap.add, "__func__", None) is userGestureMap_add:
+				userGestureMap.add = userGestureMap_add.super
+			if getattr(userGestureMap.remove, "__func__", None) is userGestureMap_remove:
+				userGestureMap.remove = userGestureMap_remove.super
+			delattr(userGestureMap, MONKEY_PATCH_ATTR_NAME)
+		super().terminate()
 
 
 def getSupersededBinding(moduleName, className, scriptName, gestureIdentifier):
