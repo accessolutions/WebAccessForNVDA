@@ -268,7 +268,6 @@ class WebAccessBmdtiHelper(TrackedObject):
 	
 	@property
 	@logException
-	@logException
 	def ruleManager(self):
 		webModule = self.webModule
 		if not webModule:

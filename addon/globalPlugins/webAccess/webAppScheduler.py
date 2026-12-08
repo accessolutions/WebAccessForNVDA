@@ -110,26 +110,6 @@ class WebAppScheduler(threading.Thread):
 		func = getattr(webModule, funcName, None)
 		if func:
 			func(obj, self.fakeNext)
-	
-	def event_treeInterceptor_gainFocus(self, treeInterceptor, firstGainFocus):
-		# TODO: Isn't it dead code?
-		log.error("event_treeInterceptor_gainFocus")
-		hadFirstGainFocus=treeInterceptor._hadFirstGainFocus
-		treeInterceptor._hadFirstGainFocus = True
-		if not hadFirstGainFocus:
-			# This treeInterceptor is gaining focus for the first time.
-			# Fake a focus event on the focus object, as the treeInterceptor may have missed the actual focus event.
-			#focus = api.getFocusObject()
-			#self.event_gainFocus(focus, lambda: focus.event_gainFocus())
-			if not treeInterceptor.passThrough:
-				# We only set the caret position if in browse mode.
-				# If in focus mode, the document must have forced the focus somewhere,
-				# so we don't want to override it.
-				initialPos = treeInterceptor._getInitialCaretPos()
-				if initialPos:
-					treeInterceptor.selection = treeInterceptor.makeTextInfo(initialPos)
-				#browseMode.reportPassThrough(treeInterceptor)
-		self.send(eventName="updateNodeManager", treeInterceptor=treeInterceptor)
 
 	def event_updateNodeManager(self, treeInterceptor):
 		if not (
@@ -160,9 +140,6 @@ class WebAppScheduler(threading.Thread):
 		# Doesn't work outside of the main thread for Google Chrome 83
 		wx.CallAfter(ruleManager.checkPageTitle)
 		profiles.requestUpdate()
-
-	def event_gainFocus(self, obj):
-		pass
 
 	def onNodeMoveto(self, node, reason):
 		focus = api.getFocusObject()
