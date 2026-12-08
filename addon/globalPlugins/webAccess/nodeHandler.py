@@ -28,7 +28,6 @@ __authors__ = (
 )
 
 
-import gc
 import re
 import time
 import weakref
@@ -105,7 +104,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 		thread while the scheduler thread analyzes the document must not see them die.
 		"""
 		self._parsedMainNode = None
-		self._lastTextNode = None
+		self.lastTextNode = None
+		self.currentParentNode = None
 		self.devNode = None
 		self.callbackNodeMoveto = None
 		self.updating = False
@@ -132,18 +132,6 @@ class NodeManager(baseObject.AutoPropertyObject):
 		else:
 			self._treeInterceptor = None
 
-	def _get_lastTextNode(self):
-		return self._lastTextNode and self._lastTextNode()
-
-	def _set_lastTextNode(self, value):
-		self._lastTextNode = weakref.ref(value) if value is not None else None
-
-	def _get_currentParentNode(self):
-		return self._currentParentNode and self._currentParentNode()
-
-	def _set_currentParentNode(self, value):
-		self._currentParentNode = weakref.ref(value) if value is not None else None
-
 	def terminate(self):
 		self._ready = False
 		self.treeInterceptor = None
@@ -163,6 +151,18 @@ class NodeManager(baseObject.AutoPropertyObject):
 			s = s + "     %s: %s\n" % (a, attrs[a])
 		return s
 
+	# Attributes triggering recursive VBuf/COM queries in `_normalizeControlField`
+	# (`table-*headertext`, `placeholder`, MSHTML `description`) whose computed
+	# outputs are unused by `NodeField`. Preserved in `attrs` after normalization
+	# so CSS attribute selectors (eg. `[placeholder=...]`) still see raw values.
+	_SKIP_NORMALIZE_ATTRS = (
+		"table-rowheadercells",
+		"table-columnheadercells",
+		"IAccessible2::attribute_placeholder",
+		"HTMLAttrib::aria-placeholder",
+		"HTMLAttrib::aria-describedby",
+	)
+
 	def _startElementHandler(self, tagName, attrs):
 		TRACE(
 			"_startElementHandler(tagName={}, attrs={})".format(
@@ -180,7 +180,15 @@ class NodeManager(baseObject.AutoPropertyObject):
 				self._CharacterDataHandler(data)
 			return
 		elif tagName == 'control':
+			savedAttrs = None
+			for key in self._SKIP_NORMALIZE_ATTRS:
+				if key in attrs:
+					if savedAttrs is None:
+						savedAttrs = {}
+					savedAttrs[key] = attrs.pop(key)
 			attrs = self.info._normalizeControlField(attrs)
+			if savedAttrs is not None:
+				attrs.update(savedAttrs)
 			node = NodeField(
 				nodeType="control",
 				attrs=attrs,
@@ -245,6 +253,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 			return self._parsedMainNode
 		finally:
 			self._parsedMainNode = None
+			self.currentParentNode = None
+			self.lastTextNode = None
 
 	def afficheNode(self, node, level=0):
 		if node is None:
@@ -333,7 +343,6 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.identifier = time.time()
 		if previous is not None:
 			previous.recursiveDelete()
-		gc.collect()
 		# logTime ("Update node manager %d nodes" % len(fields), t)
 		self.updating = False
 		# playWebAccessSound("tick")
