@@ -166,9 +166,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init
 
 		self.restorePackage()
-		core.callLater (2000, self.loadWebModules)
+		self._terminated = False
+		app = wx.GetApp()
+		if app is not None and app.IsMainLoopRunning():
+			# Add-ons are being reloaded while NVDA is already running (`postNvdaStartup`
+			# has already fired): initialize WebModules on the next main-loop tick.
+			wx.CallAfter(self.loadWebModules)
+		else:
+			core.postNvdaStartup.register(self.loadWebModules)
 
 	def loadWebModules(self):
+		if self._terminated:
+			return
 		webModuleHandler.initialize()
 		log.info("Web Access for NVDA version %s initialized" % getVersion())
 		showWebModulesLoadErrors()
@@ -266,6 +275,8 @@ In your user configuration folder:
 		)
 
 	def terminate(self):
+		self._terminated = True
+		core.postNvdaStartup.unregister(self.loadWebModules)
 		try:
 			profiles.terminate()
 		except Exception:
