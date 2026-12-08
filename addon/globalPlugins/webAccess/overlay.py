@@ -290,8 +290,8 @@ class WebAccessBmdtiHelper(TrackedObject):
 	@logException
 	def webModule(self):
 		root = self.rootWebModule
-		if not root:
-			return None
+		if not root or root.ruleManager.subModules.isEmpty:
+			return root
 		try:
 			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
 		except Exception:
@@ -322,10 +322,23 @@ class WebAccessBmdtiHelper(TrackedObject):
 	
 	@logException
 	def getWebModuleAtTextInfo(self, info):
-		rootModule = self.webModule
-		if not rootModule:
-			return None
-		return self.ruleManager.subModules.atPosition(info._startOffset) or rootModule
+		rootModule = self.rootWebModule
+		if not rootModule or rootModule.ruleManager.subModules.isEmpty:
+			return rootModule
+		return rootModule.ruleManager.subModules.atPosition(info._startOffset) or rootModule
+
+	def hasCustomOverlayClasses(self) -> bool:
+		root = self.rootWebModule
+		if not root:
+			return False
+		from .webModuleHandler.webModule import WebModule
+		baseFunc = WebModule.chooseNVDAObjectOverlayClasses
+		if type(root).chooseNVDAObjectOverlayClasses is not baseFunc:
+			return True
+		for subModule in root.ruleManager.subModules.iterAll():
+			if type(subModule).chooseNVDAObjectOverlayClasses is not baseFunc:
+				return True
+		return False
 
 
 class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
@@ -416,7 +429,7 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 		else:
 			raise LookupError
 		mgr = self.obj.webAccess.rootRuleManager
-		if not mgr:
+		if not mgr or not mgr.hasMutatedControls:
 			return attrs
 		mutated = mgr.getMutatedControl((docHandle, id))
 		if mutated:
@@ -428,7 +441,7 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 			start, end
 		)
 		mgr = self.obj.webAccess.rootRuleManager
-		if not mgr or not mgr.isReady:
+		if not mgr or not mgr.isReady or not mgr.hasMutatedControls:
 			return fields
 		for field in fields:
 			if (
@@ -628,10 +641,24 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				return
 		mgr = self.webAccess.rootRuleManager
 		if not mgr:
-			for item in superIter:
-				yield item
+			yield from superIter
 			return
 		zone = self.webAccess.zone
+		if not mgr.hasMutatedControls:
+			if not zone:
+				yield from superIter
+				return
+			for item in superIter:
+				if item.textInfo._startOffset < zone.result.startOffset:
+					if direction == "next":
+						continue
+					return
+				elif item.textInfo._startOffset >= zone.result.endOffset:
+					if direction == "previous":
+						continue
+					return
+				yield item
+			return
 		if (
 			zone
 			and direction == "up"
@@ -1332,6 +1359,8 @@ class WebAccessObjectHelper(TrackedObject):
 		mgr = self.rootRuleManager
 		if mgr is None:
 			return None
+		if mgr.subModules.isEmpty:
+			return mgr.webModule
 		try:
 			controlId = self.controlId
 		except Exception:
@@ -1368,7 +1397,7 @@ class WebAccessObjectHelper(TrackedObject):
 	@logException
 	def getMutatedControlAttribute(self, attr, default=None):
 		mgr = self.rootRuleManager
-		if not mgr:
+		if not mgr or not mgr.hasMutatedControls:
 			return default
 		try:
 			controlId = self.controlId
@@ -1428,6 +1457,8 @@ class WebAccessObject(IAccessible):
 	def _set_treeInterceptor(self, obj):
 		super()._set_treeInterceptor(obj)
 		if isinstance(obj, WebAccessBmdti):
+			if not obj.webAccess.hasCustomOverlayClasses():
+				return
 			webModule = obj.webAccess.webModule
 			if not webModule:
 				return

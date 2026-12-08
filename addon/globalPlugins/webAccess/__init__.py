@@ -438,9 +438,11 @@ def eventExecuter_gen(self, eventName, obj):
 	# WebModule level.
 	webModule = obj.webAccess.webModule if isinstance(obj, overlay.WebAccessObject) else None
 	if webModule is not None:
-		# log.info("Getting method %s -> %s" %(webApp.name, funcName))
 		func = getattr(webModule, funcName, None)
-		if func:
+		if func and getattr(func, "__func__", None) not in (
+			webModuleHandler.WebModule.event_focusEntered,
+			webModuleHandler.WebModule.event_gainFocus,
+		):
 			yield func, (obj, self.next)
 
 	# App module level.
