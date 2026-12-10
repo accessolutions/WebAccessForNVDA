@@ -370,6 +370,9 @@ class WebModule(baseObject.ScriptableObject):
 				value = getattr(self, attr)
 				if value:
 					data["WebModule"][attr] = value
+					if self.layers:
+						# Let further updates of the lower layers take precedence.
+						data["WebModule"].setdefault("overrides", {})[attr] = value
 			layer = WebModuleDataLayer(layerName, data, storeRef)
 		if index is not None:
 			self.layers.insert(index, layer)
@@ -430,15 +433,16 @@ class WebModule(baseObject.ScriptableObject):
 		if data.get(name) != value:
 			layer.dirty = True
 			data[name] = value
-		if "overrides" in data:
-			data["overrides"].pop(name, None)
-			try:
-				overridden = self._getLayeredProperty(name, startLayerIndex=-2)
-			except LookupError:
-				return
-			if data["overrides"].get(name) != overridden:
+		if layer is self.layers[0]:
+			return
+		overrides = data.setdefault("overrides", {})
+		overridden = self._getLayeredProperty(name, startLayerIndex=-2)
+		if overridden is None:
+			if overrides.pop(name, None) is not None:
 				layer.dirty = True
-				data["overrides"][name] = overridden
+		elif overrides.get(name) != overridden:
+			layer.dirty = True
+			overrides[name] = overridden
 
 	def event_webModule_pageChanged(self, pageTitle, nextHandler):
 		speech.cancelSpeech()

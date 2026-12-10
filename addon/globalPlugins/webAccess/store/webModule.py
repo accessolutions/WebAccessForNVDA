@@ -92,7 +92,7 @@ class WebModuleJsonFileDataStore(Store):
 				try:
 					data = self.get(ref).data
 					meta = {}
-					for key in ("name", "url", "windowTitle"):
+					for key in ("name", "url", "windowTitle", "overrides"):
 						# "WebApp" corresponds to legacy format version (pre 0.1)
 						value = data.get("WebModule", data.get("WebApp", {})).get(key)
 						if value:
@@ -282,15 +282,19 @@ class WebModuleStore(DispatchStore):
 				uniqueKeyRefs.add(keyRef)
 				consolidated[storeRef] = meta
 				continue
+			# Mirror `WebModule._getLayeredProperty`: A value of the user layer prevails
+			# unless it overrides a base value that has changed since.
+			overrides = meta.get("overrides", {})
 			for property_ in ["url", "windowTitle"]:
-				if not (
-					property_ in meta.get("overrides", {})
-					and meta["overrides"][property_] == base.get(property_)
+				if property_ in meta and (
+					property_ not in overrides
+					or overrides[property_] == base.get(property_)
 				):
-					if property_ in base:
-						meta[property_] = base[property_]
-					elif property_ in meta:
-						del meta[property_]
+					continue
+				if property_ in base:
+					meta[property_] = base[property_]
+				elif property_ in meta:
+					del meta[property_]
 			uniqueKeyRefs.add(keyRef)
 			consolidated[storeRef] = meta
 		return list(consolidated.items())
