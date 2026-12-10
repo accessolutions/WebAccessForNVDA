@@ -196,6 +196,26 @@ class DispatchStore(Store):
 		return store.update(kwargs.pop("item"), **kwargs)
 	
 
+# Characters not allowed in Windows file names, besides control characters
+INVALID_FILE_NAME_CHARS = '<>:"/\\|?*'
+
+_RESERVED_FILE_NAMES = frozenset(
+	("CON", "PRN", "AUX", "NUL")
+	+ tuple(f"COM{i}" for i in range(1, 10))
+	+ tuple(f"LPT{i}" for i in range(1, 10))
+)
+
+
+def isValidFileName(name: str) -> bool:
+	"""Whether `name` can be used as a file name on Windows, without denoting another location."""
+	return bool(
+		name
+		and name[-1] not in ". "
+		and not any(c in INVALID_FILE_NAME_CHARS or ord(c) < 32 for c in name)
+		and name.split(".")[0].rstrip(" ").upper() not in _RESERVED_FILE_NAMES
+	)
+
+
 class DuplicateRefError(Exception):
 	pass
 		

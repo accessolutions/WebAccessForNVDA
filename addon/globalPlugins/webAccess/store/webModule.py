@@ -52,6 +52,7 @@ from . import DispatchStore
 from . import DuplicateRefError
 from . import MalformedRefError
 from . import Store
+from . import isValidFileName
 from .addons import AddonsStore
 
 
@@ -129,6 +130,8 @@ class WebModuleJsonFileDataStore(Store):
 		return item
 
 	def getCheckedPath(self, ref, new=False, force=False):
+		if not isValidFileName(ref):
+			raise MalformedRefError("Invalid file name: {ref!r}".format(ref=ref))
 		path = self.getPath(ref)
 		if os.path.lexists(path):
 			if not os.path.isfile(path):

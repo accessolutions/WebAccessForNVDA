@@ -45,6 +45,7 @@ from logHandler import log
 import ui
 
 from ... import profiles
+from ...store import INVALID_FILE_NAME_CHARS, isValidFileName
 from ...utils import guarded
 from ...webModuleHandler import WebModule, getEditableWebModule, getUrl, getWindowTitle, save, store
 from .. import ContextualDialog, showContextualDialog
@@ -298,6 +299,21 @@ class Dialog(ContextualDialog):
 		if len(name) < 1:
 			gui.messageBox(
 				_("You must enter a name for this web module"),
+				_("Error"),
+				wx.OK | wx.ICON_ERROR,
+				self
+			)
+			self.webModuleName.SetFocus()
+			return
+		if not isValidFileName(name):
+			gui.messageBox(
+				# Translators: Error message while naming a web module.
+				_("The web module name should be a valid file name.")
+				+ " " + os.linesep
+				# Translators: Introduces the list of characters not allowed in a web module name.
+				+ _("It should not contain any of the following:")
+				+ os.linesep
+				+ "\t" + " ".join(INVALID_FILE_NAME_CHARS),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
 				self
