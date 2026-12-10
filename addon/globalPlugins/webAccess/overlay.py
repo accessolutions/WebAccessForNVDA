@@ -617,15 +617,15 @@ class WebAccessMutatedQuickNavItem(browseMode.TextInfoQuickNavItem):
 
 	@property
 	def obj(self):
-		return self.document.getNVDAObjectFromIdentifier(self.vbufFieldIdentifier)
+		return self.document.getNVDAObjectFromIdentifier(*self.vbufFieldIdentifier)
 
 	def isChild(self, parent):
 		if self.itemType == "heading":
 			try:
 
-				def getLevel(obj):
-					return int(self.textInfo._getControlFieldAttribs(
-						*self.vbufFieldIdentifier
+				def getLevel(item):
+					return int(item.textInfo._getControlFieldAttribs(
+						*item.vbufFieldIdentifier
 					)["level"])
 
 				if getLevel(self) > getLevel(parent):
