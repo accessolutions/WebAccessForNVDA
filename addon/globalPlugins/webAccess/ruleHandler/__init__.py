@@ -722,7 +722,7 @@ class RuleManager(ScriptableObject):
 			
 			def resultSortKey(result):
 				# If two Results start at the same offset, sort first the widest
-				return result.startOffset#, -result.endOffset
+				return result.startOffset, -result.endOffset
 			
 			self._results.sort(key=resultSortKey)
 			self._allResults.extend(self._results)
