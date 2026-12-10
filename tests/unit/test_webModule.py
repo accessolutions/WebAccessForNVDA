@@ -155,6 +155,28 @@ class TestReadOnly:
 		assert layer.readOnly is True
 		assert layer.dirty is False
 
+	@pytest.mark.parametrize(
+		"source",
+		[
+			pytest.param({"data": makeData(), "storeRef": USER_REF}, id="data"),
+			pytest.param({"storeRef": USER_REF}, id="store"),
+			pytest.param({}, id="new"),
+		],
+	)
+	@pytest.mark.parametrize("readOnly", [True, False])
+	def test_loadPassesReadOnlyToTheLayer(self, WebModule, webModuleMod, conf, monkeypatch, source, readOnly):
+		monkeypatch.setattr(
+			sys.modules["webAccess.webModuleHandler"],
+			"store",
+			SimpleNamespace(getData=lambda ref: webModuleMod.WebModuleDataLayer(None, makeData(), ref)),
+			raising=False,
+		)
+		# The opposite of the requested value, would the store decide
+		conf["disableUserConfig"] = not readOnly
+		webModule = WebModule()
+		webModule.load("user", readOnly=readOnly, **deepcopy(source))
+		assert webModule.getLayer("user").readOnly is readOnly
+
 	def test_onlyTheTopLayerIsWritable(self, WebModule, conf):
 		webModule = WebModule()
 		assert webModule.isReadOnly()

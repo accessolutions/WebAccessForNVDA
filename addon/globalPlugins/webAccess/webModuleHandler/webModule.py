@@ -352,12 +352,14 @@ class WebModule(baseObject.ScriptableObject):
 			from .dataRecovery import recover
 
 			recover(data)
-			layer = WebModuleDataLayer(layerName, data, storeRef)
+			layer = WebModuleDataLayer(layerName, data, storeRef, readOnly=readOnly)
 		elif storeRef is not None:
 			from . import store
 
 			layer = store.getData(storeRef)
 			layer.name = layerName
+			if readOnly is not None:
+				layer.readOnly = readOnly
 			data = layer.data
 			from .dataRecovery import recover
 
@@ -378,7 +380,7 @@ class WebModule(baseObject.ScriptableObject):
 					if self.layers:
 						# Let further updates of the lower layers take precedence.
 						data["WebModule"].setdefault("overrides", {})[attr] = value
-			layer = WebModuleDataLayer(layerName, data, storeRef)
+			layer = WebModuleDataLayer(layerName, data, storeRef, readOnly=readOnly)
 		if index is not None:
 			self.layers.insert(index, layer)
 		else:
