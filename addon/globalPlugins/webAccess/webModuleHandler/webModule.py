@@ -396,7 +396,12 @@ class WebModule(baseObject.ScriptableObject):
 		return None
 
 	def getWritableLayer(self) -> WebModuleDataLayer:
-		"""Retreive the lowest writable layer of this WebModule
+		"""Retrieve the top layer of this WebModule, if it is writable.
+
+		Lower layers are never returned, even if writable: Changes written to them
+		would be hidden by the top layer.
+
+		Raises `LookupError` if there is no layer or if the top layer is read-only.
 
 		See also: `webModuleHandler.getEditableWebModule`
 		"""
