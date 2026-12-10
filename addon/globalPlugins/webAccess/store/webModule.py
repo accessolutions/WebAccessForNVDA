@@ -97,7 +97,7 @@ class WebModuleJsonFileDataStore(Store):
 						if value:
 							meta[key] = value
 				except Exception:
-					if errors:
+					if errors is not None:
 						errors.append((ref, sys.exc_info()))
 					else:
 						log.exception(

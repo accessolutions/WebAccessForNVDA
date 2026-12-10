@@ -299,10 +299,6 @@ def test_json_catalogSkipsCorruptFile(jsonStore, env, caplog, content):
 	assert "ref=Bad" in caplog.text
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="catalog tests `if errors:` so an empty errors list does not collect the error",
-)
 def test_json_catalogReportsCorruptFileInEmptyErrorsList(jsonStore, env):
 	writeModule(env.userDir, "A")
 	(env.userDir / "Bad.json").write_bytes(b"{")
