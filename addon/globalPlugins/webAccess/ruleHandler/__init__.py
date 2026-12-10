@@ -143,6 +143,8 @@ class RuleManager(ScriptableObject):
 		self._layers = {}
 		self._layersIndex = {}
 		self._rules = {}
+		self._invalidRules: dict[str, dict[str, Mapping[str, Any]]] = {}
+		"""Data of the rules that failed to load, per layer, preserved when saving."""
 		self._reportedMissingReferences: set[tuple[str, str, str, str]] = set()
 		"""References to missing rules already reported, as `(layer, rule, field, name)`."""
 		self._reportedRuleErrors: set[tuple[str, str]] = set()
@@ -215,7 +217,10 @@ class RuleManager(ScriptableObject):
 			self._zone = value
 	
 	def dump(self, layer):
-		return {name: rule.dump() for name, rule in list(self._layers[layer].items())}
+		return {
+			**self._invalidRules.get(layer, {}),
+			**{name: rule.dump() for name, rule in list(self._layers[layer].items())},
+		}
 
 	def load(self, layer, index, data):
 		self._reportedMissingReferences.clear()
@@ -223,7 +228,13 @@ class RuleManager(ScriptableObject):
 		self.unload(layer)
 		self._initLayer(layer, index)
 		for ruleName, ruleData in list(data.items()):
-			self._loadRule(layer, ruleName, ruleData)
+			try:
+				self._loadRule(layer, ruleName, ruleData)
+			except Exception:
+				log.exception(
+					f"WebModule {self.webModule.name!r} ({layer}): Failed to load rule {ruleName!r}"
+				)
+				self._invalidRules.setdefault(layer, {})[ruleName] = ruleData
 		self._updateReferenceCycles()
 
 	def _updateReferenceCycles(self) -> None:
@@ -263,6 +274,7 @@ class RuleManager(ScriptableObject):
 		if layer not in self._layers:
 			self._initLayer(layer, None)
 		rule = self._loadRule(layer, name, data)
+		self._invalidRules.get(layer, {}).pop(name, None)
 		self._updateReferenceCycles()
 		return rule
 
@@ -287,6 +299,7 @@ class RuleManager(ScriptableObject):
 		for ruleLayers in list(self._rules.values()):
 			ruleLayers.pop(layer, None)
 		self._layers.pop(layer, None)
+		self._invalidRules.pop(layer, None)
 
 	def removeRule(self, rule):
 		self.removeResults(rule)
