@@ -683,10 +683,6 @@ def test_store_deleteChecks(store, env):
 	assert (env.scratchpadDir / "Mod.json").exists()
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="WebModuleStore.delete calls the nonexistent WebModule.getLayers when given a layerName",
-)
 def test_store_deleteByLayerName(store, env):
 	writeModule(env.userDir, "Mod")
 	writeModule(env.scratchpadDir, "Mod")

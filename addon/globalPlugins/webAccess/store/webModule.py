@@ -315,7 +315,7 @@ class WebModuleStore(DispatchStore):
 	@invalidatesAlternatives
 	def delete(self, item, layerName=None, ref=None, **kwargs):
 		if layerName is not None:
-			layer = item.getLayers(layerName, raiseIfMissing=True)
+			layer = item.getLayer(layerName, raiseIfMissing=True)
 		else:
 			for candidateName in ("user", "scratchpad", "addon"):
 				layer = item.getLayer(candidateName)
