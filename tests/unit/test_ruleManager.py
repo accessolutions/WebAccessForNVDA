@@ -620,6 +620,18 @@ def test_autoSpeakOncePerText(ruleHandler, env):
 	assert len(env.queued) == 2
 
 
+def test_autoActionTriggersAgainWhenShownAgain(ruleHandler, env):
+	page = autoActionPage(ruleHandler, Alert=("#b2", "speak"))
+	page.mgr.checkAutoAction()
+	assert len(env.queued) == 1
+	page.update(buildDocument(withB2=False))
+	page.mgr.checkAutoAction()
+	assert page.mgr.triggeredIdentifiers == {}
+	page.update(buildDocument())
+	page.mgr.checkAutoAction()
+	assert len(env.queued) == 2
+
+
 def test_autoMovetoOnlyFirstNewResult(ruleHandler, env):
 	page = autoActionPage(ruleHandler, First=("#b1", "moveto"), Second=("#b3", "moveto"))
 	page.mgr.checkAutoAction()

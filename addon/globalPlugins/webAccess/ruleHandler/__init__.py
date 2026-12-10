@@ -810,9 +810,11 @@ class RuleManager(ScriptableObject):
 			funcMoveto = None
 			movetoRuleKey = None
 			firstCancelSpeech = True
+			seenIdentifiers = set()
 			for result in self.getResults():
 				if result.properties.autoAction:
 					controlIdentifier = result.node.controlIdentifier
+					seenIdentifiers.add(controlIdentifier)
 					# check only 100 first characters
 					start = result.startOffset
 					text = result.ti.makeTextInfo(
@@ -862,6 +864,9 @@ class RuleManager(ScriptableObject):
 									f'Error in rule "{result.rule.name}" while executing'
 									f' autoAction "{autoActionName}"',
 								)
+			# Forget the controls no longer matched: If shown again, they trigger again.
+			for controlIdentifier in self.triggeredIdentifiers.keys() - seenIdentifiers:
+				del self.triggeredIdentifiers[controlIdentifier]
 			if funcMoveto is not None:
 				if firstCancelSpeech:
 					speech.cancelSpeech()
