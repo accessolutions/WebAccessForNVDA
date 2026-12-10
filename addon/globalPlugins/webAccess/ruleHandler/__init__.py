@@ -914,10 +914,10 @@ class RuleManager(ScriptableObject):
 		result = self._getPageTitleResult(ruleTypes.PAGE_TITLE_1)
 		if result is not None:
 			return result.value
-		from ..webModuleHandler import getWindowTitle
 		ti = self._getTreeInterceptor()
-		windowTitle = getWindowTitle(ti.rootNVDAObject) if ti is not None else None
-		return windowTitle or api.getForegroundObject().name
+		if ti is None:
+			return None
+		return ti.webAccess.getWindowTitle()
 
 	def _getPageTitle2(self):
 		result = self._getPageTitleResult(ruleTypes.PAGE_TITLE_2)

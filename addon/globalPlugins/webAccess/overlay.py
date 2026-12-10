@@ -39,6 +39,7 @@ import wx
 import NVDAObjects
 from NVDAObjects.IAccessible import IAccessible
 import addonHandler
+import api
 import baseObject
 import browseMode
 import config
@@ -163,6 +164,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		self._updateLock = threading.Lock()
 		self._updateThrottle = UpdateThrottle()
 		self._updateTimer = None
+		self._windowTitle = None
 	
 	def terminate(self):
 		self._terminated = True
@@ -267,12 +269,33 @@ class WebAccessBmdtiHelper(TrackedObject):
 			# Refresh cached document URL on the main thread before background parsing
 			# so `State.INTERNAL_LINK` (NVDA >= 2024.4) sees up-to-date SPA URLs off-thread.
 			ti.documentConstantIdentifier
+			self.getWindowTitle()
 			from .webAppScheduler import scheduler
 			scheduler.send(
 				eventName="updateNodeManager",
 				treeInterceptor=ti,
 				generation=generation,
 			)
+
+	def getWindowTitle(self) -> str | None:
+		"""The title of the window hosting the document.
+
+		Retrieved through COM objects bound to the main thread: From other
+		threads, the value last retrieved from the main thread is returned.
+		"""
+		if threading.current_thread() is not threading.main_thread():
+			return self._windowTitle
+		ti = self.treeInterceptor
+		if not ti:
+			return None
+		from .webModuleHandler import getWindowTitle
+		try:
+			title = getWindowTitle(ti.rootNVDAObject) or api.getForegroundObject().name
+		except Exception:
+			log.exception()
+			return self._windowTitle
+		self._windowTitle = title
+		return title
 
 	def onScheduledUpdateCompleted(
 		self,
