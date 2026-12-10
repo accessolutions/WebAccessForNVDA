@@ -124,6 +124,9 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.devNode = None
 		self.callbackNodeMoveto = None
 		self.updating = False
+		self._urls = {}
+		self._pendingUrls = {}
+		self._pendingUrlsLock = threading.Lock()
 		if treeInterceptor is None:
 			log.info("nodeManager created with none treeInterceptor")
 			return
@@ -159,6 +162,43 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.devNode = None
 		self.callbackNodeMoveto = None
 		self.updating = False
+
+	def getDocumentUrl(self, node):
+		"""The URL of a document node, cached by control identifier.
+
+		It is retrieved through COM objects bound to the main thread. From other
+		threads, a not yet known URL is resolved asynchronously on the main thread,
+		which then has the rules updated again, and `None` is returned meanwhile.
+		"""
+		key = node.controlIdentifier
+		try:
+			return self._urls[key]
+		except KeyError:
+			pass
+		if threading.current_thread() is threading.main_thread():
+			url = self._urls[key] = node._fetchUrl()
+			return url
+		with self._pendingUrlsLock:
+			if not self._pendingUrls:
+				import wx
+				wx.CallAfter(self._resolvePendingUrls)
+			self._pendingUrls[key] = weakref.ref(node)
+		return None
+
+	def _resolvePendingUrls(self):
+		with self._pendingUrlsLock:
+			pending = self._pendingUrls
+			self._pendingUrls = {}
+		resolved = False
+		for key, nodeRef in pending.items():
+			node = nodeRef()
+			if node is None or key in self._urls:
+				continue
+			self._urls[key] = node._fetchUrl()
+			resolved = True
+		if resolved and self.isReady:
+			from .webAppScheduler import scheduler
+			scheduler.send(eventName="nodeManagerUpdated", nodeManager=self, force=True)
 
 	def formatAttributes(self, attrs):
 		s = ""
@@ -603,10 +643,14 @@ class NodeField(TrackedObject):
 	
 	@property
 	def url(self):
-		if hasattr(self, "_url"):
-			return self._url
 		if self.role != controlTypes.Role.DOCUMENT:
 			return None
+		nodeManager = self.nodeManager
+		if nodeManager is None:
+			return None
+		return nodeManager.getDocumentUrl(self)
+
+	def _fetchUrl(self):
 		url = None
 		obj = self.getNVDAObject()
 		while obj is not None and obj.role != self.role:
@@ -619,7 +663,6 @@ class NodeField(TrackedObject):
 				url = obj.IAccessibleObject.accValue(obj.IAccessibleChildID)
 			except Exception:
 				url = None
-		self._url = url
 		return url
 	
 	def isReady(self):

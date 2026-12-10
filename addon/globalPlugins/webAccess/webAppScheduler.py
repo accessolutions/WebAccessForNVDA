@@ -129,7 +129,7 @@ class WebAppScheduler(threading.Thread):
 				succeeded=succeeded,
 			)
 
-	def event_nodeManagerUpdated(self, nodeManager):
+	def event_nodeManagerUpdated(self, nodeManager, force=False):
 		if not (
 			nodeManager
 			and nodeManager.treeInterceptor
@@ -144,7 +144,7 @@ class WebAppScheduler(threading.Thread):
 			return
 		ruleManager = webModule.ruleManager
 		if ruleManager is not None:
-			ruleManager.rootRuleManager.update(nodeManager)
+			ruleManager.rootRuleManager.update(nodeManager, force=force)
 
 	def event_ruleManagerUpdated(self, ruleManager):
 		# Doesn't work outside of the main thread for Google Chrome 83
