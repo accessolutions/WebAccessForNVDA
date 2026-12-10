@@ -2515,9 +2515,10 @@ class Zone(AutoPropertyObject):
 	def isTextInfoAtEnd(self, info):
 		try:
 			return self.isOffsetAtEnd(info._endOffset)
-		except AttributeError as e:
+		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError("Not supported {}".format(type(info))) from e
+				raise ValueError("Not supported {}".format(type(info)))
+			raise
 
 	def restrictTextInfo(self, info):
 		if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
@@ -2525,13 +2526,15 @@ class Zone(AutoPropertyObject):
 		result = self.result
 		if not result:
 			return False
+		start = result.startOffset
+		end = result.endOffset
 		res = False
-		if info._startOffset < result.startOffset:
-			res = True
-			info._startOffset = result.startOffset
-		elif info._startOffset > result.endOffset:
-			res = True
-			info._startOffset = result.endOffset
+		for attr in ("_startOffset", "_endOffset"):
+			offset = getattr(info, attr)
+			restricted = min(max(offset, start), end)
+			if restricted != offset:
+				res = True
+				setattr(info, attr, restricted)
 		return res
 
 	def update(self, result=None):
