@@ -55,6 +55,12 @@ def speechOff():
 
 
 def speechOn(delay=0):
+	"""Wait `delay` seconds, process the pending events, then turn speech back on.
+
+	To be called from NVDA's main thread, as `api.processPendingEvents`.
+	Blocking: During `delay`, NVDA processes no speech, braille, events nor input.
+	Rather call `speechOn()` without delay with `core.callLater`.
+	"""
 	time.sleep(delay)
 	api.processPendingEvents()
 	speech.setSpeechMode(speech.SpeechMode.talk)
@@ -186,6 +192,14 @@ def waitKeyUp(timeout=3.0):
 
 
 def sendGestures(gestureList):
+	"""Send the named keyboard gestures, waiting 100 ms after each of them.
+
+	Waits first for the modifier keys to be released (see `waitKeyUp`).
+
+	Blocking: When called from NVDA's main thread, NVDA processes no speech, braille,
+	events nor input while waiting after each gesture, including the events caused by
+	the previous one. Prefer sending each gesture with `core.callLater`.
+	"""
 	waitKeyUp()
 	for gesture in gestureList:
 		KeyboardInputGesture.fromName(gesture).send()
@@ -193,6 +207,7 @@ def sendGestures(gestureList):
 
 
 def sendGesture(gesture):
+	"""Send the named keyboard gesture. Blocking: see `sendGestures`."""
 	sendGestures([gesture])
 
 
@@ -214,6 +229,11 @@ def leftMouseClick(x=None, y=None, relative=False):
 
 
 def focusOnPosition(x, y, relative=False):
+	"""Press the left mouse button at the given position, move 30 pixels down, release 300 ms later.
+
+	Blocking: When called from NVDA's main thread, NVDA processes no speech, braille,
+	events nor input during these 300 ms.
+	"""
 	mouseMove(x, y, relative=relative)
 	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0, None, None)
 	mouseMove(x, y + 30, relative=relative)
@@ -222,6 +242,11 @@ def focusOnPosition(x, y, relative=False):
 
 
 def sleep(seconds):
+	"""Block the calling thread for the given number of seconds.
+
+	When called from NVDA's main thread, NVDA processes no speech, braille,
+	events nor input meanwhile. Rather schedule the next steps with `core.callLater`.
+	"""
 	time.sleep(seconds)
 
 
