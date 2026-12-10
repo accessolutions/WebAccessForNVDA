@@ -82,6 +82,9 @@ class MutatedControl:
 				raise ValueError(
 					f"Unknown mutation in rule {rule.name!r}: {result.properties.mutation!r}",
 				) from e
+		if "role" in mutation.attrs:
+			# The level only makes sense along with the role that defined it
+			self.attrs.pop("level", None)
 		self.attrs.update(mutation.attrs)
 		if mutation.mutateName:
 			# The Custom name might be defined or cancelled by the matching alternative

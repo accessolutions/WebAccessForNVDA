@@ -121,6 +121,21 @@ class TestMutatedControl:
 			"name": "Menu",
 		}
 
+	def test_roleChangeDropsLevelOfFormerHeading(self, controlMutation):
+		mutated = controlMutation.MutatedControl(makeResult("heading.2"))
+		mutated.apply(makeResult("button"))
+		assert mutated.attrs == {"role": controlMutation.controlTypes.Role.BUTTON}
+
+	def test_headingLevelOverridesFormerHeading(self, controlMutation):
+		mutated = controlMutation.MutatedControl(makeResult("heading.2"))
+		mutated.apply(makeResult("heading.4"))
+		assert mutated.attrs == {"role": controlMutation.controlTypes.Role.HEADING, "level": "4"}
+
+	def test_labelKeptWhenRoleChanges(self, controlMutation):
+		mutated = controlMutation.MutatedControl(makeResult("labelled", label="Close"))
+		mutated.apply(makeResult("button"))
+		assert mutated.attrs == {"role": controlMutation.controlTypes.Role.BUTTON, "name": "Close"}
+
 	def test_tableMutationsOverrideEachOther(self, controlMutation):
 		mutated = controlMutation.MutatedControl(makeResult("table.layout"))
 		mutated.apply(makeResult("table.data"))
