@@ -26,18 +26,28 @@ from .support import DummyObj
 
 
 @pytest.mark.parametrize(
-	("mutation", "mutated", "errorCount"),
-	[("bogus", False, 1), ("button", True, 0)],
-	ids=["unknownMutationSkipped", "knownMutationApplied"],
+	("ruleType", "mutation", "mutated", "errorCount"),
+	[
+		("marker", "bogus", False, 1),
+		("marker", "button", True, 0),
+		("zone", "button", False, 1),
+		("zone", "section", True, 0),
+	],
+	ids=[
+		"unknownMutationSkipped",
+		"knownMutationApplied",
+		"mutationUnsupportedByRuleTypeSkipped",
+		"mutationSupportedByRuleTypeApplied",
+	],
 )
-def test_controlMutationUpdate(ruleHandler, monkeypatch, mutation, mutated, errorCount):
+def test_controlMutationUpdate(ruleHandler, monkeypatch, ruleType, mutation, mutated, errorCount):
 	webModule = DummyObj(name="TestModule", layers=[])
 	mgr = ruleHandler.RuleManager(webModule)
 	rule = ruleHandler.Rule(
 		mgr,
 		{
 			"name": "R",
-			"type": "marker",
+			"type": ruleType,
 			"properties": {"mutation": mutation},
 			"criteria": [{"selector": {}}],
 		},

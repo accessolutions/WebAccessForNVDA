@@ -64,7 +64,7 @@ from ..webAppLib import (
 )
 from . import ruleTypes
 from .alternatives import AlternativesMode, mergeResults
-from .controlMutation import MUTATIONS, MutatedControl
+from .controlMutation import MUTATIONS, MUTATIONS_BY_RULE_TYPE, MutatedControl
 from .gestureBindings import getEffectiveGestures, joinGestures, splitGestures
 from .properties import CriteriaProperties, RuleProperties
 from .references import (
@@ -747,6 +747,13 @@ class RuleManager(ScriptableObject):
 					self.reportRuleError(
 						result.rule,
 						f"Unknown mutation: {result.properties.mutation!r}",
+					)
+					continue
+				if result.properties.mutation not in MUTATIONS_BY_RULE_TYPE.get(result.rule.type, ()):
+					self.reportRuleError(
+						result.rule,
+						f"Mutation {result.properties.mutation!r} not supported "
+						f"for rule type {result.rule.type!r}",
 					)
 					continue
 				controlId = result.node.controlIdentifier
