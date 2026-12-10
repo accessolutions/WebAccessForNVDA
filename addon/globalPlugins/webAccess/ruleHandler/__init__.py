@@ -1836,11 +1836,12 @@ class Selector(AutoPropertyObject):
 					mgr.reportMissingReference(rule, "contextParent", name)
 					continue
 				results = parentRule.getResults()
-				if not exclude and any(r.properties.multiple for r in results):
-					if multipleContext is None:
-						multipleContext = True
-				else:
-					multipleContext = False
+				if not exclude and results:
+					if any(r.properties.multiple for r in results):
+						if multipleContext is None:
+							multipleContext = True
+					else:
+						multipleContext = False
 				if results:
 					nodes = iterResultsNodes(results)
 					if exclude:

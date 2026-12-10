@@ -232,6 +232,62 @@ class TestSelectorIndex(unittest.TestCase):
 			[(10, 30), (60, 80)],
 		)
 
+	def test_negatedContextParentKeepsMultipleContext(self):
+		"""A negated or unmatched term in `contextParent` must not disable the
+		per-parent evaluation enabled by a `multiple=True` parent rule."""
+		root, nodes = _buildTree()
+		mgr = self._makeManager(root)
+		cardsRule = mgr.loadRule("user", "Cards", {
+			"name": "Cards",
+			"type": "parent",
+			"properties": {"multiple": True},
+			"criteria": [{"selector": {"mode": "css", "css": "section.card"}}],
+		})
+		cardsRule._results = [
+			cardsRule.createResult(cardsRule.criteria[0], nodes[id], None, index)
+			for index, id in enumerate(("s1", "s2", "s3"))
+		]
+		firstRule = mgr.loadRule("user", "First", {
+			"name": "First",
+			"type": "marker",
+			"criteria": [{"selector": {"mode": "css", "css": "#b1"}}],
+		})
+		firstRule._results = [firstRule.createResult(firstRule.criteria[0], nodes["b1"], None, 0)]
+		missingRule = mgr.loadRule("user", "Missing", {
+			"name": "Missing",
+			"type": "parent",
+			"criteria": [{"selector": {"mode": "css", "css": "aside"}}],
+		})
+		missingRule._results = []
+
+		rule = mgr.loadRule("user", "FirstBtn", {
+			"name": "FirstBtn",
+			"type": "marker",
+			"criteria": [{
+				"selector": {
+					"contextParent": "Cards & !First & !Missing",
+					"mode": "css",
+					"css": "button",
+					"index": 1,
+				},
+			}],
+		})
+		self.assertEqual([r.node.id for r in rule.getResults()], ["b2", "b3", "b4"])
+
+		altRule = mgr.loadRule("user", "FirstBtnAlt", {
+			"name": "FirstBtnAlt",
+			"type": "marker",
+			"criteria": [{
+				"selector": {
+					"contextParent": "Missing | Cards",
+					"mode": "css",
+					"css": "button",
+					"index": 1,
+				},
+			}],
+		})
+		self.assertEqual([r.node.id for r in altRule.getResults()], ["b1", "b3", "b4"])
+
 	def test_negativeIndexInFreeZoneBounds(self):
 		"""Free zones can use negative indices on `start` / `end` selectors (eg. spanning
 		from the first section to the last button)."""
