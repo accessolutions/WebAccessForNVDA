@@ -33,11 +33,10 @@ import wx
 
 import addonHandler
 import config
-import gui
 from gui import guiHelper
 
 from ... import profiles, webModuleHandler
-from ...utils import guarded
+from ...utils import guarded, messageBox
 from ...webModuleHandler import WebModule, getEditableWebModule, save
 from .. import ContextualDialog, showContextualDialog
 
@@ -137,7 +136,7 @@ def propagateProfileRename(
 		# Translators: A prompt upon renaming an embedded profile referred to by rules
 		parts.append(_("Rename anyway? These references will be considered as not matched."))
 		style = wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING
-	res = gui.messageBox(
+	res = messageBox(
 		"\n\n".join(parts),
 		# Translators: The title of a prompt upon renaming an embedded profile
 		caption=_("Embedded profile renamed"),
@@ -294,7 +293,7 @@ class Dialog(ContextualDialog):
 			if original and key == original:
 				return None
 			if key in existingKeys:
-				gui.messageBox(
+				messageBox(
 					# Translators: An error message in the Embedded Profiles Manager dialog
 					_("An embedded profile with this name already exists."),
 					# Translators: The title of an error message dialog
@@ -304,7 +303,7 @@ class Dialog(ContextualDialog):
 				)
 				value = key
 				continue
-			if key in config.conf.listProfiles() and gui.messageBox(
+			if key in config.conf.listProfiles() and messageBox(
 				# Translators: A warning in the Embedded Profiles Manager dialog
 				_(
 					"An NVDA profile with this name exists. "
@@ -430,7 +429,7 @@ class Dialog(ContextualDialog):
 				))
 			)
 			style = wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
-		if gui.messageBox(
+		if messageBox(
 			"\n\n".join(parts),
 			# Translators: The title of a confirmation prompt
 			_("Confirm Deletion"),

@@ -32,6 +32,7 @@ import gui
 from logHandler import log
 
 from ...webModuleHandler import WebModule
+from ...utils import messageBox
 
 
 addonHandler.initTranslation()
@@ -55,7 +56,7 @@ def promptDelete(webModule: WebModule):
 				"It is loaded as a sub-module by the following rules:\n{rules}\n"
 				"These rules will no longer load any sub-module."
 			).format(rules="\n".join(f"  - {name}" for name in dependents))
-	return gui.messageBox(
+	return messageBox(
 		parent=gui.mainFrame,
 		message=msg,
 		style=wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
@@ -102,7 +103,7 @@ It cannot be modified at its current location.
 Do you want to make a copy in your scratchpad?
 """
 	).format(addonSummary=addonSummary)
-	return gui.messageBox(
+	return messageBox(
 		parent=gui.mainFrame,
 		message=msg,
 		caption=_("Warning"),

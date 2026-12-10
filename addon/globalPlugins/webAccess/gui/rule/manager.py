@@ -34,7 +34,6 @@ import wx
 
 import addonHandler
 import config
-import gui
 from gui import guiHelper
 import inputCore
 from logHandler import log
@@ -44,7 +43,7 @@ import ui
 from ...ruleHandler import Criteria, GestureScope, Rule, Result, Selector, Zone, ruleTypes
 from ...ruleHandler.gestureBindings import getActionLabel
 from ...ruleHandler.references import iterReferences
-from ...utils import getCharFromKeyEvent, guarded
+from ...utils import getCharFromKeyEvent, guarded, messageBox
 from ...webModuleHandler import getEditableWebModule, save
 from .. import ContextualDialog, showContextualDialog, stripAccel
 from . import showRuleWizardOrEditor
@@ -650,7 +649,7 @@ class Dialog(ContextualDialog):
 			log.exception()
 			missing = None
 		if missing:
-			gui.messageBox(
+			messageBox(
 				message=_(
 					# Translators: A warning on the Rules Manager upon pasting a rule referring to missing rules
 					"The pasted rule refers to rules not found in this WebModule:\n{rules}\n\n"
@@ -865,7 +864,7 @@ class Dialog(ContextualDialog):
 					f"  - {dependent.name} ({dependent.layer})" for dependent in dependents
 				))
 				style = wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
-		if gui.messageBox(
+		if messageBox(
 			message,
 			# Translator: The title for a confirmation prompt on the
 			# RulesManager dialog.

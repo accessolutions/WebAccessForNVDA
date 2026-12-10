@@ -249,8 +249,9 @@ In your user configuration folder:
 			msg += _(" - All other content in these folders has been ignored.")
 		msg = msg.format(**locals())
 		import gui
+		from .utils import messageBox
 		wx.CallAfter(
-			gui.messageBox,
+			messageBox,
 			message=msg,
 			# Translators: The title of a message dialog
 			caption=_("Web Access for NVDA"),
@@ -613,8 +614,9 @@ def showWebModulesLoadErrors():
 	if parts:
 		msg = "\n\n".join(parts)
 		import gui
+		from .utils import messageBox
 		wx.CallAfter(
-			gui.messageBox,
+			messageBox,
 			message=msg,
 			# Translators: The title of an error message dialog
 			caption=_("Web Access for NVDA"),

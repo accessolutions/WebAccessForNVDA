@@ -46,7 +46,7 @@ import ui
 
 from ... import profiles
 from ...store import INVALID_FILE_NAME_CHARS, isValidFileName
-from ...utils import guarded
+from ...utils import guarded, messageBox
 from ...webModuleHandler import WebModule, getEditableWebModule, getUrl, getWindowTitle, save, store
 from .. import ContextualDialog, showContextualDialog
 
@@ -57,7 +57,7 @@ addonHandler.initTranslation()
 
 
 def promptOverwrite():
-	return wx.MessageBox(
+	return messageBox(
 		parent=gui.mainFrame,
 		message=(
 				# Translators: Error message while naming a web module.
@@ -297,7 +297,7 @@ class Dialog(ContextualDialog):
 		data = self.getData()
 		name = data["name"]
 		if len(name) < 1:
-			gui.messageBox(
+			messageBox(
 				_("You must enter a name for this web module"),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
@@ -306,7 +306,7 @@ class Dialog(ContextualDialog):
 			self.webModuleName.SetFocus()
 			return
 		if not isValidFileName(name):
-			gui.messageBox(
+			messageBox(
 				# Translators: Error message while naming a web module.
 				_("The web module name should be a valid file name.")
 				+ " " + os.linesep
@@ -326,7 +326,7 @@ class Dialog(ContextualDialog):
 		windowTitle = data["windowTitle"]
 		help = self.help.Value.strip()
 		if not (url or windowTitle or subModule):
-			gui.messageBox(
+			messageBox(
 				_("You must specify at least a URL or a window title."),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,

@@ -35,7 +35,6 @@ import wx
 
 import addonHandler
 import inputCore
-import gui
 from gui import guiHelper
 import speech
 import ui
@@ -46,7 +45,7 @@ from ...ruleHandler.gestureBindings import (
 	UNAVAILABLE_ACTION_LABEL,
 	getActionLabel,
 )
-from ...utils import guarded, logException
+from ...utils import guarded, logException, messageBox
 from .. import ScalingMixin, showContextualDialog
 
 from collections.abc import Mapping
@@ -199,7 +198,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 	def onOk(self, evt):
 		data = self.getData()
 		if not data.get("newId"):
-			gui.messageBox(
+			messageBox(
 				# Translators: A message on the Input Gesture dialog
 				_("You must define a shortcut"),
 				self.Title,
@@ -209,7 +208,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			self.gestureInput.SetFocus()
 			return
 		if not data.get("action"):
-			gui.messageBox(
+			messageBox(
 				# Translators: A message on the Input Gesture dialog
 				_("You must choose an action"),
 				self.Title,
@@ -236,7 +235,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 				msg = _('This shortcut is already bound to "{action}". Do you want to replace it?').format(
 					action=getActionLabel(data["actions"], binding[1])
 				)
-			if gui.messageBox(
+			if messageBox(
 				msg,
 				self.Title,
 				wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,

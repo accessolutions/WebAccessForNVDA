@@ -380,7 +380,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		self.CurrentPage.updateData()
 		context = self.context
 		context["data"]["criteria"] = self.getData().get("criteria", [{}])[0]
-		testCriteria(self.context)
+		testCriteria(self.context, parent=self)
 		del context["data"]["criteria"]
 
 

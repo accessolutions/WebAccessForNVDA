@@ -48,11 +48,60 @@ def updateOrDrop(map, key, value, default=None):
 		map[key] = value
 
 
-def notifyError(logMsg="", exc_info=True, stack_info=False):
-	log.exception(logMsg, exc_info=exc_info, stack_info=stack_info)
+def messageBox(message, caption=None, style=None, parent=None):
+	"""Display a modal message box, as `wx.MessageBox` would.
+
+	`gui.messageBox` is deprecated since NVDA 2025.1 in favor of
+	`gui.message.MessageDialog`, which is not available in earlier versions.
+	"""
 	import gui
 	import wx
-	gui.messageBox(
+	if caption is None:
+		caption = wx.MessageBoxCaptionStr
+	if style is None:
+		style = wx.OK | wx.CENTER
+	try:
+		from gui.message import MessageDialog  # noqa: F401
+	except ImportError:
+		return gui.messageBox(message, caption, style, parent)
+	import core
+	from gui.guiHelper import wxCallOnMain
+	if core._hasShutdownBeenTriggered:
+		log.debugWarning("Not displaying message box as shutdown has been triggered.")
+		return wx.CANCEL
+	return wxCallOnMain(_showMessageDialog, message, caption, style, parent or gui.mainFrame)
+
+
+def _showMessageDialog(message, caption, style, parent):
+	import wx
+	from gui.message import DefaultButton, DialogType, MessageDialog, ReturnCode
+	if style & wx.ICON_ERROR:
+		dialogType = DialogType.ERROR
+	elif style & wx.ICON_WARNING:
+		dialogType = DialogType.WARNING
+	else:
+		dialogType = DialogType.STANDARD
+	if style & (wx.YES | wx.NO):
+		buttons = [
+			DefaultButton.YES,
+			DefaultButton.NO._replace(defaultFocus=bool(style & wx.NO_DEFAULT)),
+		]
+	else:
+		buttons = [DefaultButton.OK]
+	if style & wx.CANCEL:
+		buttons.append(DefaultButton.CANCEL._replace(defaultFocus=bool(style & wx.CANCEL_DEFAULT)))
+	res = MessageDialog(parent, message, caption, dialogType, buttons=buttons).ShowModal()
+	return {
+		ReturnCode.YES: wx.YES,
+		ReturnCode.NO: wx.NO,
+		ReturnCode.OK: wx.OK,
+	}.get(res, wx.CANCEL)
+
+
+def notifyError(logMsg="", exc_info=True, stack_info=False):
+	log.exception(logMsg, exc_info=exc_info, stack_info=stack_info)
+	import wx
+	messageBox(
 		# Translators: A generic error message
 		_("An error occured. See NVDA log for more details."),
 		caption="WebAccess",

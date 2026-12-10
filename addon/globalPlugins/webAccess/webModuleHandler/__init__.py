@@ -34,7 +34,6 @@ import api
 import controlTypes
 import config
 import globalVars
-import gui
 from addonHandler.packaging import addDirsToPythonPackagePath
 from logHandler import log
 import NVDAState
@@ -46,7 +45,7 @@ from ..lib.packaging import version
 from ..overlay import WebAccessBmdti
 from ..store import DuplicateRefError
 from ..store import MalformedRefError
-from ..utils import notifyError
+from ..utils import messageBox, notifyError
 
 
 addonHandler.initTranslation()
@@ -333,7 +332,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 			return save(webModule, layerName=layerName, prompt=prompt, force=True)
 		return False
 	except MalformedRefError:
-		prompt and gui.messageBox(
+		prompt and messageBox(
 			message=(
 				_("The web module name should be a valid file name.")
 				+ " " + os.linesep
@@ -425,7 +424,7 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 			msg += _("You may, in NVDA Preferences:")
 			for hint in hints:
 				msg += os.linesep + hint
-		gui.messageBox(
+		messageBox(
 			message=msg,
 			# Translators: The title of an error message dialog
 			caption=_("Error"),

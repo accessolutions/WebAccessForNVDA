@@ -833,9 +833,10 @@ class ProfileManager:
 		import gui
 		from gui import blockAction
 		from gui.settingsDialogs import NVDASettingsDialog, SettingsDialog
+		from .utils import messageBox
 
 		def error(message):
-			gui.messageBox(
+			messageBox(
 				message=message,
 				# Translators: The title of an error message dialog
 				caption=_("Error"),

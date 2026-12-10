@@ -57,7 +57,7 @@ import virtualBuffers
 
 from . import profiles
 from .updateThrottle import UpdateThrottle
-from .utils import guarded, logException, tryInt
+from .utils import guarded, logException, messageBox, tryInt
 
 
 
@@ -1182,7 +1182,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				self._recordFindText(text, caseSensitive)
 
 				def ask():
-					if gui.messageBox(
+					if messageBox(
 						"\n".join((
 							_('text "%s" not found') % text,
 							"",

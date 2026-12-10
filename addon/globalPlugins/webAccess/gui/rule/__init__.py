@@ -28,11 +28,11 @@ from typing import Any
 import wx
 
 import addonHandler
-import gui
 from logHandler import log
 
 from ...ruleHandler.properties import normalizeRuleData
 from ...ruleHandler.references import renameReferences
+from ...utils import messageBox
 from ... import webModuleHandler
 from .. import ValidationError
 
@@ -63,7 +63,7 @@ def createMissingSubModule(
 	from ...webModuleHandler import getCatalog
 	if any(meta["name"] == name for ref, meta in getCatalog()):
 		return True
-	res = gui.messageBox(
+	res = messageBox(
 		message=(
 			# Translators: A prompt for creation of a missing SubModule
 			_(f"""SubModule {name} could not be found.
@@ -153,7 +153,7 @@ def propagateRuleRename(
 		# Translators: A prompt upon renaming a rule referred to by other rules
 		parts.append(_("Rename anyway? These references will be considered as not matched."))
 		style = wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING
-	res = gui.messageBox(
+	res = messageBox(
 		"\n\n".join(parts),
 		# Translators: The title of a prompt upon renaming a rule
 		caption=_("Rule renamed"),
@@ -186,7 +186,7 @@ def saveRule(
 		and critData.get("properties", {}).get("mutation", ruleMutation)
 		for critData in data.get("criteria", [])
 	):
-		if gui.messageBox(
+		if messageBox(
 			# Translators: A warning message on the Rule editor
 			_(
 				'''The "Transform" property is not supported with free zones (two sets of criteria).
@@ -196,7 +196,8 @@ Do you want to proceed anyway?
 			),
 			# Translators: The title of a message dialog
 			caption=_("Warning"),
-			style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT
+			style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
+			parent=parent,
 		) != wx.YES:
 			raise ValidationError()  # Cancels closing of the dialog
 	

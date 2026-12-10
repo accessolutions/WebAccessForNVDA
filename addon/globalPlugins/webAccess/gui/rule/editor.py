@@ -57,7 +57,7 @@ from ...ruleHandler.controlMutation import (
 	MUTATIONS_BY_RULE_TYPE,
 	mutationLabels
 )
-from ...utils import guarded, logException, notifyError, updateOrDrop
+from ...utils import guarded, logException, messageBox, notifyError, updateOrDrop
 from .. import (
 	Change,
 	ContextualSettingsPanel,
@@ -195,7 +195,7 @@ class RuleEditorTreeContextualPanel(RuleAwarePanelBase, TreeContextualPanel):
 			criteriaEditor.isDualNode(alternative)
 			for alternative in data.get("criteria", [])
 		):
-			if gui.messageBox(
+			if messageBox(
 				_(
 					#Translators: A prompt for confirmation on the Rule editor
 					"""This will delete your End Criteria choices.
@@ -204,7 +204,8 @@ Do you want to proceed?"""
 				),
 				# Translators: The title of a prompt for confirmation on the Rule editor
 				caption=_("Rule Type change"),
-				style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT
+				style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
+				parent=self,
 			) != wx.YES:
 				return False
 			for alternative in data["criteria"]:
@@ -369,7 +370,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		# Type is required
 		if not data.get("type"):
 			# This should not happen as there is no way to unset the default choice
-			gui.messageBox(
+			messageBox(
 				# Translators: Error message when no type is chosen before saving the rule
 				message=_("You must choose a type for this rule"),
 				# Translators: The title of a message dialog
@@ -385,7 +386,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 			data["name"] = data["name"].strip()
 		# Name is required
 		if not data.get("name"):
-			gui.messageBox(
+			messageBox(
 				# Translators: Error message when no name is entered before saving the rule
 				message=_("You must choose a name for this rule"),
 				caption=_("Error"),
@@ -410,7 +411,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		# Existing names are not checked again, so that existing rules can still be edited
 		if newName != prevName:
 			if getRuleNameError(newName) is not None:
-				gui.messageBox(
+				messageBox(
 					# Translators: Error message when the name of a rule contains a forbidden character
 					message=_(
 						'A rule name cannot contain "&" nor "|", nor start with "!", '
@@ -428,7 +429,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 			except LookupError:
 				pass
 			else:
-				gui.messageBox(
+				messageBox(
 					# Translators: Error message when another rule with the same name already exists
 					message=_("There already is another rule with the same name."),
 					caption=_("Error"),
@@ -440,7 +441,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 				newName,
 				(name for name in mgr._layers.get(layer, {}) if name != prevName)
 			)
-			if homonyms and gui.messageBox(
+			if homonyms and messageBox(
 				message=_(
 					# Translators: A prompt when another rule has the same name, differing only by case
 					"Another rule has a similar name, differing only by case: {names}\n\n"
@@ -606,7 +607,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 			not crit.get("selector")
 			for crit in data
 		):
-			gui.messageBox(
+			messageBox(
 				# Translators: An error message on the Rule Editor
 				message=_("You must choose at least one criteria."),
 				caption=_("Error"),
@@ -773,7 +774,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		if index == wx.NOT_FOUND:
 			wx.Bell()
 			return
-		if gui.messageBox(
+		if messageBox(
 			# Translator: A confirmation prompt on the Rule editor
 			_("Are you sure you want to delete this alternative?"),
 			# Translator: The title for a confirmation prompt on the Rule editor
@@ -1075,7 +1076,7 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 			return
 		context = self.context
 		context["data"]["criteria"] = {"selector": self.getData()}
-		criteriaEditor.testCriteria(context)
+		criteriaEditor.testCriteria(context, parent=self)
 		del context["data"]["criteria"]
 	
 	def spaceIsPressedOnTreeNode(self, withShift=False):

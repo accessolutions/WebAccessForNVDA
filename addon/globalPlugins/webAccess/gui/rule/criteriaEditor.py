@@ -74,7 +74,7 @@ from ...ruleHandler.references import (
 	iterSelectorsData,
 	parseContextExpression,
 )
-from ...utils import guarded, notifyError, updateOrDrop
+from ...utils import guarded, messageBox, notifyError, updateOrDrop
 from .. import (
 	ContextualMultiCategorySettingsDialog,
 	ContextualSettingsPanel,
@@ -387,7 +387,7 @@ def _getSelectorValidationError(selectorData: Mapping[str, Any]) -> str | None:
 	return None
 
 
-def testCriteria(context, restrictDualNodeTo=None):
+def testCriteria(context, restrictDualNodeTo=None, parent=None):
 	ruleData = deepcopy(context["data"]["rule"])
 	ruleData["name"] = "__tmp__"
 	if restrictDualNodeTo:
@@ -414,10 +414,11 @@ def testCriteria(context, restrictDualNodeTo=None):
 		normalizeSelectorData(selectorData)
 		error = _getSelectorValidationError(selectorData)
 		if error is not None:
-			gui.messageBox(
+			messageBox(
 				message=error,
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
+				parent=parent
 			)
 			return
 	critData.pop("new", None)
@@ -447,7 +448,7 @@ def testCriteria(context, restrictDualNodeTo=None):
 	else:
 		# Translators: Reported upon testing criteria
 		message = _("No result found on the current page.")
-	gui.messageBox(message, caption=caption)
+	messageBox(message, caption=caption, parent=parent)
 
 
 def isDualNode(data):
@@ -1179,7 +1180,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			wx.Bell()
 			return
 		if self.getData():
-			if gui.messageBox(
+			if messageBox(
 				# Translators: A prompt for confirmation on the Criteria Editor
 				message=_("Replace editor content with data from the clipboard?"),
 				# Translators: The title of a prompt for confirmation on the Criteria Editor
@@ -1242,7 +1243,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def onTestCriteria(self, evt):
 		if not self.isValid_forTest():
 			return
-		testCriteria(self.context)
+		testCriteria(self.context, parent=self)
 	
 	def onPanelActivated(self):
 		self.refreshContextMacroChoices()
@@ -1292,7 +1293,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			).format(field=fieldLabel)
 		else:
 			return True
-		gui.messageBox(
+		messageBox(
 			message=message,
 			caption=_("Error"),
 			style=wx.OK | wx.ICON_ERROR,
@@ -1350,7 +1351,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 					))
 				else:
 					lines.append(f"  - {name}")
-			if gui.messageBox(
+			if messageBox(
 				message=_(
 					# Translators: A prompt on the Criteria Editor when context criteria refer to missing rules
 					'The field "{field}" refers to rules not found in this WebModule:\n{rules}\n\n'
@@ -1365,7 +1366,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				return False
 		path = self.findReferenceCycle()
 		if path:
-			gui.messageBox(
+			messageBox(
 				message=_(
 					# Translators: An error on the Criteria Editor when context criteria form a cycle
 					"The context criteria would make this rule refer to itself, "
@@ -1425,7 +1426,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				else:
 					# Translators: An error message on the Criteria Editor
 					message = _("Invalid CSS selector: {error}").format(error=e)
-				gui.messageBox(
+				messageBox(
 					message=message,
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
@@ -1436,7 +1437,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				return False
 		
 		if not any(key != "mode" for key in data):
-			gui.messageBox(
+			messageBox(
 				# Translators: An error message on the Criteria Editor
 				message=_("You must choose at least one criteria."),
 				caption=_("Error"),
@@ -1464,7 +1465,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			try:
 				roleIdExpr = translateRoleLblToId(roleLblExpr)
 			except ValidationError:
-				gui.messageBox(
+				messageBox(
 					message=(
 						# Translators: Error message when the field doesn't match any known identifier
 						_('Unknown identifier in the field "{field}"')
@@ -1483,7 +1484,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			try:
 				statesIdExpr = translateStatesLblToId(statesLblExpr)
 			except ValidationError:
-				gui.messageBox(
+				messageBox(
 					message=(
 						# Translators: Error message when the field doesn't match any known identifier
 						_('Unknown identifier in the field "{field}"')
@@ -1502,7 +1503,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			except ValueError:
 				index = 0
 			if index == 0:
-				gui.messageBox(
+				messageBox(
 					# Translators: Error message when the index is not a non-zero integer
 					message=_("Index, if set, must be a non-zero integer."),
 					caption=_("Error"),
@@ -1524,7 +1525,7 @@ class StartCriteriaPanel(CriteriaPanel):
 	
 	def onTestCriteria(self, evt):
 		self.updateData()
-		testCriteria(self.context, restrictDualNodeTo="start")
+		testCriteria(self.context, restrictDualNodeTo="start", parent=self)
 
 
 class EndCriteriaPanel(CriteriaPanel):
@@ -1536,7 +1537,7 @@ class EndCriteriaPanel(CriteriaPanel):
 	
 	def onTestCriteria(self, evt):
 		self.updateData()
-		testCriteria(self.context, restrictDualNodeTo="end")
+		testCriteria(self.context, restrictDualNodeTo="end", parent=self)
 
 
 class GesturesPanel(GesturesPanelBase, CriteriaEditorPanel):
@@ -1740,7 +1741,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 					return
 			else:
 				currCat.updateData()
-			testCriteria(self.context, restrictDualNodeTo=restrictDualNodeTo)
+			testCriteria(self.context, restrictDualNodeTo=restrictDualNodeTo, parent=self)
 		elif keyCode == wx.WXK_F8 and mods == wx.MOD_NONE:
 			from ..inspector import show
 			try:
@@ -1775,7 +1776,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 		self.EndModal(wx.ID_CONVERT)
 	
 	def onConvertToSingleNode(self, evt):
-		if gui.messageBox(
+		if messageBox(
 			_(
 				#Translators: A prompt for confirmation on the Criteria Set editor
 				"""This will delete your End Criteria choices.
@@ -1784,7 +1785,8 @@ Do you want to proceed?"""
 			),
 			# Translators: The title of prompt for confirmation on the Criteria Set editor
 			caption=_("Convert to simple zone (one set of criteria)"),
-			style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT
+			style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
+			parent=self,
 		) != wx.YES:
 			return
 		convertToSingleNode(self.getData())
@@ -1823,7 +1825,7 @@ Do you want to proceed?"""
 				for key, value in ruleData.get("properties", {}).items()
 			)
 		):
-			if gui.messageBox(
+			if messageBox(
 				# Translators: A warning message on the Criteria editor
 				_(
 					'''The "Transform" property is not supported with free zones (two sets of criteria).
@@ -1833,7 +1835,8 @@ Do you want to proceed anyway?
 				),
 				# Translators: The title of a message dialog
 				caption=_("Warning"),
-				style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT
+				style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
+				parent=self,
 			) != wx.YES:
 				raise ValidationError()  # Cancels closing of the dialog
 		
