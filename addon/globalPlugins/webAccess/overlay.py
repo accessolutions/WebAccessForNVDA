@@ -49,7 +49,6 @@ from garbageHandler import TrackedObject
 import gui
 from logHandler import log
 from scriptHandler import script
-import speech
 import textInfos
 import treeInterceptorHandler
 import ui
@@ -1141,45 +1140,52 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		return super()._tabOverride(direction)
 
 	def doFindText(self, text, reverse=False, caseSensitive=False, willSayAllResume=False):
-		if not text:
-			return
-		info = self.makeTextInfo(textInfos.POSITION_CARET)
-		res = info.find(text, reverse=reverse, caseSensitive=caseSensitive)
-		if res:
-			self.selection = info
-			speech.cancelSpeech()
-			info.move(textInfos.UNIT_LINE, 1, endPoint="end")
-			if not willSayAllResume:
-				speech.speakTextInfo(info, reason=REASON_CARET)
-		elif self.webAccess.zone:
-			
-			def ask():
-				if gui.messageBox(
-					"\n".join((
-						_('text "%s" not found') % text,
-						"",
-						_("Cancel zone restriction and retry?")
-					)),
-					caption=_("Find Error"),
-					style=wx.OK | wx.CANCEL | wx.ICON_ERROR
-				) == wx.OK:
-					self.webAccess.zone = None
-					self.doFindText(
-						text,
-						reverse=reverse,
-						caseSensitive=caseSensitive
-					)
-			
-			wx.CallAfter(ask)
-		else:
-			wx.CallAfter(
-				gui.messageBox,
-				_('text "%s" not found') % text,
-				caption=_("Find Error"),
-				style=wx.OK | wx.ICON_ERROR
-			)
+		if text and self.webAccess.zone:
+			info = self.makeTextInfo(textInfos.POSITION_CARET)
+			if not info.find(text, reverse=reverse, caseSensitive=caseSensitive):
+				self._recordFindText(text, caseSensitive)
+
+				def ask():
+					if gui.messageBox(
+						"\n".join((
+							_('text "%s" not found') % text,
+							"",
+							_("Cancel zone restriction and retry?")
+						)),
+						caption=_("Find Error"),
+						style=wx.OK | wx.CANCEL | wx.ICON_ERROR
+					) == wx.OK:
+						self.webAccess.zone = None
+						self.doFindText(
+							text,
+							reverse=reverse,
+							caseSensitive=caseSensitive
+						)
+
+				wx.CallAfter(ask)
+				return
+		super().doFindText(
+			text,
+			reverse=reverse,
+			caseSensitive=caseSensitive,
+			willSayAllResume=willSayAllResume
+		)
+
+	@staticmethod
+	def _recordFindText(text, caseSensitive):
+		"""Remember the searched text as `CursorManager.doFindText` does."""
 		cursorManager.CursorManager._lastFindText = text
 		cursorManager.CursorManager._lastCaseSensitivity = caseSensitive
+		# Search history is not available prior to NVDA 2026.3
+		updateHistory = getattr(cursorManager.CursorManager, "_updateSearchHistory", None)
+		if updateHistory is None:
+			return
+		try:
+			enabled = config.conf["virtualBuffers"]["findHistory"]
+		except KeyError:
+			return
+		if enabled:
+			updateHistory(text)
 
 	def getAlternativeScript(self, gesture, script):
 
