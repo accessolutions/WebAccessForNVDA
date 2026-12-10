@@ -144,10 +144,10 @@ class TestReadOnly:
 		layer = webModuleMod.WebModuleDataLayer("user", makeData(), USER_REF)
 		assert layer.readOnly is True
 
-	def test_malformedStoreRefLogged(self, webModuleMod, conf, caplog):
+	def test_malformedStoreRefIsReadOnly(self, webModuleMod, conf, caplog):
 		layer = webModuleMod.WebModuleDataLayer("layer", makeData(), "notATuple")
 		with caplog.at_level(logging.ERROR):
-			assert layer.readOnly is False
+			assert layer.readOnly is True
 		assert "Unhandled storeRef format" in caplog.text
 
 	def test_explicitReadOnlyOverridesStore(self, webModuleMod, conf):

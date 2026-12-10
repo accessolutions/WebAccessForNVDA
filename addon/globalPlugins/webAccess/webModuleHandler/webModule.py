@@ -101,7 +101,7 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 		if storeRef is not None:
 			if not (isinstance(storeRef, tuple) and len(storeRef) > 1):
 				log.error(f"Unhandled storeRef format: {storeRef!r}")
-				return False
+				return True
 			storeName = self.storeRef[0]
 			if storeName == "userConfig":
 				if config.conf["webAccess"]["disableUserConfig"]:
