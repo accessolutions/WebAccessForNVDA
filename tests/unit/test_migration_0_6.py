@@ -99,5 +99,54 @@ class TestConvertHomonymsOfDifferentTypes(unittest.TestCase):
 			self.assertEqual(rule["name"], key)
 
 
+class TestConvertRobustness(unittest.TestCase):
+
+	@classmethod
+	def setUpClass(cls):
+		cls.converter = loadConverter()
+
+	def convert(self, rules, **extra):
+		data = {"formatVersion": "0.6", "WebModule": {"name": "Test"}, **extra}
+		if rules is not None:
+			data["Rules"] = rules
+		self.converter.convert(data)
+		self.assertEqual(data["formatVersion"], "0.9-dev")
+		return data
+
+	def test_reportNotSharedBetweenConversions(self):
+		first = self.convert([{"type": "marker", "text": "nameless"}])
+		self.assertIn("nameless", first["WebModule"]["comment"])
+		second = self.convert([{"name": "R", "type": "marker", "text": "a"}])
+		self.assertNotIn("comment", second["WebModule"])
+
+	def test_invalidRulesSkipped(self):
+		data = self.convert([
+			{"type": "marker", "text": "nameless"},
+			{"name": "R", "type": "unknown", "text": "a"},
+			{"name": "S", "type": "marker", "text": "b"},
+		])
+		self.assertEqual(list(data["Rules"]), ["S"])
+		comment = data["WebModule"]["comment"]
+		self.assertIn("without name or type", comment)
+		self.assertIn("unknown type", comment)
+
+	def test_unknownKeysKept(self):
+		data = self.convert([], FieldLabels={"a": "b"}, log=[])
+		self.assertEqual(data["FieldLabels"], {"a": "b"})
+
+	def test_missingRules(self):
+		data = self.convert(None)
+		self.assertEqual(data["Rules"], {})
+
+	def test_droppedGesturesReported(self):
+		data = self.convert([
+			{"name": "R", "type": "marker", "text": "a", "gestures": {"kb:a": "moveto"}},
+			{"name": "R", "type": "marker", "text": "b", "gestures": {"kb:a": "moveto"}},
+			{"name": "R", "type": "marker", "text": "c", "gestures": {"kb:a": "speak"}},
+		])
+		self.assertEqual(data["Rules"]["R"]["gestures"], {"kb:a": "moveto"})
+		self.assertIn("kb:a bound to speak", data["WebModule"]["comment"])
+
+
 if __name__ == "__main__":
 	unittest.main()

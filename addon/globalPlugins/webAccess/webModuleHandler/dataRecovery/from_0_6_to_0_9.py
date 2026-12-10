@@ -79,8 +79,6 @@ OVERRIDABLE_PROPERTIES: Dict[str, Any] = {
 	"gestures": {}
 }
 
-log_msgs = []
-
 
 def merge_popular_structures(list_of_dicts):
 	"""Merge a list of dictionaries by finding the most common value for each key.
@@ -106,7 +104,7 @@ def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
 	"""
 	popular_values: Dict[str, Any] = {}
 	for prop, default_value in OVERRIDABLE_PROPERTIES.items():
-		if prop in ("gestures"):
+		if prop == "gestures":
 			continue
 		counts: Counter = Counter(alt.get(prop, default_value) for alt in alternatives)
 		popular_values[prop], _ = counts.most_common(1)[0]
@@ -118,7 +116,8 @@ def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def process_alternatives(
-	original_alternatives: List[Dict[str, Any]]
+	original_alternatives: List[Dict[str, Any]],
+	log_msgs: List[str],
 ) -> Dict[str, Any]:
 	"""
 	Processes a list of rule alternatives, consolidating common properties and enforcing rules regarding
@@ -126,6 +125,7 @@ def process_alternatives(
 
 	Args:
 		alternatives (List[Dict[str, Any]]): List of rule alternatives to process.
+		log_msgs (List[str]): Messages for the migration report.
 	Returns:
 		Dict[str, Any]: Consolidated rule configuration.
 	"""
@@ -153,6 +153,19 @@ def process_alternatives(
 	overridable_properties = list(RULE_TYPE_FIELDS.get(new_rule["type"], []))
 	popular_values = get_popular_values(alternatives)
 	new_rule.update(popular_values)
+	# Gestures are only supported at rule level: Report those dropped while merging.
+	merged_gestures = popular_values.get("gestures", {})
+	dropped_gestures = {
+		(gesture, action)
+		for alternative in alternatives
+		for gesture, action in alternative.get("gestures", {}).items()
+		if merged_gestures.get(gesture) != action
+	}
+	for gesture, action in sorted(dropped_gestures, key=str):
+		log_msgs.append(
+			f"! Rule {new_rule.get('name')}: Dropped gesture {gesture} bound to {action}"
+			f" in favor of {merged_gestures.get(gesture)}"
+		)
 
 	# Remove properties that are not allowed in the rule level
 	to_remove = []
@@ -208,24 +221,36 @@ def process_alternatives(
 	return new_rule
 
 
-def process_rules(old_rules: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+def process_rules(
+	old_rules: List[Dict[str, Any]],
+	log_msgs: List[str],
+) -> Dict[str, Dict[str, Any]]:
 	"""Convert a list of previous version rules into a structured format following the new version's specifications.
 
 	Args:
 		old_rules (list of dict): List of old rule configurations.
+		log_msgs (list of str): Messages for the migration report.
 
 	Returns:
 		dict: Dictionary of new rule configurations, indexed by rule identifiers.
 	"""
-	old_rules.sort(key=lambda rule: (PRIORITY_TYPE.index(rule.get("type", "marker")), rule["name"], rule.get("priority", 0)))
+	valid_rules = []
+	for old_rule in old_rules:
+		if not all(k in old_rule for k in ("name", "type")):
+			log_msgs.append(f"! Skipping rule without name or type: {old_rule}")
+		elif old_rule["type"] not in PRIORITY_TYPE:
+			log_msgs.append(f"! Skipping rule of unknown type: {old_rule}")
+		else:
+			valid_rules.append(old_rule)
+	old_rules = sorted(
+		valid_rules,
+		key=lambda rule: (PRIORITY_TYPE.index(rule["type"]), rule["name"], rule.get("priority", 0))
+	)
 
 	new_rules: Dict[str, Dict[str, Any]] = {}
 
 	rules_done = []
 	for old_rule in old_rules:
-		if not all(k in old_rule for k in ("name", "type")):
-			log_msgs.append(f"! Skipping rule without name or type: {old_rule}")
-			continue
 
 		if old_rule in rules_done:
 			continue
@@ -238,7 +263,7 @@ def process_rules(old_rules: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
 				log_msgs.append(f"! Duplicate rule name and type: {rule_name} {rule_type}, using ID: {rule_id}")
 				break
 		alternatives = [alt for alt in old_rules if alt.get("name") == rule_name and alt.get("type") == rule_type]
-		new_rules[rule_id] = process_alternatives(alternatives)
+		new_rules[rule_id] = process_alternatives(alternatives, log_msgs)
 		# The key is the identity of the rule within its layer: Keep the name consistent
 		new_rules[rule_id]["name"] = rule_id
 		rules_done.extend(alternatives)
@@ -253,19 +278,15 @@ def convert(data: dict):
 	Args:
 		data (dict): The original data dictionary to convert.
 	"""
-	for key, value in data.items():
-		if key == "formatVersion":
-			data[key] = "0.8-dev"
-		elif key == "Rules":
-			if not isinstance(value, list):
-				if __name__ == "__main__":
-					print("=> already done, skipping")
-				return data
-
-			expected_nb_rules = len(value)
-			data[key] = process_rules(value)
-		elif key not in ["WebModule", "log"]:
-			raise ValueError(f"Unknown key: {key}")
+	log_msgs = []
+	value = data.setdefault("Rules", [])
+	if not isinstance(value, list):
+		if __name__ == "__main__":
+			print("=> already done, skipping")
+		return data
+	expected_nb_rules = len(value)
+	data["Rules"] = process_rules(value, log_msgs)
+	data["formatVersion"] = "0.8-dev"
 
 	key_order = ["formatVersion", "WebModule", "Rules"]
 	# Reorder in place: Rebinding `data` would leave the caller's format version unchanged

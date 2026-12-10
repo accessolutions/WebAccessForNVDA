@@ -178,7 +178,7 @@ def recoverFrom_0_3_to_0_4(data):
 					'Rule "{}": Splitting "isPageTitle" from "definesContext".'
 					.format(rule.get("name"))
 				)
-		elif rule.get("definesContext"):
+		if rule.get("definesContext"):
 			if rule["definesContext"] in ("pageId", "pageType"):
 				rule["type"] = "pageType"
 			else:
@@ -493,11 +493,11 @@ def recoverFrom_0_7_to_0_8(data):
 			"customValue",
 			"mutation"
 		),
-		"pageTitle1": ("customValue"),
-		"pageTitle2": ("customValue")
+		"pageTitle1": ("customValue",),
+		"pageTitle2": ("customValue",)
 	}
 	validProperties = ("autoAction", "multiple", "formMode", "skip", "sayName", "customName", "customValue", "mutation")
-	rules = data.get("Rules", [])
+	rules = data.get("Rules", {})
 	for ruleData in rules.values():
 		ruleType = ruleData.get("type")
 		ruleTypeProperties = RULE_TYPE_FIELDS.get(ruleType, ())
@@ -568,7 +568,7 @@ def recoverFrom_0_10_to_0_11(data):
 			}
 		
 	for rule in data.get("Rules", {}).values():
-		if rule["type"] == "globalMarker":
+		if rule.get("type") == "globalMarker":
 			scope = "global"
 			rule["type"] = "marker"
 		else:
