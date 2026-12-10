@@ -528,10 +528,6 @@ def test_updateFromOtherThreadIsDeferred(manager, page, conf):
 	assert stack(conf) == ["Root"]
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="requestUpdate drops requests from other threads while the main thread resolves profiles",
-)
 def test_requestFromOtherThreadDuringResolutionIsNotLost(manager, page):
 	class Mod(FakeWebModule):
 		def getProfiles(self, context):

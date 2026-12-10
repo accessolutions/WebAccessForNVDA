@@ -336,7 +336,11 @@ class ProfileManager:
 	def requestUpdate(self):
 		"""Schedule an update on the main thread. Safe to call from any thread."""
 		with self._lock:
-			if self._updatePending or self._terminated or self._resolving:
+			if self._updatePending or self._terminated:
+				return
+			if self._resolving and threading.current_thread() is threading.main_thread():
+				# Called while resolving, eg. from `WebModule.getProfiles`.
+				# A request from another thread must not be lost: The document may have changed.
 				return
 			self._updatePending = True
 		wx.CallAfter(self._update)
