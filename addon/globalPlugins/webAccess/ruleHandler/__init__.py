@@ -404,20 +404,17 @@ class RuleManager(ScriptableObject):
 		return list(self.iterResultsByName(name, layer=layer))
 
 	def iterResultsByName(self, name, layer=None):
+		"""The results of the rules of this name, of the given layer or below.
+
+		With no layer (`None` or `False`), the results of the rules of any layer.
+		"""
 		if not self.isReady:
 			return
-		if layer is None:
-			for candidate in list(self._layers.keys()):
-				layer = candidate
-				if candidate != "user" or len(self._layers) == 1:
-					break
+		layersIndex = self._layersIndex
+		maxIndex = None if layer in (None, False) else layersIndex[layer]
 		for result in self.getResults():
 			rule = result.rule
-			if rule.name != name:
-				continue
-			elif layer not in (None, False) or tuple(self._layers.keys()).index(layer) >= tuple(
-				self._layers.keys(),
-			).index(rule.layer):
+			if rule.name == name and (maxIndex is None or layersIndex[rule.layer] <= maxIndex):
 				yield result
 
 	def iterMutatedControls(self, direction="next", offset=None):

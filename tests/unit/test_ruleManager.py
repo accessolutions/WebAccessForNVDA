@@ -321,12 +321,13 @@ def test_getResultsByName(layered):
 	assert layered.mgr.getResultsByName("Missing") == []
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="iterResultsByName: the layer condition is inverted, layer=False raises ValueError",
+@pytest.mark.parametrize(
+	("layer", "expected"),
+	[(False, [("A", "b2")]), ("user", [("A", "b2")]), ("addon", [])],
+	ids=["anyLayer", "layerOfTheRule", "layerBelowTheRule"],
 )
-def test_getResultsByNameOfAllLayers(layered):
-	assert names(layered.mgr.getResultsByName("A", layer=False)) == [("A", "b2")]
+def test_getResultsByNameOfLayer(layered, layer, expected):
+	assert names(layered.mgr.getResultsByName("A", layer=layer)) == expected
 
 
 def test_getActionsIncludesCustomActions(ruleHandler, env):
