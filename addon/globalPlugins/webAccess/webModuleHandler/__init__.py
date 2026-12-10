@@ -25,6 +25,7 @@ __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 import os
 import pkgutil
+from copy import deepcopy
 
 import addonHandler
 import config
@@ -450,7 +451,8 @@ def _getEditableScratchpadWebModule(webModule, layerName=None, prompt=True):
 
 		if not promptMask(webModule):
 			return False
-	data = webModule.dump(layerName).data
+	# A copy, so that edits cancelled in the mask do not alter the add-on layer
+	data = deepcopy(webModule.dump(layerName).data)
 	mask = type(webModule)()
 	mask.load("scratchpad", data=data)
 	mask.getLayer("scratchpad", raiseIfMissing=True).dirty = True
