@@ -44,7 +44,8 @@ class AddonsStore(DispatchStore):
 		return [
 			self.addonStoreFactory(addon)
 			for addon in self.__snapshotAddons()
-			if not addon.isDisabled
+			# A pending install is a copy of an add-on which might also be running.
+			if addon.isRunning and not addon.isPendingInstall
 		]
 
 	@staticmethod
