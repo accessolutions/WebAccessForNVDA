@@ -710,15 +710,15 @@ class RuleManager(ScriptableObject):
 				self.subModules._results.extend(
 					result for result in results if result.properties.subModule
 				)
-			for rule in sorted(
-				(rule for rule in self.getActiveRules() if rule not in subModuleRules),
-				key=lambda rule: (
-					0 if rule.type in (
-						ruleTypes.PAGE_TITLE_1, ruleTypes.PAGE_TITLE_2
-					) else 2
-				)
-			):
-				self._results.extend(rule.getResults())
+			if self.subModules._results:
+				# Rules referenced by the above were evaluated before all the
+				# sub-module zones were known, hence without excluding them.
+				for rule in self.getRules():
+					if rule not in subModuleRules:
+						rule.resetResults()
+			for rule in self.getActiveRules():
+				if rule not in subModuleRules:
+					self._results.extend(rule.getResults())
 			
 			def resultSortKey(result):
 				# If two Results start at the same offset, sort first the widest
@@ -875,22 +875,30 @@ class RuleManager(ScriptableObject):
 		]
 		return " - ".join(parts)
 
+	def _getPageTitleResult(self, ruleType):
+		# Do not rely on `_results`, partially filled while updating.
+		results = [
+			result
+			for rule in self.getActiveRules()
+			if rule.type == ruleType and not rule._computingResults
+			for result in rule.getResults()
+		]
+		if results:
+			return min(results, key=lambda result: result.startOffset)
+
 	def _getPageTitle1(self):
-		if self._results:
-			for result in self._results:
-				if result.rule.type == ruleTypes.PAGE_TITLE_1:
-					return result.value
+		result = self._getPageTitleResult(ruleTypes.PAGE_TITLE_1)
+		if result is not None:
+			return result.value
 		from ..webModuleHandler import getWindowTitle
 		ti = self._getTreeInterceptor()
 		windowTitle = getWindowTitle(ti.rootNVDAObject) if ti is not None else None
 		return windowTitle or api.getForegroundObject().name
 
 	def _getPageTitle2(self):
-		if not self._results:
-			return
-		for result in self._results:
-			if result.rule.type == ruleTypes.PAGE_TITLE_2:
-				return result.value
+		result = self._getPageTitleResult(ruleTypes.PAGE_TITLE_2)
+		if result is not None:
+			return result.value
 
 	def getPageTypes(self):
 		types = []

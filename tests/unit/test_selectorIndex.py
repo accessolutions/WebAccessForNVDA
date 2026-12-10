@@ -307,6 +307,31 @@ class TestSelectorIndex(unittest.TestCase):
 		self.assertEqual(len(results), 1)
 		self.assertEqual((results[0].node.id, results[0].endNode.id), ("b1", "b5"))
 
+	def test_contextPageTitleDoesNotDependOnEvaluationOrder(self):
+		"""`contextPageTitle` sees the page title even if the page title rule
+		has not yet been gathered into the manager results (eg. during an update)."""
+		root, _nodes = _buildTree()
+		mgr = self._makeManager(root)
+		mgr.loadRule("user", "Title", {
+			"name": "Title",
+			"type": "pageTitle1",
+			"properties": {"customValue": "My page"},
+			"criteria": [{"selector": {"mode": "css", "css": "#s1"}}],
+		})
+		rule = mgr.loadRule("user", "OnMyPage", {
+			"name": "OnMyPage",
+			"type": "marker",
+			"criteria": [{
+				"selector": {
+					"contextPageTitle": "My page",
+					"mode": "css",
+					"css": "#b3",
+				},
+			}],
+		})
+		self.assertEqual(mgr._results, [])
+		self.assertEqual([r.node.id for r in rule.getResults()], ["b3"])
+
 	def test_zeroIndexReportsErrorAndMatchesNothing(self):
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
