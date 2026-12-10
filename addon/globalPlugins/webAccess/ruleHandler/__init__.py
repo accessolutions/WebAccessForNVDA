@@ -225,7 +225,7 @@ class RuleManager(ScriptableObject):
 	def load(self, layer, index, data):
 		self._reportedMissingReferences.clear()
 		self._reportedRuleErrors.clear()
-		self.unload(layer)
+		self._unload(layer)
 		self._initLayer(layer, index)
 		for ruleName, ruleData in list(data.items()):
 			try:
@@ -294,6 +294,11 @@ class RuleManager(ScriptableObject):
 		return rule
 
 	def unload(self, layer):
+		self._unload(layer)
+		# Rules disabled by a cycle through the unloaded layer may be enabled again
+		self._updateReferenceCycles()
+
+	def _unload(self, layer):
 		# Deleting by index while iterating skipped items and could raise `IndexError`
 		self._results[:] = [result for result in self._results if result.rule.layer != layer]
 		for ruleLayers in list(self._rules.values()):

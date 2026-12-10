@@ -301,6 +301,31 @@ def test_getRuleWithoutLayer(layered):
 		mgr.getRule("TopOnly")
 
 
+def test_unloadLayerUpdatesReferenceCycles(ruleHandler, env):
+	def refRule(name, parent):
+		return {
+			"name": name,
+			"type": "marker",
+			"criteria": [{"selector": {"mode": "css", "css": "button", "contextParent": parent}}],
+		}
+
+	# A refers to the B of "scratchpad", which refers to A: B of "addon" does not
+	page = Page(
+		ruleHandler,
+		buildDocument(),
+		{
+			"addon": {"A": refRule("A", "B"), "B": ruleData("B", "#b1")},
+			"scratchpad": {"B": refRule("B", "A")},
+		},
+	)
+	mgr = page.mgr
+	assert mgr.getRule("A", layer="addon").inReferenceCycle is True
+	assert mgr.getRule("B", layer="scratchpad").inReferenceCycle is True
+	mgr.unload("scratchpad")
+	assert mgr.getRule("A", layer="addon").inReferenceCycle is False
+	assert mgr.getRule("B", layer="addon").inReferenceCycle is False
+
+
 def test_layerInsertedAtIndexTakesPrecedenceAccordingly(layered):
 	mgr = layered.mgr
 	mgr.load("low", 0, {"A": ruleData("A", "#b3")})
