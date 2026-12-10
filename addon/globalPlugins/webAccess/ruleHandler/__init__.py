@@ -657,22 +657,23 @@ class RuleManager(ScriptableObject):
 			# This instance has been terminated
 			return
 		with self.lock:
+			if nodeManager is None:
+				nodeManager = self.nodeManager
+			else:
+				self._nodeManager = weakref.ref(nodeManager)
+			if nodeManager is None or not nodeManager.isReady:
+				self._ready = False
+				return False
+			if not force and self.nodeManagerIdentifier == nodeManager.identifier:
+				# Already updated: Keep the pending check for auto actions.
+				self._ready = True
+				return False
 			self._ready = False
 			try:
 				self.timerCheckAutoAction.cancel()
 			except AttributeError:
 				pass
 			self.timerCheckAutoAction = None
-			if nodeManager is None:
-				nodeManager = self.nodeManager
-			else:
-				self._nodeManager = weakref.ref(nodeManager)
-			if nodeManager is None or not nodeManager.isReady:
-				return False
-			if not force and self.nodeManagerIdentifier == nodeManager.identifier:
-				# already updated
-				self._ready = True
-				return False
 			self.nodeManagerIdentifier = nodeManager.identifier
 			t = logTimeStart()
 			self.clear()
