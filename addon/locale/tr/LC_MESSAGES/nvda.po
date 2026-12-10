@@ -20,18 +20,18 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: WebAccess1.0\n"
-"Report-Msgid-Bugs-To: nvda-translations@freelists.org\n"
-"POT-Creation-Date: 2021-02-09 10:54+0100\n"
-"PO-Revision-Date: 2021-03-29 14:23+0300\n"
+"Report-Msgid-Bugs-To: nvda-translations@groups.io\n"
+"POT-Creation-Date: 2026-12-10 20:45+0100\n"
+"PO-Revision-Date: 2026-12-10 20:50+0100\n"
 "Last-Translator: Julien Cochuyt <j.cochuyt@accessolutions.fr>\n"
 "Language-Team: cagrid@hotmail.com\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: pygettext.py 1.5\n"
-"X-Generator: Poedit 2.4.2\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Generated-By: pygettext.py 1.5\n"
+"X-Generator: Poedit 3.10\n"
 "X-Poedit-Basepath: ../../..\n"
 "X-Poedit-KeywordsList: pgettext:1c,2\n"
 "X-Poedit-Bookmarks: -1,2,-1,-1,-1,-1,-1,-1,-1,-1\n"
@@ -39,144 +39,257 @@ msgstr ""
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPath-1: globalPlugins/webAccess\n"
 
-#: addon\globalPlugins\webAccess\overlay.py:504
+#. Translators: Announced when failing to move the mouse to the Result
+#: addon\globalPlugins\webAccess\nodeHandler.py:1128
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1714
+msgid "Unable to determine mouse target location"
+msgstr "Fare hedefinin konumu belirlenemedi"
+
+#: addon\globalPlugins\webAccess\overlay.py:827
 msgid "Zone border"
 msgstr "Bölge sınırı"
 
 #. Translators: Hint on how to cancel zone restriction.
-#: addon\globalPlugins\webAccess\overlay.py:508
-#: addon\globalPlugins\webAccess\overlay.py:832
-#: addon\globalPlugins\webAccess\overlay.py:853
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:766
+#: addon\globalPlugins\webAccess\overlay.py:831
+#: addon\globalPlugins\webAccess\overlay.py:1183
+#: addon\globalPlugins\webAccess\overlay.py:1208
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1157
 msgid "Press escape to cancel zone restriction."
 msgstr "Bölge kısıtlamasını iptal etmek için escape tuşuna basın."
 
 #. Translators: Complement to quickNav error message in zone.
-#: addon\globalPlugins\webAccess\overlay.py:829
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:763
+#: addon\globalPlugins\webAccess\overlay.py:1180
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1154
 msgid "in this zone."
 msgstr "bu bölgede."
 
-#: addon\globalPlugins\webAccess\overlay.py:844
+#: addon\globalPlugins\webAccess\overlay.py:1199
 msgid "No more focusable element in this zone."
 msgstr "Bu bölgede başka odaklanabilir öğe yok."
 
-#: addon\globalPlugins\webAccess\overlay.py:846
+#: addon\globalPlugins\webAccess\overlay.py:1201
 msgid "No previous focusable element in this zone."
 msgstr "Bu bölgede geride odaklanabilir öğe yok."
 
 #. Translators: Hint on how to cancel zone restriction.
-#: addon\globalPlugins\webAccess\overlay.py:850
+#: addon\globalPlugins\webAccess\overlay.py:1205
 msgid "Press escape twice to cancel zone restriction."
 msgstr "Bölge kısıtlamasını iptal etmek için escape tuşuna iki kez basın."
 
-#: addon\globalPlugins\webAccess\overlay.py:872
-#: addon\globalPlugins\webAccess\overlay.py:889
+#: addon\globalPlugins\webAccess\overlay.py:1224
 #, python-format
 msgid "text \"%s\" not found"
 msgstr "Metin \"%s\" bulunamadı"
 
-#: addon\globalPlugins\webAccess\overlay.py:874
+#: addon\globalPlugins\webAccess\overlay.py:1226
 msgid "Cancel zone restriction and retry?"
 msgstr "Bölge kısıtlaması iptal edilsin ve tekrar denensin mi?"
 
-#: addon\globalPlugins\webAccess\overlay.py:876
-#: addon\globalPlugins\webAccess\overlay.py:890
+#: addon\globalPlugins\webAccess\overlay.py:1229
 msgid "Find Error"
 msgstr "Hata Bul"
 
-#. Translators: The description for the passThrough script (back-ported from NVDA 2019.2)
-#: addon\globalPlugins\webAccess\overlay.py:928
-msgid "Passes gesture through to the application"
-msgstr "Hareketi uygulamaya aktarır"
-
-#: addon\globalPlugins\webAccess\overlay.py:963
+#. Translators: Reported when cancelling zone restriction
+#: addon\globalPlugins\webAccess\overlay.py:1358
 msgid "Zone restriction cancelled"
 msgstr "Bölge kısıtlaması iptal edildi"
 
+#. Translators: Reported when cancelling zone restriction
+#: addon\globalPlugins\webAccess\overlay.py:1361
+msgid "Zone restriction enlarged to a wider zone"
+msgstr "Bölge kısıtlaması daha geniş bir bölgeye genişletildi"
+
 #. Translators: The description for the elementsListInZone script
-#: addon\globalPlugins\webAccess\overlay.py:998
+#: addon\globalPlugins\webAccess\overlay.py:1393
 msgid "Lists various types of elements in the current zone"
 msgstr "Mevcut bölgedeki çeşitli öğe türlerini listeler"
 
 #. Translators: The description for the quickNavToNextResultLevel1 script
-#: addon\globalPlugins\webAccess\overlay.py:1007
+#: addon\globalPlugins\webAccess\overlay.py:1405
 msgid "Move to next zone."
 msgstr "Sonraki bölgeye git."
 
 #. Translators: The description for the quickNavToPreviousResultLevel1 script
-#: addon\globalPlugins\webAccess\overlay.py:1016
+#: addon\globalPlugins\webAccess\overlay.py:1417
 msgid "Move to previous zone."
 msgstr "Önceki bölgeye git."
 
 #. Translators: The description for the quickNavToNextResultLevel2 script
-#: addon\globalPlugins\webAccess\overlay.py:1025
+#: addon\globalPlugins\webAccess\overlay.py:1429
 msgid "Move to next global marker."
 msgstr "Sonraki global işaretçiye git."
 
 #. Translators: The description for the quickNavToPreviousResultLevel2 script
-#: addon\globalPlugins\webAccess\overlay.py:1034
+#: addon\globalPlugins\webAccess\overlay.py:1442
 msgid "Move to previous global marker."
 msgstr "Önceki global işaretçiye git."
 
 #. Translators: The description for the quickNavToNextResultLevel3 script
-#: addon\globalPlugins\webAccess\overlay.py:1043
+#: addon\globalPlugins\webAccess\overlay.py:1456
 msgid "Move to next local marker."
 msgstr "Sonraki yerel işaretçiye git."
 
 #. Translators: The description for the quickNavToPreviousResultLevel3 script
-#: addon\globalPlugins\webAccess\overlay.py:1052
+#: addon\globalPlugins\webAccess\overlay.py:1468
 msgid "Move to previous local marker."
 msgstr "Önceki yerel işaretçiye git."
 
-#. Translators: Notified when manually refreshing results
+#. Translators: The description for the quickNavToNextResultSameRule script
+#: addon\globalPlugins\webAccess\overlay.py:1480
+msgid "Move to next result of the same rule."
+msgstr "Aynı kuralın sonraki sonucuna git."
+
+#. Translators: The description for the quickNavToPreviousResultSameRule script
+#: addon\globalPlugins\webAccess\overlay.py:1492
+msgid "Move to previous result of the same rule."
+msgstr "Aynı kuralın önceki sonucuna git."
+
 #. Translators: The description for the refreshResults script
-#: addon\globalPlugins\webAccess\overlay.py:1059
-#: addon\globalPlugins\webAccess\overlay.py:1063
+#. Translators: Notified when manually refreshing results
+#: addon\globalPlugins\webAccess\overlay.py:1504
+#: addon\globalPlugins\webAccess\overlay.py:1511
 msgid "Refresh results"
 msgstr "Sonuçları yenile"
 
+#: addon\globalPlugins\webAccess\overlay.py:1521
+msgid "Updated"
+msgstr "Güncellendi"
+
+#: addon\globalPlugins\webAccess\overlay.py:1523
+msgid "Update failed"
+msgstr "Güncelleme başarısız oldu"
+
+#. Translators: The title of an error message dialog
+#. Translators: The title of a message dialog
+#. Translators: The title of an error message dialog
+#: addon\globalPlugins\webAccess\profiles.py:847
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:414
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1303
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1386
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1442
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1454
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1484
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1503
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1520
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:381
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:396
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:424
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:439
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:619
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:310
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:319
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:333
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:288
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:362
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:441
+msgid "Error"
+msgstr "Hata"
+
+#. Translators: An error message upon attempting to edit an embedded profile
+#: addon\globalPlugins\webAccess\profiles.py:859
+msgid "Please close NVDA settings first."
+msgstr "Lütfen önce NVDA ayarlarını kapatın."
+
+#. Translators: An error message upon attempting to edit an embedded profile
+#: addon\globalPlugins\webAccess\profiles.py:865
+msgid "Unable to load this profile. See NVDA log for details."
+msgstr "Bu profil yüklenemedi. Ayrıntılar için NVDA günlüğüne bakın."
+
+#. Translators: An error message upon attempting to edit an embedded profile
+#: addon\globalPlugins\webAccess\profiles.py:916
+msgid "Unable to open NVDA settings. See NVDA log for details."
+msgstr "NVDA ayarları açılamadı. Ayrıntılar için NVDA günlüğüne bakın."
+
+#. Translators: A choice of NVDA configuration profile, as opposed to an embedded one
+#: addon\globalPlugins\webAccess\profiles.py:1010
+#, python-brace-format
+msgid "{name} (NVDA profile)"
+msgstr "{name} (NVDA profili)"
+
+#. Translators: A generic error message
+#: addon\globalPlugins\webAccess\utils.py:107
+msgid "An error occured. See NVDA log for more details."
+msgstr "Bir hata oluştu. Daha fazla ayrıntı için NVDA günlüğüne bakın."
+
+#. Translators: A message shown after the webModulesMC transition phase
+#: addon\globalPlugins\webAccess\__init__.py:236
+#, python-brace-format
+msgid ""
+"webModulesMC transition period is over.\n"
+"\n"
+"In your user configuration folder:\n"
+" - {wmPath} has been renamed to {wmBackupPath} for backup.\n"
+" - {mcPath} has been moved to {mcBackupPath} for backup.\n"
+" - The newer webModule found in each of these has been copied into your new "
+"{wmPath} folder."
+msgstr ""
+"webModulesMC geçiş dönemi sona erdi.\n"
+"\n"
+"Kullanıcı yapılandırma klasörünüzde:\n"
+" - {wmPath}, yedekleme amacıyla {wmBackupPath} olarak yeniden adlandırıldı.\n"
+" - {mcPath}, yedekleme amacıyla {mcBackupPath} konumuna taşındı.\n"
+" - Bunların her birinde bulunan daha yeni webModule, yeni {wmPath} "
+"klasörünüze kopyalandı."
+
+#. Translators: The complement to a message shown after the webModulesMC transition phase
+#: addon\globalPlugins\webAccess\__init__.py:246
+msgid " - All other content in these folders has been ignored."
+msgstr " - Bu klasörlerdeki diğer tüm içerik yok sayıldı."
+
+#. Translators: The title of a message dialog
+#. Translators: The title of an error message dialog
+#. Add-on summary, usually the user visible name of the addon.
+#. Translators: Summary for this add-on
+#. to be shown on installation and add-on information found in Add-ons Manager.
+#: addon\globalPlugins\webAccess\__init__.py:254
+#: addon\globalPlugins\webAccess\__init__.py:614 buildVars.py:24
+msgid "Web Access for NVDA"
+msgstr "NVDA için Web Erişimi"
+
 #. Translators: Input help mode message for show Web Access menu command.
-#: addon\globalPlugins\webAccess\__init__.py:224
+#: addon\globalPlugins\webAccess\__init__.py:361
 msgid "Show the Web Access menu."
 msgstr "Web Access menüsünü göster."
 
 #. Translators: Error message when attempting to show the Web Access GUI.
-#: addon\globalPlugins\webAccess\__init__.py:232
-#: addon\globalPlugins\webAccess\__init__.py:385
-msgid "The current object does not support Web Access."
-msgstr "Geçerli nesne Web Access desteklemiyor."
-
-#. Translators: Error message when attempting to show the Web Access GUI.
-#: addon\globalPlugins\webAccess\__init__.py:236
+#: addon\globalPlugins\webAccess\__init__.py:372
 msgid "You must be in a web browser to use Web Access."
 msgstr "Web Access kullanmak için bir web tarayıcısında olmanız gerekir."
 
 #. Translators: Error message when attempting to show the Web Access GUI.
-#: addon\globalPlugins\webAccess\__init__.py:240
-#: addon\globalPlugins\webAccess\__init__.py:389
+#: addon\globalPlugins\webAccess\__init__.py:376
+#: addon\globalPlugins\webAccess\__init__.py:428
 msgid "You must be on the web page to use Web Access."
 msgstr "Web Access kullanmak için web sayfası açmalısınız. "
 
-#. Translators: Input help mode message for a command.
-#: addon\globalPlugins\webAccess\__init__.py:262
+#. Translators: Input help mode message for open Web Access settings command.
+#: addon\globalPlugins\webAccess\__init__.py:405
 msgid "Open the Web Access Settings."
 msgstr "Web Erişim Ayarlarını açın."
 
-#. Translators: Input help mode message for show Web Access menu command.
-#: addon\globalPlugins\webAccess\__init__.py:395
-msgid "Show the element description."
-msgstr "Öğe açıklamasını göster."
+#. Translators: Input help mode message for a WebAccess command
+#: addon\globalPlugins\webAccess\__init__.py:416
+msgid "Inspect the element at caret"
+msgstr "İmlecin bulunduğu öğeyi incele"
 
-#: addon\globalPlugins\webAccess\__init__.py:406
+#. Translators: Error message when attempting to show the Web Access GUI.
+#: addon\globalPlugins\webAccess\__init__.py:424
+msgid "The current object does not support Web Access."
+msgstr "Geçerli nesne Web Access desteklemiyor."
+
+#: addon\globalPlugins\webAccess\__init__.py:435
+msgid "Toggle Web Access support."
+msgstr "Web Access desteğini aç veya kapat."
+
+#: addon\globalPlugins\webAccess\__init__.py:444
 msgid "Web Access support disabled."
 msgstr "Web Access desteği devre dışı."
 
-#: addon\globalPlugins\webAccess\__init__.py:410
+#: addon\globalPlugins\webAccess\__init__.py:447
 msgid "Web Access support enabled."
 msgstr "Web Access desteği etkin."
 
-#: addon\globalPlugins\webAccess\__init__.py:563
+#: addon\globalPlugins\webAccess\__init__.py:556
 msgid ""
 "This web module has been created by a newer version of Web Access for NVDA "
 "and could not be loaded:"
@@ -184,7 +297,7 @@ msgstr ""
 "Bu web modülü, NVDA için Web Erişimi'nin daha yeni bir sürümü tarafından "
 "oluşturulduğu için yüklenemedi:"
 
-#: addon\globalPlugins\webAccess\__init__.py:567
+#: addon\globalPlugins\webAccess\__init__.py:560
 msgid ""
 "These web modules have been created by a newer version of Web Access for "
 "NVDA and could not be loaded:"
@@ -192,7 +305,7 @@ msgstr ""
 "Bu web modülleri, NVDA için Web Erişimi'nin daha yeni bir sürümü tarafından "
 "oluşturulduğu için yüklenemedi:"
 
-#: addon\globalPlugins\webAccess\__init__.py:574
+#: addon\globalPlugins\webAccess\__init__.py:567
 msgid ""
 "This Python web module uses a different API version of Web Access for NVDA "
 "and could not be loaded:"
@@ -200,7 +313,7 @@ msgstr ""
 "Bu Python web modülü, NVDA için Web Erişiminin farklı bir API sürümünü "
 "kullandığı için yüklenemiyor:"
 
-#: addon\globalPlugins\webAccess\__init__.py:578
+#: addon\globalPlugins\webAccess\__init__.py:571
 msgid ""
 "These Python web modules use a different API version of Web Access for NVDA "
 "and could not be loaded:"
@@ -208,613 +321,1745 @@ msgstr ""
 "Bu Python web modülleri, NVDA için Web Erişiminin farklı bir API sürümünü "
 "kullandığı için yüklenemiyor."
 
-#: addon\globalPlugins\webAccess\__init__.py:585
+#: addon\globalPlugins\webAccess\__init__.py:578
 msgid "An unexpected error occurred while attempting to load this web module:"
 msgstr "Bu web modülünü yüklemeye çalışırken beklenmeyen bir hata oluştu:"
 
-#: addon\globalPlugins\webAccess\__init__.py:589
+#: addon\globalPlugins\webAccess\__init__.py:581
 msgid ""
 "An unexpected error occurred while attempting to load these web modules:"
 msgstr "Bu web modüllerini yüklemeye çalışırken beklenmeyen bir hata oluştu:"
 
-#. Translators: The title of an error message dialog
-#. Add-on summary, usually the user visible name of the addon.
-#. Translators: Summary for this add-on to be shown on installation and add-on information.
-#: addon\globalPlugins\webAccess\__init__.py:624
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:246
-#: buildVars.py:17
-msgid "Web Access for NVDA"
-msgstr "NVDA için Web Erişimi"
-
-#. Translators: The Ok button on a NVDA dialog. This button will accept any changes and dismiss the dialog.
-#: addon\globalPlugins\webAccess\backports\nvda_2018_2\gui_settingsDialogs.py:122
-msgid "OK"
-msgstr "Tamam"
-
-#. Translators: The cancel button on a NVDA dialog. This button will discard any changes and dismiss the dialog.
-#. Translator: Canceling web module creation.
-#: addon\globalPlugins\webAccess\backports\nvda_2018_2\gui_settingsDialogs.py:124
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:327
-msgid "Cancel"
-msgstr "İptal"
-
-#. Translators: The Apply button on a NVDA dialog. This button will accept any changes but will not dismiss the dialog.
-#: addon\globalPlugins\webAccess\backports\nvda_2018_2\gui_settingsDialogs.py:127
-msgid "Apply"
-msgstr "Uygula"
-
-#. Translators: The label for the list of categories in a multi category settings dialog.
-#: addon\globalPlugins\webAccess\backports\nvda_2018_2\gui_settingsDialogs.py:386
-msgid "&Categories:"
-msgstr "&Kategoriler:"
-
-#. Set the label for the container, this is exposed via the Name property on an NVDAObject.
-#. For one or another reason, doing this before SetupScrolling causes this to be ignored by NVDA in some cases.
-#. Translators: This is the label for a category within the settings dialog. It is announced when the user presses `ctl+tab` or `ctrl+shift+tab` while focus is on a control withing the NVDA settings dialog. The %s will be replaced with the name of the panel (eg: General, Speech, Braille, etc)
-#: addon\globalPlugins\webAccess\backports\nvda_2018_2\gui_settingsDialogs.py:560
-#, python-format
-msgid "%s Settings Category"
-msgstr "%s Ayarlar Kategorisi"
-
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:50
-msgctxt "webAccess.elementDescription"
+#: addon\globalPlugins\webAccess\gui\inspector.py:85
+msgctxt "webAccess.inspector"
 msgid "elements"
 msgstr "öğeler"
 
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:52
-msgctxt "webAccess.elementDescription"
-msgid "element"
-msgstr "öğe"
-
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:65
-msgctxt "webAccess.elementDescription"
+#. Translators: A mention on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:99
+msgctxt "webAccess.inspector"
 msgid "from:"
-msgstr "şuradan:"
+msgstr "başlangıç:"
 
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:69
-msgctxt "webAccess.elementDescription"
+#. Translators: A mention on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:104
+msgctxt "webAccess.inspector"
 msgid "to:"
-msgstr "şuraya:"
+msgstr "bitiş:"
 
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:107
-msgid "No NodeManager"
-msgstr "NodeManager Yok"
+#. Translators: A mention on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:143
+#, python-brace-format
+msgid "{rule} (start)"
+msgstr "{rule} (başlangıç)"
 
-#: addon\globalPlugins\webAccess\gui\elementDescription.py:158
-msgid "Element description"
-msgstr "Öğe açıklaması"
+#. Translators: A mention on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:146
+#, python-brace-format
+msgid "{rule} (end)"
+msgstr "{rule} (son)"
+
+#: addon\globalPlugins\webAccess\gui\inspector.py:162
+msgid "Content:"
+msgstr "İçerik:"
+
+#. Translators: An item in the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:178
+msgid "Rules: {}"
+msgstr "Kurallar: {}"
+
+#. Translators: The title for the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:372
+msgid "Inspect element"
+msgstr "Öğeyi incele"
+
+#. Translators: An error message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:452
+msgid "First mark an origin node by hitting F9."
+msgstr "Önce F9 tuşuna basarak bir başlangıç düğümü işaretleyin."
+
+#. Translators: An error message on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:461
+#: addon\globalPlugins\webAccess\gui\inspector.py:646
+msgid "The document has been updated."
+msgstr "Belge güncellendi."
+
+#. Translators: An error message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:465
+msgid ""
+"These nodes do not seem to belong to the same document or the page has been "
+"refreshed."
+msgstr "Bu düğümler aynı belgeye ait görünmüyor veya sayfa yenilenmiş."
+
+#. A message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:478
+msgid "Relative path copied to clipboard"
+msgstr "Göreli yol panoya kopyalandı"
+
+#. Translators: An error message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:496
+msgid "First mark an ancestor node by hitting F9."
+msgstr "Önce F9 tuşuna basarak bir ata düğüm işaretleyin."
+
+#. Translators: An error message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:506
+msgid "The marked node is not an ancestor of this node."
+msgstr "İşaretlenen düğüm, bu düğümün atası değil."
+
+#. Translators: A message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:516
+#, python-brace-format
+msgid "CSS selector copied to clipboard: {selector}"
+msgstr "CSS seçicisi panoya kopyalandı: {selector}"
+
+#. Translators: An error message shown on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:574
+msgid "Document not supported."
+msgstr "Belge desteklenmiyor."
+
+#. Translators: A message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:623
+msgid ""
+"Node marked. Press F10 while inspecting another one to compute their "
+"relative path."
+msgstr ""
+"Düğüm işaretlendi. Göreli yollarını hesaplamak için başka bir düğümü "
+"incelerken F10 tuşuna basın."
+
+#. Translators: An error message from the Inspector dialog
+#. Translators: Reported when attempting an action while WebAccess is not ready
+#: addon\globalPlugins\webAccess\gui\inspector.py:641
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:660
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1093
+msgid "Not ready"
+msgstr "Hazır değil"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:670
+msgid "Move to this position on the document\tEnter"
+msgstr "Belgede bu konuma git\tEnter"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:676
+msgid "Show element and ancestors\tF12"
+msgstr "Öğeyi ve üst öğelerini göster\tF12"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:679
+msgid "Show current element\tF12"
+msgstr "Geçerli öğeyi göster\tF12"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:685
+msgid "Parent node\tAlt + Up Arrow or Alt + U"
+msgstr "Üst düğüm\tAlt + Yukarı Ok veya Alt + U"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:691
+msgid "First child node\tAlt + Down Arrow or Alt + D"
+msgstr "İlk alt düğüm\tAlt + Aşağı Ok veya Alt + D"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:697
+msgid "Previous sibling node\tAlt + Left Arrow or Alt + L"
+msgstr "Önceki kardeş düğüm\tAlt + Sol Ok veya Alt + L"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:703
+msgid "Next sibling node\tAlt + Right Arrow or Alt + R"
+msgstr "Sonraki kardeş düğüm\tAlt + Sağ Ok veya Alt + R"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:709
+msgid "Previous node in document order\tAlt + Page Up or Alt + B"
+msgstr "Belge sırasındaki önceki düğüm\tAlt + Page Up veya Alt + B"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:715
+msgid "Next node in document order\tAlt + Page Down or Alt + A"
+msgstr "Belge sırasındaki sonraki düğüm\tAlt + Page Down veya Alt + A"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:721
+msgid "Previous node in history\tBackspace or Alt + Backspace"
+msgstr "Geçmişteki önceki düğüm\tBackspace veya Alt + Backspace"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:729
+msgid "First node in history\tAlt + Home"
+msgstr "Geçmişteki ilk düğüm\tAlt + Home"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:737
+msgid "Node at current reading position on the document\tAlt + End"
+msgstr "Belgedeki geçerli okuma konumundaki düğüm\tAlt + End"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:745
+msgid "Mark node\tF9"
+msgstr "Düğümü işaretle\tF9"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:751
+msgid "Back to marked node\tShift + F9"
+msgstr "İşaretli düğüme geri dön\tShift + F9"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:759
+msgid "Compute relative path from marked node\tF10"
+msgstr "İşaretli düğümden göreli yolu hesapla\tF10"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:767
+msgid "Copy CSS selector\tF11"
+msgstr "CSS seçicisini kopyala\tF11"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:773
+msgid "Copy CSS selector relative to marked node\tShift + F11"
+msgstr "İşaretli düğüme göre CSS seçicisini kopyala\tShift + F11"
+
+#. Translators: A context menu entry on the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:781
+msgid ""
+"Walk the relative path stored in the clipboard\tControl + V or Shift + Insert"
+msgstr "Panoda saklanan göreli yolu izle\tControl + V veya Shift + Insert"
+
+#. Translators: An error message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:874
+msgid "Unable to walk this path"
+msgstr "Bu yol izlenemiyor"
+
+#. Translators: A message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:891
+msgid "Show element and ancestors"
+msgstr "Öğeyi ve üst öğelerini göster"
+
+#. Translators: A message from the Inspector dialog
+#: addon\globalPlugins\webAccess\gui\inspector.py:894
+msgid "Show current element"
+msgstr "Geçerli öğeyi göster"
 
 #. Translators: Web Access menu item label.
 #. Translator: The label for a button on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\menu.py:61
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:381
+#: addon\globalPlugins\webAccess\gui\menu.py:59
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:503
 msgid "&New rule..."
 msgstr "Yeni &Kural..."
 
 #. Translators: Web Access menu item label.
 #. Translators: The label for a button in the Web Modules Manager dialog
-#: addon\globalPlugins\webAccess\gui\menu.py:79
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:157
+#: addon\globalPlugins\webAccess\gui\menu.py:65
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:116
 msgid "Manage &rules..."
 msgstr "Kuralları Y&önet..."
 
 #. Translators: Web Access menu item label.
+#: addon\globalPlugins\webAccess\gui\menu.py:78
+msgid "Manage embedded &profiles"
+msgstr "Gömülü &profilleri yönet"
+
+#. Translators: Web Access menu item label.
+#. Translators: The label for a button in the Web Modules Manager dialog
+#: addon\globalPlugins\webAccess\gui\menu.py:84
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:126
+msgid "Manage embedded &profiles..."
+msgstr "Gömülü &profilleri yönet..."
+
+#. Translators: Web Access menu item label.
 #. Translators: The label for a button in the Web Modules Manager
-#: addon\globalPlugins\webAccess\gui\menu.py:88
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:147
+#: addon\globalPlugins\webAccess\gui\menu.py:93
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:96
 msgid "&New web module..."
 msgstr "Ye&ni web modülü..."
 
 #. Translators: Web Access menu item label.
-#: addon\globalPlugins\webAccess\gui\menu.py:94
+#: addon\globalPlugins\webAccess\gui\menu.py:108
+msgid "Edit &web module"
+msgstr "&Web modülünü düzenle"
+
+#. Translators: Web Access menu item label.
+#: addon\globalPlugins\webAccess\gui\menu.py:114
 #, python-format
 msgid "Edit &web module %s..."
 msgstr "%s &web modülünü düzenle..."
 
 #. Translators: Web Access menu item label.
-#: addon\globalPlugins\webAccess\gui\menu.py:100
+#: addon\globalPlugins\webAccess\gui\menu.py:121
 msgid "Manage web &modules..."
 msgstr "Web &modüllerini Yönet..."
 
 #. Translators: Web Access menu item label.
-#: addon\globalPlugins\webAccess\gui\menu.py:109
+#: addon\globalPlugins\webAccess\gui\menu.py:131
+msgid "Inspect &element..."
+msgstr "&Öğeyi incele..."
+
+#. Translators: Web Access menu item label.
+#: addon\globalPlugins\webAccess\gui\menu.py:140
 msgid "Temporarily &disable all web modules"
 msgstr "Tüm web mo&düllerini geçici olarak devre dışı bırak"
 
-#. Translator: Field label on the RuleContextEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:206
-msgctxt "webAccess.ruleContext"
-msgid "Page &title:"
-msgstr "Sayfa &Başlığı:"
-
-#. Translator: Field label on the RuleContextEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:211
-msgctxt "webAccess.ruleContext"
-msgid "Page t&ype:"
-msgstr "Sayfa t&ürü:"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:216
-msgctxt "webAccess.ruleContext"
-msgid "&Parent element:"
-msgstr "&Üst öğe:"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:221
-msgctxt "webAccess.ruleContext"
-msgid "Pri&ority:"
-msgstr "&öncelik:"
-
-#. Translators: Fail-back context summary in RuleEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:235
-msgid "Global - Applies to the whole web module."
-msgstr "Global - Tüm web modülüne uygulanır."
-
-#. Translator: The title for the RuleContextEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:241
-msgid "Rule Context"
-msgstr "Kural Bağlamı"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:325
-msgid "Priority, if set, must be a positive integer."
-msgstr "Öncelik, ayarlanmışsa, pozitif bir tam sayı olmalıdır."
-
-#. Translators: The title of an error message dialog
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:326
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:521
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:533
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:552
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:564
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:586
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1375
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1385
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:175
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:184
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:283
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:296
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:383
-msgid "Error"
-msgstr "Hata"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:356
-msgctxt "webAccess.ruleCriteria"
-msgid "&Text:"
-msgstr "Me&tin:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:358
-msgctxt "webAccess.ruleCriteria"
-msgid "&Role:"
-msgstr "&Rol:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:360
-msgctxt "webAccess.ruleCriteria"
-msgid "T&ag:"
-msgstr "&Etiket:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:362
-msgctxt "webAccess.ruleCriteria"
-msgid "&ID:"
-msgstr "&ID:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:364
-msgctxt "webAccess.ruleCriteria"
-msgid "&Class:"
-msgstr "&Sınıf:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:366
-msgctxt "webAccess.ruleCriteria"
-msgid "&States:"
-msgstr "&Statü:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:368
-msgctxt "webAccess.ruleCriteria"
-msgid "Ima&ge source:"
-msgstr "&Görüntü kaynağı:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:372
-msgctxt "webAccess.ruleCriteria"
-msgid "R&elative path:"
-msgstr "Gö&reli yol:"
-
-#. Translator: Field label on the RuleCriteriaEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:375
-msgctxt "webAccess.ruleCriteria"
-msgid "Inde&x:"
-msgstr "&Dizin:"
-
-#. Translators: Fail-back criteria summary in RuleEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:393
-msgid "No criteria"
-msgstr "Ölçüt yok"
-
-#. Translator: The title for the RuleContextEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:399
-msgid "Rule Criteria"
-msgstr "Kural Kriterleri"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:519
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:550
-#, python-brace-format
-msgid "Syntax error in the field \"{field}\""
-msgstr "\"{field}\" alanında söz dizim hatası"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:531
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:562
-#, python-brace-format
-msgid "Unknown identifier in the field \"{field}\""
-msgstr "\"{field}\" Alanında bilinmeyen tanımlayıcı"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:585
-msgid "Index, if set, must be a positive integer."
-msgstr "Dizin, ayarlanmışsa, pozitif bir tamsayı olmalıdır."
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:616
-msgctxt "webAccess.ruleProperties"
-msgid "&Multiple results"
-msgstr "&Birden çok sonuç"
-
-#. Translator: Field label on the RulePropertiesEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:622
-msgctxt "webAccess.ruleProperties"
-msgid "Activate &form mode"
-msgstr "&form modunu etkinleştir"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:627
-msgctxt "webAccess.ruleProperties"
-msgid "S&kip with Page Down"
-msgstr "Sonra&ki sayfa ile atla"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:632
-msgctxt "webAccess.ruleProperties"
-msgid "&Speak rule name"
-msgstr "K&ural adını seslendir"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:637
-msgctxt "webAccess.ruleProperties"
-msgid "Custom &name:"
-msgstr "Özel &ad:"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:643
-msgctxt "webAccess.ruleProperties"
-msgid "&Transform:"
-msgstr "&dönüştür:"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:681
-msgctxt "webAccess.ruleProperties"
-msgid "Custom page &title:"
-msgstr "&Sayfa Başlığı"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:686
-msgctxt "webAccess.ruleProperties"
-msgid "Custom messa&ge:"
-msgstr "Özel mesa&j:"
-
-#. Translators: Fail-back property summary in RuleEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:713
-msgid "None."
-msgstr "Yok."
-
-#. Translator: The title for the RulePropertiesEditor dialog.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:719
-msgid "Rule Properties"
-msgstr "Kural Özellikleri"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:765
-msgid "S&kip with Page Down"
-msgstr "Sonra&ki sayfa ile atla"
-
-#. Translators: The label when there is no control mutation.
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:895
-msgctxt "webAccess.controlMutation"
-msgid "<None>"
-msgstr "<Yok>"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1007
-msgid "Rule &type:"
-msgstr "Kural &türü:"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1015
-msgid "Rule &name:"
-msgstr "Kural &adı:"
-
-#. Context Box
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1023
-msgid "Context"
-msgstr "bağlam"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1036
-msgid "Edit conte&xt"
-msgstr "Ba&ğlamı düzenle"
-
-#. Criteria Box
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1043
-msgid "Criteria"
-msgstr "Kriter"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1055
-msgid "Edit c&riteria"
-msgstr "Ölçütleri düzenle"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1063
-msgid "Actions"
-msgstr "Eylemler"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1071
-msgid "&Keyboard shortcut"
-msgstr "&Kısayol tuşu"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1077
-msgid "Add a keyboard shortcut"
-msgstr "Kısayol tuşu ekle"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1083
-msgid "Delete this shortcut"
-msgstr "Bu kısayolu sil"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1090
-msgid "&Automatic action at rule detection"
-msgstr "&Kural algılandığında Otomatik eylem"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1106
-msgid "Properties"
-msgstr "Özellikler"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1120
-msgid "Edit &properties"
-msgstr "&Özellikleri düzenle"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1131
-msgid "&Comment"
-msgstr "A&çıklama"
-
-#. Translators: Action name
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1180
-msgctxt "webAccess.action"
-msgid "No action"
-msgstr "Eylem yok"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1192
-msgid "New rule"
-msgstr "Yeni kural"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1205
-msgid "Edit rule"
-msgstr "Kuralı Düzenle"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1374
-msgid "You must choose a type for this rule"
-msgstr "Bu kural için bir tür belirlemelisiniz"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1384
-msgid "You must enter a name for this rule"
-msgstr "Bu kural için bir ad girmelisiniz"
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1420
-msgid ""
-"There is another rule with the same name.\n"
-"\n"
-"You probably should consider setting a priority."
-msgstr ""
-"Aynı ada sahip başka bir kural var.\n"
-"\n"
-"Muhtemelen öncelik belirlemenizde fayda olabilir."
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1426
-msgid ""
-"There are other rules with the same name.\n"
-"\n"
-"You probably should consider setting a priority."
-msgstr ""
-"Aynı ada sahip başka kurallar var.\n"
-"\n"
-"Öncelik belirlemenizde fayda olabilir."
-
-#: addon\globalPlugins\webAccess\gui\ruleEditor.py:1432
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:85
-msgid "Warning"
-msgstr "Uyarı"
-
-#. Translator: TreeItem label on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:154
-msgctxt "webAccess.ruleGesture"
-msgid "<None>"
-msgstr "<Yok>"
-
-#. Translator: Grouping option on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:271
-msgctxt "webAccess.rulesGroupBy"
-msgid "&Position"
-msgstr "&Konum"
-
-#. Translator: Grouping option on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:277
-msgctxt "webAccess.rulesGroupBy"
-msgid "&Type"
-msgstr "&tür"
-
-#. Translator: Grouping option on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:283
-msgctxt "webAccess.rulesGroupBy"
-msgid "&Gestures"
-msgstr "&Hareket"
-
-#. Translator: Grouping option on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:289
-msgctxt "webAccess.rulesGroupBy"
-msgid "Nam&e"
-msgstr "&ad"
-
-#. Translator: A label on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:310
-msgid "Group by: "
-msgstr "Gruplandırma ölçütü:"
-
-#. Translator: A label on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:323
-msgid "&Filter: "
-msgstr "&filtre: "
-
-#. Translator: A label on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:334
-msgid "Include only rules &active on the current page"
-msgstr "Yalnızca geçerli sayfada etkin ol&an kuralları ekle"
-
-#. Translator: The label for a button on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:372
-msgid "Move to"
-msgstr "Git"
-
-#. Translator: The label for a button on the RulesManager dialog.
-#. Translators: The label for a button in the Web Modules Manager dialog
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:388
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:152
-msgid "&Edit..."
-msgstr "Düz&enle..."
-
-#. Translator: The label for a button on the RulesManager dialog.
-#. Translators: The label for a button in the
-#. Web Modules Manager dialog
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:396
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:165
-msgid "&Delete"
-msgstr "S&il"
-
-#. Translator: A confirmation prompt on the RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:557
-msgid "Are you sure you want to delete this rule?"
-msgstr "Bu kuralı silmek istediğinizden emin misiniz?"
-
-#. Translator: The title for a confirmation prompt on the
-#. RulesManager dialog.
-#: addon\globalPlugins\webAccess\gui\rulesManager.py:563
-msgid "Confirm Deletion"
-msgstr "Silmeyi onaylayın"
-
-#. Translators: An item in NVDA's Preferences menu
-#: addon\globalPlugins\webAccess\gui\settings.py:62
-msgid "&WebAccess..."
-msgstr "&WebErişimi..."
-
-#. Translators: The contextual help for an item in NVDA's Preferences menu
 #. Translators: The title of a dialog
-#: addon\globalPlugins\webAccess\gui\settings.py:64
-#: addon\globalPlugins\webAccess\gui\settings.py:88
+#: addon\globalPlugins\webAccess\gui\settings.py:95
 msgid "WebAccess Preferences"
 msgstr "Web Erişim Tercihleri"
 
 #. Translators: The label for a category in the settings dialog
-#: addon\globalPlugins\webAccess\gui\settings.py:126
+#: addon\globalPlugins\webAccess\gui\settings.py:133
 msgid "WebAccess"
 msgstr "Web Erişimi"
 
 #. Translators: The label for a settings in the WebAccess settings panel
-#: addon\globalPlugins\webAccess\gui\settings.py:132
+#: addon\globalPlugins\webAccess\gui\settings.py:139
 msgid "&Developer mode"
 msgstr "&Geliştirici modu"
 
 #. Translators: The label for a settings in the WebAccess settings panel
-#: addon\globalPlugins\webAccess\gui\settings.py:137
+#: addon\globalPlugins\webAccess\gui\settings.py:144
 msgid "Disable all &user WebModules (activate only scratchpad and addons)"
 msgstr ""
 "Tüm k&ullanıcı WebModüllerini devre dışı bırak (sadece Scratchpad ve "
 "eklentileri etkinleştir)"
 
 #. Translators: The label for a settings in the WebAccess settings panel
-#: addon\globalPlugins\webAccess\gui\settings.py:142
+#: addon\globalPlugins\webAccess\gui\settings.py:149
 msgid "Write into add-ons' \"webModules\" folder (not recommended)"
 msgstr "Eklentilerin \"webModules\" klasörüne yaz (önerilmez)"
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:65
-msgid "&Type shortcut"
-msgstr "K&ısayol girin"
+#. Translators: The title of a group of settings in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:156
+msgid "Default UI modes"
+msgstr "Varsayılan kullanıcı arayüzü modları"
 
-#. style=wx.TE_READONLY | wx.TAB_TRAVERSAL,
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:72
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:114
-msgid "NONE"
-msgstr "YOK"
+#. Translators: A note in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:159
+msgid "In these dialogs, press F12 to switch mode."
+msgstr "Bu iletişim kutularında mod değiştirmek için F12'ye basın."
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:80
+#. Translators: The label for a setting in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:174
+msgid "Rule &wizard"
+msgstr "Kural &sihirbazı"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:177
+msgid "Wizard if a single criteria set"
+msgstr "Tek bir ölçüt kümesi varsa sihirbaz"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:179
+msgid "Always editor"
+msgstr "Her zaman düzenleyici"
+
+#. Translators: The label for a setting in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:185
+msgid "Rule &editor"
+msgstr "Kural &düzenleyicisi"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:188
+msgid "Simple if a single criteria set"
+msgstr "Tek bir ölçüt kümesi varsa basit"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:190
+#: addon\globalPlugins\webAccess\gui\settings.py:201
+msgid "Always full"
+msgstr "Her zaman tam"
+
+#. Translators: The label for a setting in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:196
+msgid "&Criteria editor"
+msgstr "&Ölçüt düzenleyicisi"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:199
+msgid "Simple if no gestures or properties"
+msgstr "Hareket veya özellik yoksa basit"
+
+#. Translators: The label for a setting in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:207
+msgid "Element &inspector"
+msgstr "Öğe &denetleyicisi"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:210
+msgid "Current element"
+msgstr "Geçerli öğe"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:212
+msgid "Last used"
+msgstr "Son kullanılan"
+
+#. Translators: A choice in the WebAccess settings panel
+#: addon\globalPlugins\webAccess\gui\settings.py:214
+msgid "Element and ancestors"
+msgstr "Öğe ve üst öğeleri"
+
+#. Translators: Announced when a list is empty
+#: addon\globalPlugins\webAccess\gui\__init__.py:174
+msgid "Empty"
+msgstr "Boş"
+
+#. Translator: The placeholder for an invalid value in summary reports
+#: addon\globalPlugins\webAccess\gui\__init__.py:234
+msgid "<Invalid>"
+msgstr "<Geçersiz>"
+
+#. Translators: The label for the list of categories in a multi category settings dialog.
+#: addon\globalPlugins\webAccess\gui\__init__.py:573
+msgid "&Categories:"
+msgstr "&Kategoriler:"
+
+#. Translators: The display value of a yes/no field
+#. Translators: The displayed value of a yes/no rule property
+#: addon\globalPlugins\webAccess\gui\__init__.py:980
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:193
+msgid "Yes"
+msgstr "Evet"
+
+#. Translators: The displayed value of a yes/no field
+#. Translators: The displayed value of a yes/no rule property
+#: addon\globalPlugins\webAccess\gui\__init__.py:983
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:196
+msgid "No"
+msgstr "Hayır"
+
+#. Translators: A field label. French typically adds a space before the colon.
+#: addon\globalPlugins\webAccess\gui\__init__.py:1113
+#, python-brace-format
+msgid "{field}:"
+msgstr "{field}:"
+
+#. Translators: The label for a node in the category tree on a multi-category dialog
+#. Translators: A mention on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\__init__.py:1150
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:123
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:152
+#, python-brace-format
+msgid "{field}: {value}"
+msgstr "{field}: {value}"
+
+#. Translators: A mention on the Criteria summary report
+#. Translator: A selection value for the Context field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:172
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:730
+msgid "General - Applies to the whole web module"
+msgstr "Genel - Web modülünün tamamına uygulanır"
+
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:180
+msgid "Start:"
+msgstr "Başlangıç:"
+
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:181
+msgid "End:"
+msgstr "Bitiş:"
+
+#. Translators: A mention on the Criteria Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:226
+#, python-brace-format
+msgid "Search mode: {mode}"
+msgstr "Arama modu: {mode}"
+
+#. Translators: A mention on the Criteria Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:243
+msgid "No criteria"
+msgstr "Ölçüt yok"
+
+#. Translators: The label for a section on the Criteria Summary report
+#. Translators: The label for a section on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:286
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:317
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:114
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:127
+#, python-brace-format
+msgid "{section}:"
+msgstr "{section}:"
+
+#. Translators: An override equal to the inherited rule value on the Criteria Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:298
+#, python-brace-format
+msgid "{value} (same as the rule)"
+msgstr "{value} (kuralla aynı)"
+
+#. Translators: An override replacing a rule property value on the Criteria Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:301
+#, python-brace-format
+msgid "{value} (replaces: {ruleValue})"
+msgstr "{value} (yerine geçtiği değer: {ruleValue})"
+
+#. Translators: A mention on the Criteria Summary report
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:309
+#, python-brace-format
+msgid "{indent}{field}: {value}"
+msgstr "{indent}{field}: {value}"
+
+#. Translators: An error message on the Criteria Editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:341
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1436
+msgid "You must enter a CSS selector."
+msgstr "Bir CSS seçicisi girmelisiniz."
+
+#. Translators: An error message on the Criteria Editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:342
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1439
+#, python-brace-format
+msgid "Invalid CSS selector: {error}"
+msgstr "Geçersiz CSS seçicisi: {error}"
+
+#. Translators: An error message on the Criteria Editor
+#. Translators: An error message on the Rule Editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:344
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1453
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:618
+msgid "You must choose at least one criteria."
+msgstr "En az bir ölçüt seçmelisiniz."
+
+#. Translators: Error message when the field doesn't match any known identifier
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:347
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1482
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1501
+#, python-brace-format
+msgid "Unknown identifier in the field \"{field}\""
+msgstr "\"{field}\" Alanında bilinmeyen tanımlayıcı"
+
+#. Translators: Error message when the index is not a non-zero integer
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:352
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1519
+msgid "Index, if set, must be a non-zero integer."
+msgstr "Dizin belirtilmişse sıfırdan farklı bir tam sayı olmalıdır."
+
+#. Translators: Error message when the field doesn't meet the required syntax
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:374
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1289
+#, python-brace-format
+msgid "Syntax error in the field \"{field}\": {error}"
+msgstr "\"{field}\" alanında söz dizimi hatası: {error}"
+
+#. Translators: Error message when an expression has too many combinations
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:376
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1292
+#, python-brace-format
+msgid "The expression of the field \"{field}\" is too complex."
+msgstr "\"{field}\" alanındaki ifade çok karmaşık."
+
+#. Translators: Error message when the "Parent element" expression is not supported
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:379
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1296
+#, python-brace-format
+msgid ""
+"The field \"{field}\" only supports names combined with \"|\", negated names "
+"(\"!A\"), and their combination with \"&\", eg. \"(A | B) & !C\"."
+msgstr ""
+"\"{field}\" alanı yalnızca \"|\" ile birleştirilmiş adları, değillenmiş "
+"adları (\"!A\") ve bunların \"&\" ile birleşimini destekler; örneğin \"(A | "
+"B) & !C\"."
+
+#. Translators: The title of a dialog in the Criteria Set editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:396
+msgid "Start Criteria test"
+msgstr "Başlangıç ölçütü testi"
+
+#. Translators: The title of a dialog in the Criteria Set editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:398
+msgid "End Criteria test"
+msgstr "Bitiş ölçütü testi"
+
+#. Translators: The title of a dialog in the Criteria Set editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:404
+msgid "Combined Criteria test"
+msgstr "Birleşik ölçüt testi"
+
+#. Translators: The title of a dialog in the Criteria Set editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:407
+msgid "Criteria test"
+msgstr "Ölçüt testi"
+
+#. Translators: Reported upon testing criteria
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:442
+#, python-brace-format
+msgid "Found {count} result in {duration:.3f} seconds."
+msgid_plural "Found {count} results in {duration:.3f} seconds."
+msgstr[0] "{duration:.3f} saniyede {count} sonuç bulundu."
+msgstr[1] "{duration:.3f} saniyede {count} sonuç bulundu."
+
+#. Translators: Reported upon testing criteria
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:448
+msgid "No result found on the current page."
+msgstr "Geçerli sayfada sonuç bulunamadı."
+
+#. Translators: The label for a Criteria editor category.
+#. Translators: The label for the General settings panel.
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:486
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:227
+msgid "General"
+msgstr "Genel"
+
+#. Translator: The label for a field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:500
+msgid "Criteria Set &name:"
+msgstr "Ölçüt kümesi &adı:"
+
+#. Translator: The label for a field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:513
+msgid "&Sequence order:"
+msgstr "&Sıralama düzeni:"
+
+#. Translator: The label for a field on the Criteria editor
+#. Translators: The label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:527
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:264
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:517
+msgid "Summar&y:"
+msgstr "Ö&zet:"
+
+#. Translator: The label for a field on the Criteria editor
+#. Translators: The label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:539
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:276
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:529
+msgid "Technical n&otes:"
+msgstr "Teknik n&otlar:"
+
+#. Translators: The label for a button in the Criteria Editor dialog
+#. Translators: The label for a button in the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:553
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1037
+msgid "Convert to free &zone (two sets of criteria)"
+msgstr "Serbest &bölgeye dönüştür (iki ölçüt kümesi)"
+
+#. Translators: The label for a button in the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:569
+msgid "Convert to simple &zone (one set of criteria)"
+msgstr "Basit &bölgeye dönüştür (tek ölçüt kümesi)"
+
+#. Translators: The label for a button in the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:588
+msgid "&Properties and shortcuts specific to this criteria set... (F12)"
+msgstr "Bu ölçüt kümesine özgü &özellikler ve kısayollar... (F12)"
+
+#. Translators: The label for a Criteria editor category.
+#. Translators: The label for a category in the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:657
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:470
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1121
+msgid "Criteria"
+msgstr "Kriter"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:664
+msgctxt "webAccess.ruleCriteria"
+msgid "Page &title:"
+msgstr "Sayfa &başlığı:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:666
+msgctxt "webAccess.ruleCriteria"
+msgid "Page t&ype"
+msgstr "Sayfa t&ürü"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:668
+msgctxt "webAccess.ruleCriteria"
+msgid "&Parent element"
+msgstr "&Üst öğe"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:670
+msgctxt "webAccess.ruleCriteria"
+msgid "&Text:"
+msgstr "Me&tin:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:672
+msgctxt "webAccess.ruleCriteria"
+msgid "&Role:"
+msgstr "&Rol:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:674
+msgctxt "webAccess.ruleCriteria"
+msgid "CSS se&lector:"
+msgstr "CSS se&çicisi:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:676
+msgctxt "webAccess.ruleCriteria"
+msgid "T&ag:"
+msgstr "&Etiket:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:678
+msgctxt "webAccess.ruleCriteria"
+msgid "&ID:"
+msgstr "&ID:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:680
+msgctxt "webAccess.ruleCriteria"
+msgid "&Class:"
+msgstr "&Sınıf:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:682
+msgctxt "webAccess.ruleCriteria"
+msgid "&States:"
+msgstr "&Statü:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:684
+msgctxt "webAccess.ruleCriteria"
+msgid "Ima&ge source:"
+msgstr "&Görüntü kaynağı:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:686
+msgctxt "webAccess.ruleCriteria"
+msgid "Document &URL:"
+msgstr "Belge &URL'si:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:688
+msgctxt "webAccess.ruleCriteria"
+msgid "R&elative path:"
+msgstr "Gö&reli yol:"
+
+#. Translator: The label for a Rule Criteria field
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:690
+msgctxt "webAccess.ruleCriteria"
+msgid "Inde&x:"
+msgstr "&Dizin:"
+
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:723
+msgid "Context:"
+msgstr "Bağlam:"
+
+#. Translator: A selection value for the Context field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:732
+msgid "Page title - Applies only to pages with the given title"
+msgstr "Sayfa başlığı - Yalnızca belirtilen başlığa sahip sayfalara uygulanır"
+
+#. Translator: A selection value for the Context field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:734
+msgid "Page type - Applies only to pages with the given type"
+msgstr "Sayfa türü - Yalnızca belirtilen türdeki sayfalara uygulanır"
+
+#. Translator: A selection value for the Context field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:736
+msgid "Parent element - Applies only within the results of another rule"
+msgstr "Üst öğe - Yalnızca başka bir kuralın sonuçları içinde uygulanır"
+
+#. Translator: A selection value for the Context field on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:738
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+#. Translators: The label for a group of radio buttons on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:797
+msgid "Search &mode"
+msgstr "Arama &modu"
+
+#. Translators: The label for a button in the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:971
+msgid "Test these criteria (F5)"
+msgstr "Bu ölçütleri test et (F5)"
+
+#. Translators: A message from the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1141
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:640
+msgid "Criteria data copied to clipboard"
+msgstr "Ölçüt verileri panoya kopyalandı"
+
+#. Translators: A prompt for confirmation on the Criteria Editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1187
+msgid "Replace editor content with data from the clipboard?"
+msgstr "Düzenleyici içeriği panodaki verilerle değiştirilsin mi?"
+
+#. Translators: The title of a prompt for confirmation on the Criteria Editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1189
+msgid "Paste"
+msgstr "Yapıştır"
+
+#. Translators: A missing rule referred to in context criteria, with suggestions
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1355
+#, python-brace-format
+msgid "  - {name} (did you mean: {suggestions}?)"
+msgstr "  - {name} (şunu mu demek istediniz: {suggestions}?)"
+
+#. Translators: A prompt on the Criteria Editor when context criteria refer to missing rules
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1366
+#, python-brace-format
+msgid ""
+"The field \"{field}\" refers to rules not found in this WebModule:\n"
+"{rules}\n"
+"\n"
+"These references will be considered as not matched. Continue anyway?"
+msgstr ""
+"\"{field}\" alanı, bu WebModule içinde bulunmayan kurallara başvuruyor:\n"
+"{rules}\n"
+"\n"
+"Bu başvurular eşleşmemiş sayılacak. Yine de devam edilsin mi?"
+
+#. Translators: The title of a message dialog
+#. Translators: The title of a warning dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1370
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1846
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:457
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:664
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:194
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:303
+#: addon\globalPlugins\webAccess\gui\webModule\__init__.py:114
+msgid "Warning"
+msgstr "Uyarı"
+
+#. Translators: An error on the Criteria Editor when context criteria form a cycle
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1383
+#, python-brace-format
+msgid ""
+"The context criteria would make this rule refer to itself, which is not "
+"supported:\n"
+"{path}"
+msgstr ""
+"Bağlam ölçütleri, bu kuralın kendisine başvurmasına neden olur; bu "
+"desteklenmiyor:\n"
+"{path}"
+
+#. Translators: The label for a Criteria editor category.
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1532
+msgid "Start Criteria"
+msgstr "Başlangıç Ölçütleri"
+
+#. Translators: The label for a Criteria editor category.
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1544
+msgid "End Criteria"
+msgstr "Bitiş Ölçütleri"
+
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1563
+msgid "Select a property to override"
+msgstr "Geçersiz kılınacak bir özellik seçin"
+
+#. Translators: The label for a list on the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1575
+msgid "Properties specific to this criteria set"
+msgstr "Bu ölçüt kümesine özgü özellikler"
+
+#. Translators: A hint stating a list is empty and how to populate it on the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1578
+msgid "None. Press alt+n to override a property."
+msgstr "Yok. Bir özelliği geçersiz kılmak için alt+n tuşlarına basın."
+
+#. Translators: A column header in the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1580
+msgid "Rule value"
+msgstr "Kural değeri"
+
+#. Translators: The label for a button on the Criteria Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1588
+msgid "&New"
+msgstr "&Yeni"
+
+#. Translators: The label for a button on the Criteria Editor dialog
+#. Translators: The label for a button on the Rule Editor dialog
+#. Translators: Delete criteria button label
+#. Translators: The label for a button in the Rule Editor dialog
+#. Translator: The label for a button on the RulesManager dialog.
+#. Translators: The label for a button in the
+#. Web Modules Manager dialog
+#. Translators: A button in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1598
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:560
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:952
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:242
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:518
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:139
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:177
+msgid "&Delete"
+msgstr "S&il"
+
+#. Translators: Announced when removing a property override in the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1678
+#, python-brace-format
+msgid "{property}: Inherited from the rule ({value})"
+msgstr "{property}: Kuraldan devralındı ({value})"
+
+#. Translators: The title of the Criteria Editor dialog.
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1687
+msgid "WebAccess Criteria Set editor"
+msgstr "WebAccess Ölçüt Kümesi düzenleyicisi"
+
+#. Translators: A prompt for confirmation on the Criteria Set editor
+#. Translators: A prompt for confirmation on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1791
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:200
+msgid ""
+"This will delete your End Criteria choices.\n"
+"\n"
+"Do you want to proceed?"
+msgstr ""
+"Bu işlem, Bitiş Kriterleri seçimlerinizi silecek.\n"
+"\n"
+"Devam etmek istiyor musunuz?"
+
+#. Translators: The title of prompt for confirmation on the Criteria Set editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1796
+msgid "Convert to simple zone (one set of criteria)"
+msgstr "Basit bölgeye dönüştür (tek ölçüt kümesi)"
+
+#. Translators: A warning message on the Criteria editor
+#. Translators: A warning message on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\criteriaEditor.py:1840
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:188
+msgid ""
+"The \"Transform\" property is not supported with free zones (two sets of "
+"criteria).\n"
+"\n"
+"Do you want to proceed anyway?\n"
+msgstr ""
+"\"Dönüştür\" özelliği serbest bölgelerde (iki kriter kümesi) desteklenmez.\n"
+"\n"
+"Yine de devam etmek istiyor musunuz?\n"
+
+#. Translators: The Label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:86
+msgid "Rule &type:"
+msgstr "Kural &türü:"
+
+#. Translators: The Label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:88
+msgid "Rule &name:"
+msgstr "Kural &adı:"
+
+#. Translators: The label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:93
+msgid "&When several alternatives match:"
+msgstr "&Birden fazla alternatif eşleştiğinde:"
+
+#. Translators: A mention on the Rule summary report
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:100
+msgid "No rule type selected."
+msgstr "Kural türü seçilmedi."
+
+#. Translators: The label for a section on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:136
+msgid "Criteria:"
+msgstr "Ölçütler:"
+
+#. Translators: The label for a section on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:147
+msgid "Multiple criteria sets:"
+msgstr "Birden fazla kriter kümesi:"
+
+#. Translators: The label for a section on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:161
+#, python-brace-format
+msgid "Alternative #{index} \"{name}\":"
+msgstr "Alternatif #{index} \"{name}\":"
+
+#. Translators: The label for a section on the Rule Summary report
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:164
+#, python-brace-format
+msgid "Alternative #{index}:"
+msgstr "Alternatif #{index}:"
+
+#. Translators: The title of a prompt for confirmation on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:205
+msgid "Rule Type change"
+msgstr "Kural Türü değişikliği"
+
+#. todo: change tooltip's text
+#. Translators: Tooltip for rule type choice list.
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:245
+msgid "TOOLTIP EXEMPLE"
+msgstr "ARAÇ İPUCU ÖRNEĞİ"
+
+#. Translators: Error message when no type is chosen before saving the rule
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:379
+msgid "You must choose a type for this rule"
+msgstr "Bu kural için bir tür belirlemelisiniz"
+
+#. Translators: Error message when no name is entered before saving the rule
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:395
+msgid "You must choose a name for this rule"
+msgstr "Bu kural için bir ad seçmelisiniz"
+
+#. Translators: Error message when the name of a rule contains a forbidden character
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:421
+msgid ""
+"A rule name cannot contain \"&\" nor \"|\", nor start with \"!\", as other "
+"rules could not refer to it."
+msgstr ""
+"Bir kural adı \"&\" veya \"|\" içeremez ya da \"!\" ile başlayamaz; aksi "
+"takdirde diğer kurallar ona başvuramaz."
+
+#. Translators: Error message when another rule with the same name already exists
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:438
+msgid "There already is another rule with the same name."
+msgstr "Aynı ada sahip başka bir kural zaten var."
+
+#. Translators: A prompt when another rule has the same name, differing only by case
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:453
+#, python-brace-format
+msgid ""
+"Another rule has a similar name, differing only by case: {names}\n"
+"\n"
+"Keep this name anyway?"
+msgstr ""
+"Başka bir kuralın adı, yalnızca büyük/küçük harf farkıyla buna benziyor: "
+"{names}\n"
+"\n"
+"Yine de bu ad korunsun mu?"
+
+#. Translators: Label for a control in the Rule Editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:484
+msgid "&Alternatives"
+msgstr "&Alternatifler"
+
+#. Translators: The label for a button on the Rule Editor dialog
+#. Translators: New criteria button label
+#. Translators: The label for a button in the Rule Editor dialog
+#. Translators: A button in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:542
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:959
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:220
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:171
+msgid "&New..."
+msgstr "&Yeni..."
+
+#. Translators: The label for a button on the Rule Editor dialog
+#. Translators: Edit criteria button label
+#. Translators: The label for a button in the Rule Editor dialog
+#. Translator: The label for a button on the RulesManager dialog.
+#. Translators: The label for a button in the Web Modules Manager dialog
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:551
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:942
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:231
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:510
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:106
+msgid "&Edit..."
+msgstr "Düz&enle..."
+
+#. Translators: A prompt on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:738
+msgid "You may first provide a name for the current criteria set:"
+msgstr "Önce geçerli kriter kümesine bir ad verebilirsiniz:"
+
+#. Translators: The title of an input dialog in the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:740
+msgid "Add alternatives"
+msgstr "Alternatif ekle"
+
+#. Translator: A confirmation prompt on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:791
+msgid "Are you sure you want to delete this alternative?"
+msgstr "Bu alternatifi silmek istediğinizden emin misiniz?"
+
+#. Translator: The title for a confirmation prompt on the Rule editor
+#. Translator: The title for a confirmation prompt on the
+#. RulesManager dialog.
+#. Translators: The title of a confirmation prompt
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:793
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:876
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:430
+msgid "Confirm Deletion"
+msgstr "Silmeyi onaylayın"
+
+#. Translators: The label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:901
+msgid "Summar&y"
+msgstr "Ö&zet"
+
+#. Translators: The label for a field on the Rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:918
+msgid "Technical n&otes"
+msgstr "Teknik n&otlar"
+
+#. Translators: The label for a button in the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1045
+msgid "Add alternati&ves"
+msgstr "Alternati&fler ekle"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1308
+msgid "Sub Module {} - New Rule"
+msgstr "Alt Modül {} - Yeni Kural"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1311
+msgid "Root Module {} - New Rule"
+msgstr "Kök Modül {} - Yeni Kural"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1314
+msgid "Web Module {} - New Rule"
+msgstr "Web Modülü {} - Yeni Kural"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1326
+msgid "Sub Module {} - Edit Rule {}"
+msgstr "Alt Modül {} - Kuralı Düzenle {}"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1329
+msgid "Root Module {} - Edit Rule {}"
+msgstr "Kök Modül {} - Kuralı Düzenle {}"
+
+#. Translators: A title of the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\editor.py:1332
+msgid "Web Module {} - Edit Rule {}"
+msgstr "Web Modülü {} - Kuralı Düzenle {}"
+
+#. Translators: Gesture Scope
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:55
+msgctxt "webAccess.gestureScope"
+msgid "global"
+msgstr "genel"
+
+#. Translators: Gesture Scope
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:57
+msgctxt "webAccess.gestureScope"
+msgid "normal"
+msgstr "normal"
+
+#. Translators: Gesture Scope
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:59
+msgctxt "webAccess.gestureScope"
+msgid "local"
+msgstr "yerel"
+
+#. Translators: An action in the Input Gesture dialog at Criteria level
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:65
+msgctxt "webAccess.action"
+msgid "Disable (let the key reach the page)"
+msgstr "Devre dışı bırak (tuşun sayfaya ulaşmasına izin ver)"
+
+#. Translators: The title for a dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:77
+msgid "Input Gesture"
+msgstr "Giriş Hareketi"
+
+#. Translators: The label for a field on the Gesture Binding dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:93
+msgid "Gesture: "
+msgstr "Hareket: "
+
+#. Translators: The label for a field on the Gesture Binding dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:103
 msgid "&Action to execute"
 msgstr "Y&apılacak eylem "
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:112
-msgid "Shortcut dialog"
-msgstr "Kısayol iletişim kutusu"
+#. Translators: The label for a field on the Gesture Binding dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:113
+msgid "&Scope"
+msgstr "&Kapsam"
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:155
-#, python-format
-msgid "Shortcut set to %s"
-msgstr "%s kısayol olarak ayarlandı"
+#. Translators: A prompt for selection in the action list on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:150
+msgid "Select an action"
+msgstr "Bir eylem seçin"
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:174
+#. Translators: The prompt to enter a gesture on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:182
+msgid "Type now the desired key combination"
+msgstr "İstediğiniz tuş birleşimine şimdi basın"
+
+#. Translators: A message on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:198
 msgid "You must define a shortcut"
 msgstr "Bir kısayol tanımlamalısınız"
 
-#: addon\globalPlugins\webAccess\gui\shortcutDialog.py:183
-msgid "You must define an action"
-msgstr "Bir eylem belirlemelisiniz"
+#. Translators: A message on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:208
+msgid "You must choose an action"
+msgstr "Bir eylem seçmelisiniz"
+
+#. Translators: A prompt for confirmation on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:227
+msgid "This shortcut is currently disabled. Do you want to replace it?"
+msgstr "Bu kısayol şu anda devre dışı. Değiştirmek istiyor musunuz?"
+
+#. Translators: A prompt for confirmation on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:230
+#, python-brace-format
+msgid ""
+"This shortcut is already bound to \"{action}\". Do you want to replace it?"
+msgstr ""
+"Bu kısayol zaten \"{action}\" eylemine atanmış. Değiştirmek istiyor musunuz?"
+
+#. Translators: Displayed when no gesture as been entered on the Input Gesture dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestureBinding.py:273
+msgid "None"
+msgstr "Yok"
+
+#. Translators: A disabled gesture binding on the editor dialogs
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:113
+#, python-brace-format
+msgid "{gesture}: Disabled, reaches the page"
+msgstr "{gesture}: Devre dışı, sayfaya iletilir"
+
+#. Translators: Mention for an inherited gesture binding on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:116
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:129
+msgid "(inherited from the rule)"
+msgstr "(kuraldan devralındı)"
+
+#. Translators: Mention for an override equal to the rule's value
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:119
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:135
+msgid "(same as the rule)"
+msgstr "(kuralla aynı)"
+
+#. Translators: A gesture binding on the editor dialogs
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:124
+#, python-brace-format
+msgid "{gesture}: {action}"
+msgstr "{gesture}: {action}"
+
+#. Translators: Mention for a gesture binding replacing that of the rule on the Criteria editor
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:132
+msgid "(replaces the rule shortcut)"
+msgstr "(kuralın kısayolunun yerine geçer)"
+
+#. Translators: The label for a gesture binding scope
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:141
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:57
+msgid "Global scope"
+msgstr "Genel kapsam"
+
+#. Translators: The label for a gesture binding scope
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:143
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:61
+msgid "Local scope"
+msgstr "Yerel kapsam"
+
+#. Translators: Displayed when the selected rule type doesn't support input gestures
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:175
+msgid "The selected Rule Type does not support Input Gestures."
+msgstr "Seçilen Kural Türü, Giriş Hareketlerini desteklemiyor."
+
+#. Translators: The label for a list on the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\gestures.py:198
+msgid "&Gestures"
+msgstr "&Hareketler"
+
+#. Translators: The label for a gesture binding scope
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:59
+msgid "Normal scope"
+msgstr "Normal kapsam"
+
+#. Translators: A mention on the Rules Manager dialog for free zone selectors
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:101
+msgid " (start)"
+msgstr " (başlangıç)"
+
+#. Translators: A mention on the Rules Manager dialog for free zone selectors
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:104
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:266
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:268
+msgid " (end)"
+msgstr " (bitiş)"
+
+#. Translator: TreeItem label on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:207
+msgctxt "webAccess.ruleGesture"
+msgid "<None>"
+msgstr "<Yok>"
+
+#. Translators: A part of a context grouping label on the Rules Manager
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:249
+#, python-brace-format
+msgid "Page Title: {contextPageTitle}"
+msgstr "Sayfa Başlığı: {contextPageTitle}"
+
+#. Translators: A part of a context grouping label on the Rules Manager
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:252
+#, python-brace-format
+msgid "Page Type: {contextPageTitle}"
+msgstr "Sayfa Türü: {contextPageTitle}"
+
+#. Translators: A part of a context grouping label on the Rules Manager
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:255
+#, python-brace-format
+msgid "Parent: {contextPageTitle}"
+msgstr "Üst öğe: {contextPageTitle}"
+
+#. Translator: Grouping option on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:364
+msgctxt "webAccess.rulesGroupBy"
+msgid "&Position"
+msgstr "&Konum"
+
+#. Translator: Grouping option on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:370
+msgctxt "webAccess.rulesGroupBy"
+msgid "&Type"
+msgstr "&tür"
+
+#. Translator: Grouping option on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:376
+msgctxt "webAccess.rulesGroupBy"
+msgid "&Context"
+msgstr "&Bağlam"
+
+#. Translator: Grouping option on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:382
+msgctxt "webAccess.rulesGroupBy"
+msgid "&Gestures"
+msgstr "&Hareket"
+
+#. Translator: Grouping option on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:388
+msgctxt "webAccess.rulesGroupBy"
+msgid "Nam&e"
+msgstr "&ad"
+
+#. Translator: A label on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:409
+msgid "Group by: "
+msgstr "Gruplandırma ölçütü:"
+
+#. Translator: A label on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:422
+msgid "&Filter: "
+msgstr "&filtre: "
+
+#. Translator: A label on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:440
+msgid "Include only rules &active on the current page"
+msgstr "Yalnızca geçerli sayfada etkin ol&an kuralları ekle"
+
+#. contentsSizer.Add(descSizer, flag=wx.EXPAND)
+#. Translator: The label for a field on the Rules manager
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:466
+msgid "Summary"
+msgstr "Özet"
+
+#. Translator: The label for a field on the Rules manager
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:478
+msgid "Technical notes"
+msgstr "Teknik notlar"
+
+#. Translator: The label for a button on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:494
+msgid "Move to"
+msgstr "Git"
+
+#. Translators: Reported when cycling through rules grouping on the Rules Manager dialog
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:576
+msgid "Group by: {}"
+msgstr "Gruplama ölçütü: {}"
+
+#. Translators: A message from the Rules Manager dialog
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:601
+msgid "Rule data copied to clipboard"
+msgstr "Kural verileri panoya kopyalandı"
+
+#. Translators: A warning on the Rules Manager upon pasting a rule referring to missing rules
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:660
+#, python-brace-format
+msgid ""
+"The pasted rule refers to rules not found in this WebModule:\n"
+"{rules}\n"
+"\n"
+"These references will be considered as not matched, unless such rules are "
+"created."
+msgstr ""
+"Yapıştırılan kural, bu WebModule'de bulunmayan kurallara başvuruyor:\n"
+"{rules}\n"
+"\n"
+"Bu kurallar oluşturulmadıkça, bu başvurular eşleşmemiş sayılacaktır."
+
+#. Translator: A confirmation prompt on the RulesManager dialog.
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:852
+msgid "Are you sure you want to delete this rule?"
+msgstr "Bu kuralı silmek istediğinizden emin misiniz?"
+
+#: addon\globalPlugins\webAccess\gui\rule\manager.py:865
+#, python-brace-format
+msgid ""
+"This rule is referred to by the following rules:\n"
+"{rules}\n"
+"These references will be considered as not matched."
+msgstr ""
+"Aşağıdaki kurallar bu kurala başvuruyor:\n"
+"{rules}\n"
+"Bu başvurular eşleşmemiş sayılacak."
+
+#. Translators: The label for a category in the rule editor
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:265
+msgid "Properties"
+msgstr "Özellikler"
+
+#. Avoid announcing the whole eventual control refresh
+#. Translators: Announced when resetting a property to its default value in the editor
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:321
+#, python-brace-format
+msgid "Reset to {value}"
+msgstr "{value} değerine sıfırla"
+
+#. Translators: Displayed when the selected rule type doesn't support any property
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:337
+msgid "No property available for this rule type."
+msgstr "Bu kural türü için kullanılabilir özellik yok."
+
+#. Translators: The label for a list on the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:404
+msgid "&Properties"
+msgstr "&Özellikler"
+
+#. Translators: A column header on the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:416
+msgctxt "webAccess.ruleEditor"
+msgid "Property"
+msgstr "Özellik"
+
+#. Translators: A column header on the Rule Editor dialog
+#: addon\globalPlugins\webAccess\gui\rule\properties.py:418
+msgctxt "webAccess.ruleEditor"
+msgid "Value"
+msgstr "Değer"
+
+#. Translators: The description for a page of the Rule wizard
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:112
+msgid ""
+"First, choose a type and name for the Rule.\n"
+"At any time, press F12 to leave this wizard and open the full fledged editor."
+msgstr ""
+"Önce kural için bir tür ve ad seçin.\n"
+"İstediğiniz zaman F12'ye basarak bu sihirbazdan çıkıp kapsamlı düzenleyiciyi "
+"açabilirsiniz."
+
+#. Translators: The description for a page of the Rule wizard
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:129
+msgid ""
+"Choose the criteria evaluation context.\n"
+"\n"
+"Contexts allow to restrict the look-up on some pages or some portion of the "
+"pages.\n"
+"\n"
+"If unsure, keep the default \"General\" choice."
+msgstr ""
+"Ölçütlerin değerlendirileceği bağlamı seçin.\n"
+"\n"
+"Bağlamlar, aramayı belirli sayfalarla veya sayfaların belirli bölümleriyle "
+"sınırlandırmanıza olanak tanır.\n"
+"\n"
+"Emin değilseniz varsayılan \"Genel\" seçeneğini koruyun."
+
+#. Translators: The description for a page of the Rule wizard
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:152
+msgid ""
+"Choose search criteria.\n"
+"\n"
+"Each criterion corresponds to an attribute that will be looked-up on the "
+"elements all along the branches of the document tree.\n"
+"Suggested values are provided in the drop-down list for most of them.\n"
+"\n"
+"Press F5 to test these criteria. Once satisfied with the result, press Enter "
+"or click Next."
+msgstr ""
+"Arama ölçütlerini seçin.\n"
+"\n"
+"Her ölçüt, belge ağacının dalları boyunca tüm öğelerde aranacak bir "
+"özniteliğe karşılık gelir.\n"
+"Çoğu ölçüt için açılır listede önerilen değerler sunulur.\n"
+"\n"
+"Bu ölçütleri test etmek için F5'e basın. Sonuçtan memnun kaldığınızda "
+"Enter'a basın veya İleri'ye tıklayın."
+
+#. Translators: The description for a page of the Rule wizard
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:187
+msgid ""
+"You may associate an input gesture with an action on the result found.\n"
+"\n"
+"Eg. define a keyboard shortcut to move to the desired location."
+msgstr ""
+"Bulunan sonuç üzerinde gerçekleştirilecek bir eylemle bir giriş hareketini "
+"ilişkilendirebilirsiniz.\n"
+"\n"
+"Örneğin, istediğiniz konuma gitmek için bir klavye kısayolu "
+"tanımlayabilirsiniz."
+
+#. Translators: The title for the Rule Creation Wizard dialog
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:264
+msgid "Rule Creation Wizard"
+msgstr "Kural Oluşturma Sihirbazı"
+
+#. Translators: The title for the Rule Creation Wizard dialog
+#: addon\globalPlugins\webAccess\gui\rule\wizard.py:269
+msgid "Rule Edit Wizard"
+msgstr "Kural Düzenleme Sihirbazı"
+
+#. Translators: A prompt for creation of a missing SubModule
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:68
+#, python-brace-format
+msgid ""
+"SubModule {name} could not be found.\n"
+"\n"
+"Do you want to create it now?"
+msgstr ""
+"SubModule {name} bulunamadı.\n"
+"\n"
+"Şimdi oluşturmak istiyor musunuz?"
+
+#. Translators: A prompt upon renaming a rule referred to by other rules
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:127
+#, python-brace-format
+msgid ""
+"The rule \"{oldName}\" is referred to by the following rules:\n"
+"{rules}"
+msgstr ""
+"\"{oldName}\" kuralına aşağıdaki kurallar başvuruyor:\n"
+"{rules}"
+
+#. Translators: A mention upon renaming a rule referred to by rules that cannot be updated
+#. Translators: A mention upon renaming an embedded profile referred to by rules in other layers
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:135
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:109
+#, python-brace-format
+msgid ""
+"Rules of other layers referring to it, which will not be updated:\n"
+"{rules}"
+msgstr ""
+"Diğer katmanlarda bu öğeye başvuran ve güncellenmeyecek kurallar:\n"
+"{rules}"
+
+#. Translators: A mention upon renaming a rule of a WebModule having Python code
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:142
+msgid ""
+"The Python code of this WebModule may also refer to this rule by its name."
+msgstr "Bu WebModule'ün Python kodu da bu kurala adıyla başvuruyor olabilir."
+
+#. Translators: A prompt upon renaming a rule referred to by other rules
+#. Translators: A prompt upon renaming an embedded profile referred to by rules
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:146
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:120
+#, python-brace-format
+msgid "Update these references to \"{newName}\"?"
+msgstr "Bu başvurular \"{newName}\" olarak güncellensin mi?"
+
+#. Translators: A prompt upon renaming a rule referred to by other rules
+#. Translators: A prompt upon renaming an embedded profile referred to by rules
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:150
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:124
+msgid "Rename anyway? These references will be considered as not matched."
+msgstr ""
+"Yine de yeniden adlandırılsın mı? Bu başvurular eşleşmemiş sayılacaktır."
+
+#. Translators: The title of a prompt upon renaming a rule
+#: addon\globalPlugins\webAccess\gui\rule\__init__.py:155
+msgid "Rule renamed"
+msgstr "Kural yeniden adlandırıldı"
 
 #. Translators: Error message while naming a web module.
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:57
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:67
 msgid "A web module already exists with this name."
 msgstr "Bu isimde bir web modülü mevcut."
 
 #. Translators: Prompt before overwriting a web module.
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:60
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:70
 msgid "Do you want to overwrite it?"
 msgstr "Üzerine yazmak istiyor musunuz?"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:95
+#. Translators: The label for a field in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:96
 msgid "Web module name:"
 msgstr "Web modülü adı:"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:111
+#. Translators: The label for a field in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:107
 msgid "URL:"
 msgstr "URL:"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:127
+#. Translators: The label for a field in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:118
 msgid "Window title:"
 msgstr "Pencere başlığı:"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:143
+#. Translators: The label for a field in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:129
+msgid "Configuration profile:"
+msgstr "Yapılandırma profili:"
+
+#. Translators: The label for a field in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:140
 msgid "Help (in Markdown):"
 msgstr "yardım (Markdown' olarak):"
 
-#. Translators: Web module creation dialog title
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:188
-msgid "New Web Module"
-msgstr "Yeni Web Modülü"
-
 #. Translators: Web module edition dialog title
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:201
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:175
 msgid "Edit Web Module"
 msgstr "Web Modülünü Düzenle"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:221
+#. Translators: Web module creation dialog title
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:181
+msgid "New Web Module"
+msgstr "Yeni Web Modülü"
+
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:220
 msgid "URL not found"
 msgstr "URL bulunamadı"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:282
+#. Translators: The choice for no configuration profile in the WebModule editor
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:297
+msgctxt "webAccess.profile"
+msgid "None"
+msgstr "Yok"
+
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:309
 msgid "You must enter a name for this web module"
 msgstr "Bu web modülü için bir ad girmelisiniz"
 
-#: addon\globalPlugins\webAccess\gui\webModuleEditor.py:295
+#: addon\globalPlugins\webAccess\gui\webModule\editor.py:332
 msgid "You must specify at least a URL or a window title."
 msgstr "URL veya pencere adı belirtmeniz gerekir"
 
+#. Translators: The title of the Web Modules Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:50
+msgid "Web Modules Manager"
+msgstr "Web Modülleri Yöneticisi"
+
+#. Translators: The label for the modules list in the
+#. Web Modules dialog.
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:68
+msgid "Available Web Modules:"
+msgstr "Mevcut Web Modülleri:"
+
+#. Translators: The label for a column of the web modules list
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:78
+msgid "Name"
+msgstr "Ad"
+
+#. Translators: The label for a column of the web modules list
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:80
+msgid "Trigger"
+msgstr "Tetikleyici"
+
+#: addon\globalPlugins\webAccess\gui\webModule\manager.py:294
+msgid "and"
+msgstr "ve"
+
+#. Translators: A prompt upon renaming an embedded profile referred to by rules
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:101
+#, python-brace-format
+msgid ""
+"The embedded profile \"{oldName}\" is referred to by the following rules:\n"
+"{rules}"
+msgstr ""
+"\"{oldName}\" gömülü profiline aşağıdaki kurallar tarafından başvuruluyor:\n"
+"{rules}"
+
+#. Translators: A mention upon renaming an embedded profile of a WebModule having Python code
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:116
+msgid ""
+"The Python code of this WebModule may also refer to this profile by its name."
+msgstr "Bu Web Modülünün Python kodu da bu profile adıyla başvuruyor olabilir."
+
+#. Translators: The title of a prompt upon renaming an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:129
+msgid "Embedded profile renamed"
+msgstr "Gömülü profil yeniden adlandırıldı"
+
+#. Translators: The label for the embedded profiles list in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:158
+msgid "Embedded profiles:"
+msgstr "Gömülü profiller:"
+
+#. Translators: A button in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:174
+msgid "&Rename..."
+msgstr "&Yeniden adlandır..."
+
+#. Translators: A button in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:180
+msgid "&Edit settings..."
+msgstr "Ayarları &düzenle..."
+
+#. Translators: The title of the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:215
+#, python-brace-format
+msgid "Web Module {name} - Embedded profiles"
+msgstr "Web Modülü {name} - Gömülü profiller"
+
+#. Translators: An embedded profile defined in a read-only layer, in the Embedded Profiles Manager
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:244
+#, python-brace-format
+msgid "{name} (inherited)"
+msgstr "{name} (devralınan)"
+
+#. Translators: The label of a field in the dialog to name an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:272
+msgid "Profile name:"
+msgstr "Profil adı:"
+
+#. Translators: An error message in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:286
+msgid "An embedded profile with this name already exists."
+msgstr "Bu adda bir gömülü profil zaten var."
+
+#. Translators: A warning in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:299
+msgid ""
+"An NVDA profile with this name exists. The embedded profile will take "
+"precedence. Do you want to continue?"
+msgstr ""
+"Bu adda bir NVDA profili var. Gömülü profil öncelikli olacaktır. Devam etmek "
+"istiyor musunuz?"
+
+#. Translators: The title of the dialog to create an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:349
+msgid "New embedded profile"
+msgstr "Yeni gömülü profil"
+
+#. Translators: The title of the dialog to rename an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:370
+msgid "Rename embedded profile"
+msgstr "Gömülü profili yeniden adlandır"
+
+#. Translators: A confirmation prompt in the Embedded Profiles Manager dialog
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:400
+msgid "Are you sure you want to delete this embedded profile?"
+msgstr "Bu gömülü profili silmek istediğinizden emin misiniz?"
+
+#. Translators: A mention in the confirmation prompt upon deleting an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:407
+msgid ""
+"This profile is currently selected as the default configuration profile of "
+"the web module."
+msgstr ""
+"Bu profil şu anda web modülünün varsayılan yapılandırma profili olarak "
+"seçili."
+
+#. Translators: A mention in the confirmation prompt upon deleting an embedded profile
+#: addon\globalPlugins\webAccess\gui\webModule\profiles.py:419
+#, python-brace-format
+msgid ""
+"This profile is referred to by the following rules:\n"
+"{rules}\n"
+"These references will be considered as not matched."
+msgstr ""
+"Aşağıdaki kurallar bu profile başvuruyor:\n"
+"{rules}\n"
+"Bu başvurular eşleşmemiş sayılacak."
+
 #. Translators: Prompt before deleting a web module.
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:50
+#: addon\globalPlugins\webAccess\gui\webModule\__init__.py:42
 msgid "Do you really want to delete this web module?"
 msgstr "Bu web modülünü silmek istiyor musunuz?"
 
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:76
+#. Translators: A mention in the prompt before deleting a web module used as a sub-module.
+#: addon\globalPlugins\webAccess\gui\webModule\__init__.py:55
+#, python-brace-format
+msgid ""
+"It is loaded as a sub-module by the following rules:\n"
+"{rules}\n"
+"These rules will no longer load any sub-module."
+msgstr ""
+"Aşağıdaki kurallar tarafından alt modül olarak yükleniyor:\n"
+"{rules}\n"
+"Bu kurallar artık herhangi bir alt modül yüklemeyecek."
+
+#: addon\globalPlugins\webAccess\gui\webModule\__init__.py:104
 #, python-brace-format
 msgid ""
 "This web module comes with the add-on {addonSummary}.\n"
@@ -827,120 +2072,80 @@ msgstr ""
 "\n"
 "Do you want to make a copy in your scratchpad?\n"
 
-#. Translators: The title of the Web Modules Manager dialog
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:112
-msgid "Web Modules Manager"
-msgstr "Web Modülleri Yöneticisi"
+#. Translators: A choice for the "When several alternatives match" option of a Rule
+#: addon\globalPlugins\webAccess\ruleHandler\alternatives.py:58
+msgctxt "webAccess.alternativesMode"
+msgid "Use only the first matching alternative"
+msgstr "Yalnızca eşleşen ilk alternatifi kullan"
 
-#. Translators: The label for the modules list in the
-#. Web Modules dialog.
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:121
-msgid "Available Web Modules:"
-msgstr "Mevcut Web Modülleri:"
-
-#. Translators: The label for a column of the web modules list
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:130
-msgid "Name"
-msgstr "Ad"
-
-#. Translators: The label for a column of the web modules list
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:132
-msgid "Trigger"
-msgstr "Tetikleyici"
-
-#: addon\globalPlugins\webAccess\gui\webModulesManager.py:260
-msgid "and"
-msgstr "ve"
-
-#. Translators: Default HTML document template for browsable messages
-#: addon\globalPlugins\webAccess\lib\browsableMessage\transforms.py:42
-#, python-brace-format
-msgid ""
-"<html lang=\"{lang}\">\n"
-"<head>\n"
-"<meta charset=\"utf-8\"/>\n"
-"</head>\n"
-"<body>\n"
-"{body}\n"
-"</body>\n"
-"</html>"
-msgstr ""
-"<html lang=\"{lang}\">\n"
-"<head>\n"
-"<meta charset=\"utf-8\"/>\n"
-"</head>\n"
-"<body>\n"
-"{body}\n"
-"</body>\n"
-"</html>"
-
-#. Translators: The title for the dialog used to present general NVDA messages in browse mode.
-#: addon\globalPlugins\webAccess\lib\browsableMessage\__init__.py:132
-msgid "NVDA Message"
-msgstr "NVDA Mesajı"
+#. Translators: A choice for the "When several alternatives match" option of a Rule
+#: addon\globalPlugins\webAccess\ruleHandler\alternatives.py:60
+msgctxt "webAccess.alternativesMode"
+msgid "Use all matching alternatives"
+msgstr "Eşleşen tüm alternatifleri kullan"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:154
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:162
 msgctxt "webAccess.controlMutation"
 msgid "Button"
 msgstr "Düğme"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:156
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:164
 msgctxt "webAccess.controlMutation"
 msgid "Header level 1"
 msgstr "Başlık düzey 1"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:158
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:166
 msgctxt "webAccess.controlMutation"
 msgid "Header level 2"
 msgstr "Başlık düzey 2"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:160
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:168
 msgctxt "webAccess.controlMutation"
 msgid "Header level 3"
 msgstr "Başlık düzey 3"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:162
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:170
 msgctxt "webAccess.controlMutation"
 msgid "Header level 4"
 msgstr "Başlık düzey 4"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:164
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:172
 msgctxt "webAccess.controlMutation"
 msgid "Header level 5"
 msgstr "Başlık düzey 5"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:166
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:174
 msgctxt "webAccess.controlMutation"
 msgid "Header level 6"
 msgstr "Başlık düzey 6"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:168
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:176
 msgctxt "webAccess.controlMutation"
 msgid "Add a label"
 msgstr "Etiket ekle"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:170
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:178
 msgctxt "webAccess.controlMutation"
 msgid "Section"
 msgstr "Bölüm"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:174
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:180
 msgctxt "webAccess.controlMutation"
 msgid "Region"
 msgstr "bölge"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:179
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:182
 msgctxt "webAccess.controlMutation"
 msgid "Navigation (named)"
 msgstr "navigasyon (adlandırılmış)"
@@ -952,213 +2157,368 @@ msgid "Navigation (unnamed)"
 msgstr "navigasyon (adsız)"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:187
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:186
 msgctxt "webAccess.controlMutation"
 msgid "Link"
 msgstr "Link"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:192
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:188
 msgctxt "webAccess.controlMutation"
 msgid "Data table (Internet Explorer only)"
 msgstr "Veri tablosu (yalnızca Internet Explorer)"
 
 #. Translators: The label for a control mutation.
-#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:196
+#: addon\globalPlugins\webAccess\ruleHandler\controlMutation.py:190
 msgctxt "webAccess.controlMutation"
 msgid "Layout table"
 msgstr "Düzen tablosu"
 
-#. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:47
-msgid "Page main title"
-msgstr "Sayfa ana başlığı"
+#. Translators: The name of the action announcing a disabled gesture is unavailable
+#: addon\globalPlugins\webAccess\ruleHandler\gestureBindings.py:60
+msgctxt "webAccess.action"
+msgid "Announce as unavailable"
+msgstr "Kullanılamıyor olarak duyur"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:84
+msgctxt "webAccess.ruleProperty"
+msgid "Auto Actions"
+msgstr "Otomatik eylemler"
+
+#. Translators: Displayed if no value is set for the "Auto Actions" property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:86
+msgctxt "webAccess.action"
+msgid "No action"
+msgstr "Eylem yok"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:95
+msgctxt "webAccess.ruleProperty"
+msgid "Multiple results"
+msgstr "Birden fazla sonuç"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:105
+msgctxt "webAccess.ruleProperty"
+msgid "Activate form mode"
+msgstr "Form modunu etkinleştir"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:115
+msgctxt "webAccess.ruleProperty"
+msgid "Skip with Page Down"
+msgstr "Page Down tuşuyla atla"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:125
+msgctxt "webAccess.ruleProperty"
+msgid "Speak rule name"
+msgstr "Kural adını seslendir"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:135
+msgctxt "webAccess.ruleProperty"
+msgid "Custom name"
+msgstr "Özel ad"
+
+#. Translators: Displayed if no value is set for a given rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:137
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:159
+msgctxt "webAccess.ruleProperty"
+msgid "<undefined>"
+msgstr "<tanımlanmamış>"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:153
+msgctxt "webAccess.ruleProperty"
+msgid "Custom message"
+msgstr "Özel ileti"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:156
+msgctxt "webAccess.ruleProperty"
+msgid "Custom page title"
+msgstr "Özel sayfa başlığı"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:168
+msgctxt "webAccess.ruleProperty"
+msgid "Transform"
+msgstr "Dönüştür"
+
+#. Translators: Displayed if no value is set for the "Transform" rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:170
+msgctxt "webAccess.ruleProperty.mutation"
+msgid "None"
+msgstr "Yok"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:179
+msgctxt "webAccess.ruleProperty"
+msgid "Configuration profile"
+msgstr "Yapılandırma profili"
+
+#. Translators: Displayed if no value is set for the "Configuration profile" rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:181
+msgctxt "webAccess.ruleProperty.profile"
+msgid "None"
+msgstr "Yok"
+
+#. Translators: The display name for a rule property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:190
+msgctxt "webAccess.ruleProperty"
+msgid "Load sub-module"
+msgstr "Alt modülü yükle"
+
+#. Translators: The displayed text if there is no value for the "Load sub-module" property
+#: addon\globalPlugins\webAccess\ruleHandler\properties.py:192
+msgctxt "webAccess.ruleProperty.subModule"
+msgid "No"
+msgstr "Hayır"
 
 #. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:49
-msgid "Page secondary title"
-msgstr "Sayfa ikincil başlığı"
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:43
+msgid "Marker"
+msgstr "İşaretleyici"
 
 #. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:51
-msgid "Page type"
-msgstr "Sayfa türü"
-
-#. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:53
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:45
 msgid "Zone"
 msgstr "bölge"
 
 #. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:55
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:47
+msgid "Page type"
+msgstr "Sayfa türü"
+
+#. Translators: The label for a rule type.
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:49
 msgid "Parent element"
 msgstr "Üst öğe"
 
 #. Translators: The label for a rule type.
-#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:57
-msgid "Marker"
-msgstr "İşaretleyici"
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:51
+msgid "Page main title"
+msgstr "Sayfa ana başlığı"
+
+#. Translators: The label for a rule type.
+#: addon\globalPlugins\webAccess\ruleHandler\ruleTypes.py:53
+msgid "Page secondary title"
+msgstr "Sayfa ikincil başlığı"
+
+#. Translators: A search mode of the criteria of a rule
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:59
+msgctxt "webAccess.searchMode"
+msgid ""
+"Simple: each criterion can apply to the element or to one of its parents"
+msgstr "Basit: Her ölçüt öğeye veya üst öğelerinden birine uygulanabilir"
+
+#. Translators: A search mode of the criteria of a rule
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:64
+msgctxt "webAccess.searchMode"
+msgid "Same element: all the criteria apply to the found element"
+msgstr "Aynı öğe: Tüm ölçütler bulunan öğeye uygulanır"
+
+#. Translators: A search mode of the criteria of a rule
+#. Translators: The short name of a search mode of the criteria of a rule (eg. in summaries)
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:67
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:77
+msgctxt "webAccess.searchMode"
+msgid "CSS selector"
+msgstr "CSS seçicisi"
+
+#. Translators: The short name of a search mode of the criteria of a rule (eg. in summaries)
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:73
+msgctxt "webAccess.searchMode"
+msgid "Simple"
+msgstr "Basit"
+
+#. Translators: The short name of a search mode of the criteria of a rule (eg. in summaries)
+#: addon\globalPlugins\webAccess\ruleHandler\searchMode.py:75
+msgctxt "webAccess.searchMode"
+msgid "Same element"
+msgstr "Aynı öğe"
 
 #. Translators: Action name
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:77
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:93
 msgctxt "webAccess.action"
 msgid "Move to"
 msgstr "Git"
 
 #. Translators: Action name
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:79
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:95
 msgctxt "webAccess.action"
 msgid "Say all"
 msgstr "Tümünü oku"
 
 #. Translators: Action name
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:81
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:97
 msgctxt "webAccess.action"
 msgid "Speak"
 msgstr "Seslendir"
 
 #. Translators: Action name
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:83
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:99
 msgctxt "webAccess.action"
 msgid "Activate"
 msgstr "Etkinleştir"
 
 #. Translators: Action name
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:85
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:101
 msgctxt "webAccess.action"
 msgid "Mouse move"
 msgstr "Fareyi taşı"
 
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:705
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:714
-msgid "Not ready"
-msgstr "Hazır değil"
-
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:743
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1123
 msgid "No previous zone"
 msgstr "Geride bölge yok"
 
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:746
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1126
 msgid "No next zone"
 msgstr "İleride bölge yok"
 
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:749
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1129
 msgid "No zone"
 msgstr "Bölge yok"
 
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:753
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1135
+msgid "No other result"
+msgstr "Başka sonuç yok"
+
+#. Translator: Error message in quickNav (page up/down)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1138
+msgid "No previous result"
+msgstr "Önceki sonuç yok"
+
+#. Translator: Error message in quickNav (page up/down)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1141
+msgid "No next result"
+msgstr "Sonraki sonuç yok"
+
+#. Translator: Error message in quickNav (page up/down)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1144
 msgid "No marker"
 msgstr "İşaretçi yok"
 
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:756
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1147
 msgid "No previous marker"
 msgstr "Geride işaretçi yok"
 
 #. Translator: Error message in quickNav (page up/down)
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:759
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1150
 msgid "No next marker"
 msgstr "İleride işaretçi yok"
 
 #. Translators: Speak rule name on "Move to" action
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:977
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1533
 #, python-brace-format
 msgid "Move to {ruleName}"
 msgstr "{ruleName} kuralına git"
 
-#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1140
+#. Translators: Announced when pressing a gesture bound to the unavailable action with "Speak rule name" enabled
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1635
+#, python-brace-format
+msgid "{rule}: Not available here"
+msgstr "{rule}: Burada kullanılamıyor"
+
+#. Translators: Announced when pressing a gesture bound to the unavailable action
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1638
+msgid "Not available here"
+msgstr "Burada kullanılamıyor"
+
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:2164
+#, python-brace-format
+msgid "{criteriaName} not found"
+msgstr "{criteriaName} bulunamadı"
+
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:2270
 #, python-brace-format
 msgid "{ruleName} not found"
 msgstr "{ruleName} bulunamadı"
 
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:2277
+#, python-brace-format
+msgid "{ruleName} not found locally"
+msgstr "{ruleName} yerel olarak bulunamadı"
+
 #. Translators: Presented when requesting a missing contextual help
-#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:336
+#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:486
 msgid "No contextual help available."
 msgstr "Bağlamsal yardım mevcut değil."
 
 #. Translators: Title of the Contextual Help dialog
-#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:349
+#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:491
 msgid "Contextual Help"
 msgstr "Bağlamsal Yardım"
 
-#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:362
+#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:504
 #, python-format
 msgid "%s copied to clipboard"
 msgstr "%s panoya kopyalandı"
 
 #. Translators: Speak name of current web module
-#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:366
+#: addon\globalPlugins\webAccess\webModuleHandler\webModule.py:508
 #, python-brace-format
 msgid "Current web module is: {name}"
 msgstr "Geçerli web modülü: {name}"
 
+#. Translators: Error message while naming a web module.
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:64
+msgid "The web module name should be a valid file name."
+msgstr "Web modül adı geçerli bir dosya adı olmalıdır."
+
+#. Translators: Introduces the list of characters not allowed in a web module name.
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:67
+msgid "It should not contain any of the following:"
+msgstr "Aşağıdakilerden herhangi birini içermemeli:"
+
 #. Translators: Confirmation message after web module creation.
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:213
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:289
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:346
 #, python-brace-format
 msgid "Your new web module {name} has been created."
 msgstr "Yeni web modülünüz {name} oluşuruldu"
 
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:227
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:311
-msgid "The web module name should be a valid file name."
-msgstr "Web modül adı geçerli bir dosya adı olmalıdır."
-
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:229
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:313
-msgid "It should not contain any of the following:"
-msgstr "Aşağıdakilerden herhangi birini içermemeli:"
-
-#. Translators: The text of a generic error message dialog
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:244
-msgid ""
-"An error occured.\n"
-"\n"
-"Please consult NVDA's log."
-msgstr ""
-"Bir hata oluştu.\n"
-"\n"
-"Lütfen NVDA'nın günlüğüne bakın."
-
 #. Translators: An error message upon attempting to save a modification
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:351
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:415
 msgid "This modification cannot be saved under the current configuration."
 msgstr "Bu değişiklik mevcut konfigürasyon altında kaydedilemez."
 
 #. Translators: A hint on how to allow to save a modification
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:355
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:419
 msgid "• In the WebAccess category, enable User WebModules."
 msgstr "• Web Erişimi kategorisinde Kullanıcı Web Modüllerini etkinleştirin."
 
 #. Translators: A hint on how to allow to save a modification
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:361
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:422
 msgid "• In the WebAccess category, enable Developper Mode."
 msgstr "• Web Erişimi kategorisinde, Geliştirici Modu'nu etkinleştirin."
 
 #. Translators: A hint on how to allow to save a modification
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:371
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:429
 msgid "• In the Advanced category, enable loading of the Scratchpad directory"
 msgstr ""
 "• Gelişmiş kategorisinde Scratchpad dizininden kod  yüklenmesini "
 "etkinleştirin"
 
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:374
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:432
 msgid "or"
 msgstr "veya"
 
 #. Translators: An introduction to hints on how to allow to save a modification
-#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:377
+#: addon\globalPlugins\webAccess\webModuleHandler\__init__.py:435
 msgid "You may, in NVDA Preferences:"
 msgstr ""
 "You may, in NVDA Preferences:NVDA Tercihlerinde şunları yapabilirsiniz:"
 
 #. Add-on description
 #. Translators: Long description to be shown for this add-on on add-on information from add-ons manager
-#: buildVars.py:20
+#: buildVars.py:27
 msgid "Web application modules support for modern or complex web sites."
 msgstr ""
 "modern ya da karmaşık web siteleri için Web uygulama modülleri desteği."
