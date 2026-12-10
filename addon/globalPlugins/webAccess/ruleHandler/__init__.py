@@ -726,7 +726,8 @@ class RuleManager(ScriptableObject):
 				results = rule.getResults()
 				self._results.extend(results)
 				self.subModules._results.extend(
-					result for result in results if result.properties.subModule
+					result for result in results
+					if result.properties.subModule and self.subModules.canLoad(result)
 				)
 			if self.subModules._results:
 				# Rules referenced by the above were evaluated before all the
@@ -1229,6 +1230,30 @@ class SubModules(AutoPropertyObject):
 			yield position
 			yield from webModule.ruleManager.subModules.iterPositions()
 	
+	def canLoad(self, result: "SingleNodeResult") -> bool:
+		"""Whether the SubModule of the given Result can be loaded, reporting why if not.
+
+		The content of the Results whose SubModule cannot be loaded is searched by the
+		rules of this WebModule, as if they did not define a SubModule.
+		"""
+		from ..webModuleHandler import getCatalog
+		ruleManager = self.ruleManager
+		name = result.properties.subModule
+		# The names of this WebModule and of its enclosing ones, to prevent endless nesting
+		mgr = ruleManager
+		while mgr is not None:
+			if mgr.webModule.name == name:
+				ruleManager.reportRuleError(
+					result.rule,
+					f"Sub-module {name!r} not loaded, as it is this WebModule or an enclosing one",
+				)
+				return False
+			mgr = mgr.parentRuleManager if mgr.parentZone is not None else None
+		if not any(meta.get("name") == name for ref, meta in getCatalog()):
+			ruleManager.reportRuleError(result.rule, f"Sub-module not found: {name!r}")
+			return False
+		return True
+
 	@logException
 	def update(self):
 		from ..webModuleHandler import getWebModule
@@ -1242,20 +1267,9 @@ class SubModules(AutoPropertyObject):
 		nodeManager = rootRuleManager.nodeManager
 		mutatedControlsById = rootRuleManager._mutatedControlsById
 		mutatedControlsByOffset = rootRuleManager._mutatedControlsByOffset
-		# The names of this WebModule and of its enclosing ones, to prevent endless nesting
-		ancestors = set()
-		mgr = ruleManager
-		while mgr is not None:
-			ancestors.add(mgr.webModule.name)
-			mgr = mgr.parentRuleManager if mgr.parentZone is not None else None
+		loadedResults = []
 		for result in self._results:
 			name = result.properties.subModule
-			if name in ancestors:
-				ruleManager.reportRuleError(
-					result.rule,
-					f"Sub-module {name!r} not loaded, as it is this WebModule or an enclosing one",
-				)
-				continue
 			# The sub-module might differ between updates, eg. if another alternative matched
 			key = (result.rule.name, result.index, name)
 			webModule = previousByNameAndIndex.get(key)
@@ -1266,6 +1280,7 @@ class SubModules(AutoPropertyObject):
 			if not webModule:
 				ruleManager.reportRuleError(result.rule, f"Sub-module not found: {name!r}")
 				continue
+			loadedResults.append(result)
 			webModulesByNameAndIndex[key] = webModule
 			webModulesByPosition[(result.startOffset, result.endOffset)] = webModule
 			subRuleManager = webModule.ruleManager
@@ -1274,6 +1289,12 @@ class SubModules(AutoPropertyObject):
 			ruleManager._allResults.extend(subRuleManager.getAllResults())
 			mutatedControlsById.update(subRuleManager._mutatedControlsById)
 			mutatedControlsByOffset.extend(subRuleManager._mutatedControlsByOffset)
+		self._results[:] = loadedResults
+		loaded = webModulesByNameAndIndex.values()
+		for webModule in previousByNameAndIndex.values():
+			if not any(webModule is other for other in loaded):
+				# Releases its profiles: Not thread-safe
+				wx.CallAfter(webModule.terminate)
 	
 	def terminate(self):
 		self._ruleManager = None
