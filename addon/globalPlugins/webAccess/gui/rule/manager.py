@@ -150,7 +150,7 @@ def iterRulesByGesture(ruleManager, filter=None, active=False):
 	noGesture = []
 	
 	for rule in getRules(ruleManager):
-		if filter and filter not in rule.name:
+		if filter and filter not in rule.name.casefold():
 			continue
 		if active and not rule_getResults_safe(rule):
 			continue
@@ -328,9 +328,7 @@ def getRulesByPosition(ruleManager, filter=None, active=True):
 			ancestors.append(tid)
 	
 	def passesFilter(tid) -> bool:
-		for index, child in enumerate(tid.children.copy()):
-			if not passesFilter(child) :
-				del tid.children[index]
+		tid.children[:] = [child for child in tid.children if passesFilter(child)]
 		return tid.children or filter in tid.obj.name.casefold()
 	
 	return tuple(tid for tid in roots if passesFilter(tid))
