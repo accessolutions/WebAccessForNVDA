@@ -3,7 +3,7 @@ name = "webAccess"
 description = "Web application modules support for modern or complex web sites."
 version = "0"
 # Same as the targeted NVDA versions
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = []
 
 [tool.uv]

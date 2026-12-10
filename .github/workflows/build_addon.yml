@@ -16,6 +16,14 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        # Python of the oldest (2024.1) and of the latest supported NVDA releases
+        python: ["3.11", "3.13"]
+
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+
     steps:
     - uses: actions/checkout@v7
 
@@ -40,13 +48,15 @@ jobs:
     - name: Coverage summary
       if: ${{ !cancelled() }}
       run: |
-        echo "## Coverage of the add-on by the unit tests" >> "$GITHUB_STEP_SUMMARY"
+        echo "## Coverage of the add-on by the unit tests (Python ${{ matrix.python }})" >> "$GITHUB_STEP_SUMMARY"
         uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
     - name: building addon
+      if: ${{ matrix.python == '3.13' }}
       run: uv run scons
 
     - uses: actions/upload-artifact@v7
+      if: ${{ matrix.python == '3.13' }}
       with:
         name: packaged_addon
         path: ./*.nvda-addon
