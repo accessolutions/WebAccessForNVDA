@@ -32,10 +32,7 @@ NVDA's profiles cache under a reserved name, and changes made while they are act
 are saved in the writable layer of their WebModule when NVDA saves its configuration.
 """
 
-
-__authors__ = (
-	"André-Abush Clause <a.clause@accessolutions.fr>",
-)
+__authors__ = ("André-Abush Clause <a.clause@accessolutions.fr>",)
 
 
 import itertools
@@ -87,16 +84,18 @@ class ProfileContext:
 
 	def getPageTypes(self) -> list[str]:
 		from .ruleHandler import ruleTypes
+
 		# Not using `RuleManager.getPageTypes` as it waits for ongoing updates.
-		return list(dict.fromkeys(
-			result.rule.name
-			for result in self.webModules[0].ruleManager.getResults()
-			if result.rule.type == ruleTypes.PAGE_TYPE
-		))
+		return list(
+			dict.fromkeys(
+				result.rule.name
+				for result in self.webModules[0].ruleManager.getResults()
+				if result.rule.type == ruleTypes.PAGE_TYPE
+			),
+		)
 
 	def getResultsAtCaret(self) -> tuple["Result", ...]:
-		"""The Results containing the caret, for all the WebModules active on the document.
-		"""
+		"""The Results containing the caret, for all the WebModules active on the document."""
 		offset = self.offset
 		if offset is None:
 			return ()
@@ -181,8 +180,7 @@ def buildEmbeddedProfile(name: str, data: dict) -> ConfigObj:
 
 
 def containsOffset(result, offset: int) -> bool:
-	"""Whether a Result is at the given offset, consistently with `RuleManager.iterResultsAtTextInfo`.
-	"""
+	"""Whether a Result is at the given offset, consistently with `RuleManager.iterResultsAtTextInfo`."""
 	return result.startOffset <= offset <= result.endOffset
 
 
@@ -202,7 +200,6 @@ def toJsonValue(value):
 
 
 class WebModuleProfileTrigger(config.ProfileTrigger):
-
 	def __init__(self, profileName: str):
 		self.spec = f"webAccess:{profileName}"
 		self.profileName = profileName
@@ -225,17 +222,14 @@ _failedProfiles: set[str] = set()
 
 
 class _KeepState(Exception):
-	"""Raised when the profiles cannot be resolved for now and the current state should be kept.
-	"""
+	"""Raised when the profiles cannot be resolved for now and the current state should be kept."""
 
 
 class _Retry(_KeepState):
-	"""Raised when the profiles cannot be resolved for now and should be resolved again later.
-	"""
+	"""Raised when the profiles cannot be resolved for now and should be resolved again later."""
 
 
 class ProfileManager:
-
 	def __init__(self):
 		self._lock = threading.Lock()
 		self._updatePending = False
@@ -283,10 +277,7 @@ class ProfileManager:
 		if not getattr(core, "_hasShutdownBeenTriggered", False):
 			self._apply([])
 			embeddedProfiles = [embedded.profile for embedded in self._embedded.values()]
-			remaining = [
-				p for p in conf.profiles
-				if not any(p is profile for profile in embeddedProfiles)
-			]
+			remaining = [p for p in conf.profiles if not any(p is profile for profile in embeddedProfiles)]
 			if len(remaining) != len(conf.profiles):
 				conf.profiles[:] = remaining
 				conf._handleProfileSwitch()
@@ -304,6 +295,7 @@ class ProfileManager:
 		It fails to open if the edited profile, ie. the topmost one, is not listed.
 		"""
 		from gui.configProfiles import ProfilesDialog
+
 		init = self._profilesDialogInit = ProfilesDialog.__init__
 		manager = weakref.ref(self)
 
@@ -318,6 +310,7 @@ class ProfileManager:
 
 	def _unpatchProfilesDialog(self):
 		from gui.configProfiles import ProfilesDialog
+
 		if ProfilesDialog.__init__ is self._patchedProfilesDialogInit:
 			ProfilesDialog.__init__ = self._profilesDialogInit
 
@@ -341,8 +334,7 @@ class ProfileManager:
 				del conf.listProfiles
 
 	def requestUpdate(self):
-		"""Schedule an update on the main thread. Safe to call from any thread.
-		"""
+		"""Schedule an update on the main thread. Safe to call from any thread."""
 		with self._lock:
 			if self._updatePending or self._terminated or self._resolving:
 				return
@@ -377,8 +369,7 @@ class ProfileManager:
 		self.update()
 
 	def releaseProfiles(self, webModule):
-		"""Release the profiles pushed by the given WebModule instance.
-		"""
+		"""Release the profiles pushed by the given WebModule instance."""
 		handles = [handle for handle in self._handles if handle.webModule is webModule]
 		for handle in handles:
 			self._handles.remove(handle)
@@ -501,8 +492,7 @@ class ProfileManager:
 		self._unsaved.clear()
 
 	def popDirtyEmbeddedProfileData(self, webModule, key: str) -> dict | None:
-		"""If an embedded profile has unsaved changes, return its JSON data and clear its dirty state.
-		"""
+		"""If an embedded profile has unsaved changes, return its JSON data and clear its dirty state."""
 		name = getEmbeddedProfileName(webModule, key)
 		conf = config.conf
 		embedded = self._embedded.get(name)
@@ -514,8 +504,7 @@ class ProfileManager:
 		return None
 
 	def saveEmbeddedProfiles(self, names: Iterable[str] | None = None):
-		"""Save the given, or all, modified embedded profiles in their WebModule.
-		"""
+		"""Save the given, or all, modified embedded profiles in their WebModule."""
 		dirty = config.conf._dirtyProfiles
 		for name, embedded in list(self._embedded.items()):
 			if name not in dirty or (names is not None and name not in names):
@@ -537,6 +526,7 @@ class ProfileManager:
 		their RuleManagers.
 		"""
 		from . import webModuleHandler
+
 		name = embedded.profile.name
 		webModule = webModuleHandler.getWebModule(embedded.webModuleName)
 		if webModule is None or webModule.getProfileData(embedded.key) is None:
@@ -558,8 +548,7 @@ class ProfileManager:
 		return True
 
 	def _syncRunningWebModules(self, webModuleName: str, sourceWebModule) -> None:
-		"""Sync embedded profile layers from `sourceWebModule` into running WebModule instances.
-		"""
+		"""Sync embedded profile layers from `sourceWebModule` into running WebModule instances."""
 		import treeInterceptorHandler
 
 		from . import webModuleHandler
@@ -651,6 +640,7 @@ class ProfileManager:
 	) -> tuple["WebAccessBmdti | None", ProfileContext | None]:
 		from . import webAccessEnabled
 		from .overlay import WebAccessBmdti, WebAccessObject
+
 		if not webAccessEnabled:
 			return None, None
 		focus = api.getFocusObject()
@@ -682,15 +672,16 @@ class ProfileManager:
 
 	def _resolve(self, context: ProfileContext) -> list[str]:
 		"""Resolve the profiles to apply, from the lowest to the highest priority:
-		 - The profile of each WebModule, from the root to the innermost SubModule.
-		 - The profile of each matched page type.
-		 - The profile of each other Result at the caret, from the outermost to the innermost.
-		 - The profiles returned by `WebModule.getProfiles`, for each WebModule from the root
-		   to the innermost SubModule.
-		 - The profiles pushed with `WebModule.pushProfile`, in the same order.
+		- The profile of each WebModule, from the root to the innermost SubModule.
+		- The profile of each matched page type.
+		- The profile of each other Result at the caret, from the outermost to the innermost.
+		- The profiles returned by `WebModule.getProfiles`, for each WebModule from the root
+		  to the innermost SubModule.
+		- The profiles pushed with `WebModule.pushProfile`, in the same order.
 		"""
 		from .ruleHandler import ruleTypes
 		from .webModuleHandler.webModule import WebModule
+
 		refs = [
 			(webModule, webModule.configProfile)
 			for webModule in context.webModules
@@ -727,11 +718,13 @@ class ProfileManager:
 		pageTypeResults.sort(key=lambda result: webModuleIndex[result.rule.ruleManager.webModule])
 		for result in pageTypeResults:
 			refs.append((result.rule.ruleManager.webModule, result.properties.profile))
-		rangedResults.sort(key=lambda result: (
-			result.startOffset,
-			-result.endOffset,
-			webModuleIndex[result.rule.ruleManager.webModule],
-		))
+		rangedResults.sort(
+			key=lambda result: (
+				result.startOffset,
+				-result.endOffset,
+				webModuleIndex[result.rule.ruleManager.webModule],
+			),
+		)
 		for result in rangedResults:
 			refs.append((result.rule.ruleManager.webModule, result.properties.profile))
 		self._setInterval(context, sorted({offset for position in positions for offset in position}))
@@ -809,8 +802,7 @@ class ProfileManager:
 		return name
 
 	def _releaseEmbedded(self, keep: list[str]):
-		"""Remove from NVDA's cache the embedded profiles no longer in use.
-		"""
+		"""Remove from NVDA's cache the embedded profiles no longer in use."""
 		conf = config.conf
 		for name, embedded in list(self._embedded.items()):
 			profile = embedded.profile
@@ -856,10 +848,7 @@ class ProfileManager:
 			if modalDialogOpen.callback:
 				modalDialogOpen.callback()
 			return False
-		if any(
-			isinstance(dialog, NVDASettingsDialog)
-			for dialog in list(SettingsDialog._instances)
-		):
+		if any(isinstance(dialog, NVDASettingsDialog) for dialog in list(SettingsDialog._instances)):
 			# Translators: An error message upon attempting to edit an embedded profile
 			error(_("Please close NVDA settings first."))
 			return False
@@ -955,7 +944,7 @@ class ProfileManager:
 			profile = getattr(getattr(mod, "_configProfileTrigger", None), "_profile", None)
 			if profile is None or any(p is profile for p in ours):
 				continue
-			if any(p is profile for p in profiles[index + 1:]):
+			if any(p is profile for p in profiles[index + 1 :]):
 				return False
 		return True
 

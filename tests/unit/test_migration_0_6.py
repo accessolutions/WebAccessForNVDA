@@ -20,7 +20,6 @@
 
 """Tests for the conversion of WebModules from format 0.6 (same-name rules) to alternatives."""
 
-
 import importlib.util
 import os
 import unittest
@@ -39,7 +38,6 @@ def loadConverter():
 
 
 class TestConvertAlternatives(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.converter = loadConverter()
@@ -51,11 +49,13 @@ class TestConvertAlternatives(unittest.TestCase):
 		return data["Rules"]
 
 	def test_cancellingAlternativeKept(self):
-		rules = self.convert([
-			{"name": "R", "type": "marker", "text": "a", "autoAction": "moveto", "customName": "Foo"},
-			{"name": "R", "type": "marker", "text": "b", "autoAction": "moveto", "customName": "Foo"},
-			{"name": "R", "type": "marker", "text": "c"},
-		])
+		rules = self.convert(
+			[
+				{"name": "R", "type": "marker", "text": "a", "autoAction": "moveto", "customName": "Foo"},
+				{"name": "R", "type": "marker", "text": "b", "autoAction": "moveto", "customName": "Foo"},
+				{"name": "R", "type": "marker", "text": "c"},
+			],
+		)
 		rule = rules["R"]
 		self.assertEqual(rule["properties"]["autoAction"], "moveto")
 		self.assertEqual(rule["properties"]["customName"], "Foo")
@@ -68,10 +68,12 @@ class TestConvertAlternatives(unittest.TestCase):
 		self.assertEqual(cancelling[0]["customName"], "")
 
 	def test_ruleLevelDefaultsDropped(self):
-		rules = self.convert([
-			{"name": "R", "type": "marker", "text": "a"},
-			{"name": "R", "type": "marker", "text": "b"},
-		])
+		rules = self.convert(
+			[
+				{"name": "R", "type": "marker", "text": "a"},
+				{"name": "R", "type": "marker", "text": "b"},
+			],
+		)
 		rule = rules["R"]
 		self.assertNotIn("autoAction", rule.get("properties", {}))
 		self.assertNotIn("customName", rule.get("properties", {}))
@@ -81,7 +83,6 @@ class TestConvertAlternatives(unittest.TestCase):
 
 
 class TestConvertHomonymsOfDifferentTypes(unittest.TestCase):
-
 	def test_keyAndNameConsistent(self):
 		data = {
 			"formatVersion": "0.6",
@@ -99,7 +100,6 @@ class TestConvertHomonymsOfDifferentTypes(unittest.TestCase):
 
 
 class TestConvertRobustness(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.converter = loadConverter()
@@ -119,11 +119,13 @@ class TestConvertRobustness(unittest.TestCase):
 		self.assertNotIn("comment", second["WebModule"])
 
 	def test_invalidRulesSkipped(self):
-		data = self.convert([
-			{"type": "marker", "text": "nameless"},
-			{"name": "R", "type": "unknown", "text": "a"},
-			{"name": "S", "type": "marker", "text": "b"},
-		])
+		data = self.convert(
+			[
+				{"type": "marker", "text": "nameless"},
+				{"name": "R", "type": "unknown", "text": "a"},
+				{"name": "S", "type": "marker", "text": "b"},
+			],
+		)
 		self.assertEqual(list(data["Rules"]), ["S"])
 		comment = data["WebModule"]["comment"]
 		self.assertIn("without name or type", comment)
@@ -138,11 +140,13 @@ class TestConvertRobustness(unittest.TestCase):
 		self.assertEqual(data["Rules"], {})
 
 	def test_droppedGesturesReported(self):
-		data = self.convert([
-			{"name": "R", "type": "marker", "text": "a", "gestures": {"kb:a": "moveto"}},
-			{"name": "R", "type": "marker", "text": "b", "gestures": {"kb:a": "moveto"}},
-			{"name": "R", "type": "marker", "text": "c", "gestures": {"kb:a": "speak"}},
-		])
+		data = self.convert(
+			[
+				{"name": "R", "type": "marker", "text": "a", "gestures": {"kb:a": "moveto"}},
+				{"name": "R", "type": "marker", "text": "b", "gestures": {"kb:a": "moveto"}},
+				{"name": "R", "type": "marker", "text": "c", "gestures": {"kb:a": "speak"}},
+			],
+		)
 		self.assertEqual(data["Rules"]["R"]["gestures"], {"kb:a": "moveto"})
 		self.assertIn("kb:a bound to speak", data["WebModule"]["comment"])
 

@@ -20,7 +20,6 @@
 
 """Tests for `criteriaExpressions`."""
 
-
 import unittest
 from itertools import chain, combinations
 
@@ -52,10 +51,12 @@ from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 def holds(values):
 	"""A predicate for a node whose property has the given values (eg. classes)."""
+
 	def predicate(value):
 		if value.partial:
 			return any(value.text in candidate for candidate in values)
 		return value.text in values
+
 	return predicate
 
 
@@ -69,7 +70,6 @@ def subsets(universe):
 
 
 class TestParse(unittest.TestCase):
-
 	def test_empty(self):
 		self.assertIsNone(parseExpression(None))
 		self.assertIsNone(parseExpression("  "))
@@ -129,7 +129,6 @@ class TestParse(unittest.TestCase):
 
 
 class TestFormat(unittest.TestCase):
-
 	def test_minimalParentheses(self):
 		for text, expected in (
 			("a&b|c", "a & b | c"),
@@ -155,7 +154,6 @@ class TestFormat(unittest.TestCase):
 
 
 class TestEvaluate(unittest.TestCase):
-
 	def test_evaluate(self):
 		node = parseExpression("(a & b) | (c & !d)")
 		self.assertTrue(check(node, {"a", "b"}))
@@ -166,12 +164,19 @@ class TestEvaluate(unittest.TestCase):
 
 
 class TestCnf(unittest.TestCase):
-
 	def test_equivalence(self):
 		universe = ["a", "b", "c", "d"]
 		for text in (
-			"a", "!a", "a & b", "a | b", "a & (b | c)", "(a & b) | (c & d)", "!(a & b)",
-			"!(a | (b & !c))", "a | !a", "(a | b) & (a | c) & !d",
+			"a",
+			"!a",
+			"a & b",
+			"a | b",
+			"a & (b | c)",
+			"(a & b) | (c & d)",
+			"!(a & b)",
+			"!(a | (b & !c))",
+			"a | !a",
+			"(a | b) & (a | c) & !d",
 		):
 			node = parseExpression(text)
 			cnf = toCnf(node)
@@ -198,15 +203,17 @@ class TestCnf(unittest.TestCase):
 
 
 class TestSearchKwargs(unittest.TestCase):
-
 	def test_kinds(self):
 		kwargs = buildSearchKwargs("className", parseExpression("(a | b) & !c & (d | *e*) & (f | !g)"))
-		self.assertEqual(kwargs, {
-			"eq_className#0": ["a", "b"],
-			"notEq_className#1": ["c"],
-			"any_className#2": [("eq", "d"), ("in", "e")],
-			"any_className#3": [("eq", "f"), ("notEq", "g")],
-		})
+		self.assertEqual(
+			kwargs,
+			{
+				"eq_className#0": ["a", "b"],
+				"notEq_className#1": ["c"],
+				"any_className#2": [("eq", "d"), ("in", "e")],
+				"any_className#3": [("eq", "f"), ("notEq", "g")],
+			},
+		)
 
 	def test_negatedPartial(self):
 		self.assertEqual(buildSearchKwargs("src", parseExpression("!*.gif*")), {"notIn_src#0": [".gif"]})
@@ -221,7 +228,6 @@ class TestSearchKwargs(unittest.TestCase):
 
 
 class TestLegacy(unittest.TestCase):
-
 	UNIVERSE = ["a", "b", "c", "d", "xe"]
 
 	def assertSameSelection(self, legacyText, spaceIsAnd=False):
@@ -231,8 +237,9 @@ class TestLegacy(unittest.TestCase):
 		current = parseExpression(migrated if migrated is not None else legacyText, spaceIsAnd=spaceIsAnd)
 		for values in subsets(self.UNIVERSE):
 			self.assertEqual(
-				check(current, set(values)), check(legacy, set(values)),
-				f"{legacyText!r} -> {migrated!r} on {values}"
+				check(current, set(values)),
+				check(legacy, set(values)),
+				f"{legacyText!r} -> {migrated!r} on {values}",
 			)
 		return migrated
 
@@ -281,16 +288,29 @@ class TestLegacy(unittest.TestCase):
 
 
 class TestMigrateRules(unittest.TestCase):
-
 	def test_rules(self):
 		rules = {
-			"R": {"name": "R", "type": "marker", "criteria": [
-				{"selector": {"tag": "li", "className": "a b|c", "role": "8|!9", "url": "a|!b", "text": "x | !y"}},
-				{"selector": {
-					"start": {"id": "x|!y", "states": 16},
-					"end": {"relativePath": "u{'className': 'a|!b'}d"},
-				}},
-			]},
+			"R": {
+				"name": "R",
+				"type": "marker",
+				"criteria": [
+					{
+						"selector": {
+							"tag": "li",
+							"className": "a b|c",
+							"role": "8|!9",
+							"url": "a|!b",
+							"text": "x | !y",
+						},
+					},
+					{
+						"selector": {
+							"start": {"id": "x|!y", "states": 16},
+							"end": {"relativePath": "u{'className': 'a|!b'}d"},
+						},
+					},
+				],
+			},
 		}
 		messages = migrateLegacyRules(rules)
 		crit0 = rules["R"]["criteria"][0]["selector"]
@@ -313,12 +333,25 @@ class TestMigrateRules(unittest.TestCase):
 		self.assertIn("alternative #2 (end), relativePath", messages[-1])
 
 	def test_contexts(self):
-		rules = {"R": {"criteria": [{"selector": {
-			"contextParent": "!A | B", "contextPageType": "Home | Search & Results",
-		}}, {"selector": {"contextParent": "A | B & !C"}}]}}
+		rules = {
+			"R": {
+				"criteria": [
+					{
+						"selector": {
+							"contextParent": "!A | B",
+							"contextPageType": "Home | Search & Results",
+						},
+					},
+					{"selector": {"contextParent": "A | B & !C"}},
+				],
+			},
+		}
 		messages = migrateLegacyRules(rules)
 		self.assertEqual(rules["R"]["criteria"][0]["selector"]["contextParent"], "!(A | B)")
-		self.assertEqual(rules["R"]["criteria"][0]["selector"]["contextPageType"], "(Home | Search) & Results")
+		self.assertEqual(
+			rules["R"]["criteria"][0]["selector"]["contextPageType"],
+			"(Home | Search) & Results",
+		)
 		self.assertEqual(rules["R"]["criteria"][1]["selector"]["contextParent"], "(A | B) & !C")
 		self.assertEqual(len(messages), 3)
 

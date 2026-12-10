@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.gestureBindings`."""
 
-
 import unittest
 
 from webAccess.ruleHandler.gestureBindings import (
@@ -47,7 +46,6 @@ RULE = {
 
 
 class TestGetEffectiveGestures(unittest.TestCase):
-
 	def test_inheritsRuleBindings(self):
 		self.assertEqual(getEffectiveGestures(RULE, {}), RULE)
 
@@ -85,12 +83,13 @@ class TestGetEffectiveGestures(unittest.TestCase):
 
 
 class TestSerialization(unittest.TestCase):
-
 	def test_split(self):
-		bindings, disabled = splitGestures({
-			"kb:control+a": ["normal", "moveto"],
-			"kb:control+b": None,
-		})
+		bindings, disabled = splitGestures(
+			{
+				"kb:control+a": ["normal", "moveto"],
+				"kb:control+b": None,
+			},
+		)
 		self.assertEqual(bindings, {"kb:control+a": ["normal", "moveto"]})
 		self.assertEqual(disabled, {"kb:control+b"})
 
@@ -110,7 +109,6 @@ class TestSerialization(unittest.TestCase):
 
 
 class TestUnavailable(unittest.TestCase):
-
 	def test_replacesRuleBinding(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", UNAVAILABLE_ACTION)})
 		self.assertEqual(eff["kb:control+a"], ("normal", UNAVAILABLE_ACTION))

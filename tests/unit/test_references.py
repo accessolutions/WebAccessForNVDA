@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.references`."""
 
-
 import unittest
 
 from webAccess.criteriaExpressions import ExpressionSyntaxError
@@ -55,7 +54,6 @@ def rule(*selectors):
 
 
 class TestParse(unittest.TestCase):
-
 	def test_empty(self):
 		self.assertEqual(parseContextExpression(None), ())
 		self.assertEqual(parseContextExpression(""), ())
@@ -124,7 +122,6 @@ class TestParse(unittest.TestCase):
 
 
 class TestRenameInExpression(unittest.TestCase):
-
 	def test_wholeTokensOnly(self):
 		self.assertEqual(
 			renameInContextExpression("Menu | Main menu & !SubMenu", "Menu", "Nav"),
@@ -140,19 +137,21 @@ class TestRenameInExpression(unittest.TestCase):
 
 
 class TestReferences(unittest.TestCase):
-
 	def test_iterReferences(self):
 		data = rule(
 			{"contextParent": "P", "contextPageType": "T1 | T2"},
 			{"start": {"contextParent": "S"}, "end": {"contextPageType": "!E"}},
 		)
-		self.assertEqual(list(iterReferences(data)), [
-			Reference(0, None, "contextPageType", "T1"),
-			Reference(0, None, "contextPageType", "T2"),
-			Reference(0, None, "contextParent", "P"),
-			Reference(1, "start", "contextParent", "S"),
-			Reference(1, "end", "contextPageType", "E"),
-		])
+		self.assertEqual(
+			list(iterReferences(data)),
+			[
+				Reference(0, None, "contextPageType", "T1"),
+				Reference(0, None, "contextPageType", "T2"),
+				Reference(0, None, "contextParent", "P"),
+				Reference(1, "start", "contextParent", "S"),
+				Reference(1, "end", "contextPageType", "E"),
+			],
+		)
 
 	def test_contextPageTitleIsNotAReference(self):
 		self.assertEqual(list(iterReferences(rule({"contextPageTitle": "A"}))), [])
@@ -193,7 +192,6 @@ class TestReferences(unittest.TestCase):
 
 
 class TestCycles(unittest.TestCase):
-
 	def test_none(self):
 		self.assertEqual(findCycles({"A": {"B"}, "B": {"C"}, "C": set()}), [])
 
@@ -227,7 +225,6 @@ class TestCycles(unittest.TestCase):
 
 
 class TestCyclePathIfSaved(unittest.TestCase):
-
 	RULES = {
 		"A": rule({"contextParent": "B"}),
 		"B": rule({}),
@@ -255,20 +252,23 @@ class TestCyclePathIfSaved(unittest.TestCase):
 
 
 class TestSubModuleReferences(unittest.TestCase):
-
 	def test_dependents(self):
 		rules = {
 			"Z1": {"name": "Z1", "type": "zone", "properties": {"subModule": "Sub"}, "criteria": [{}]},
 			"Z2": {"name": "Z2", "type": "zone", "criteria": [{}, {"properties": {"subModule": "Sub"}}]},
 			"Z3": {"name": "Z3", "type": "zone", "properties": {"subModule": "Other"}, "criteria": [{}]},
-			"Z4": {"name": "Z4", "type": "zone", "properties": {"subModule": "Sub"}, "criteria": [{"properties": {"subModule": ""}}]},
+			"Z4": {
+				"name": "Z4",
+				"type": "zone",
+				"properties": {"subModule": "Sub"},
+				"criteria": [{"properties": {"subModule": ""}}],
+			},
 		}
 		self.assertEqual(findSubModuleDependents(rules, "Sub"), ["Z1", "Z2", "Z4"])
 		self.assertEqual(findSubModuleDependents(rules, "Missing"), [])
 
 
 class TestNames(unittest.TestCase):
-
 	def test_valid(self):
 		for name in ("Menu", "Main menu", "Price (€)", "A!", "Q&A?".replace("&", "and")):
 			self.assertIsNone(getRuleNameError(name), name)
@@ -278,7 +278,10 @@ class TestNames(unittest.TestCase):
 			self.assertIsNotNone(getRuleNameError(name), name)
 
 	def test_caseInsensitiveHomonyms(self):
-		self.assertEqual(findCaseInsensitiveHomonyms("Menu", ["menu", "MENU", "Menu", "Other"]), ["MENU", "menu"])
+		self.assertEqual(
+			findCaseInsensitiveHomonyms("Menu", ["menu", "MENU", "Menu", "Other"]),
+			["MENU", "menu"],
+		)
 		self.assertEqual(findCaseInsensitiveHomonyms("Menu", ["Menu"]), [])
 
 

@@ -22,7 +22,6 @@
 WebAccess overlay classes
 """
 
-
 __authors__ = (
 	"Julien Cochuyt <j.cochuyt@accessolutions.fr>",
 	"André-Abush Clause <a.clause@accessolutions.fr>",
@@ -114,6 +113,7 @@ class ScriptWrapper:
 	"""
 	Wrap a script to help controlling its metadata or its execution.
 	"""
+
 	def __init__(self, script, override=None, arg="script", **defaults):
 		self.script = script
 		self.override = override
@@ -152,6 +152,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 	"""
 	Utility methods and properties.
 	"""
+
 	WALK_ALL_TREES = False
 
 	def __init__(self, treeInterceptor):
@@ -211,6 +212,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 				return None
 			from .nodeHandler import NodeManager
 			from .webAppScheduler import scheduler
+
 			self._nodeManager = NodeManager(
 				ti,
 				scheduler.onNodeMoveto,
@@ -272,6 +274,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			ti.documentConstantIdentifier  # noqa: B018
 			self.getWindowTitle()
 			from .webAppScheduler import scheduler
+
 			scheduler.send(
 				eventName="updateNodeManager",
 				treeInterceptor=ti,
@@ -290,6 +293,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not ti:
 			return None
 		from .webModuleHandler import getWindowTitle
+
 		try:
 			title = getWindowTitle(ti.rootNVDAObject) or api.getForegroundObject().name
 		except Exception:
@@ -350,9 +354,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			self._releaseModuleProfiles(webModule)
 		# Reload, which in turn schedules the update of its RuleManager
 		newWebModule = self.rootWebModule
-		if newWebModule is not None and (
-			self._nodeManager is None or not self._nodeManager.isReady
-		):
+		if newWebModule is not None and (self._nodeManager is None or not self._nodeManager.isReady):
 			self.requestUpdate(immediate=True)
 		profiles.onWebModulesReset()
 
@@ -370,9 +372,10 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not ti:
 			self._nodeManager = None
 			return None
-		if (not nodeManager and (self.WALK_ALL_TREES or ti.webAccess.webModule)):
+		if not nodeManager and (self.WALK_ALL_TREES or ti.webAccess.webModule):
 			from .nodeHandler import NodeManager
 			from .webAppScheduler import scheduler
+
 			nodeManager = self._nodeManager = NodeManager(ti, scheduler.onNodeMoveto)
 		return nodeManager
 
@@ -393,6 +396,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		`loadedRootWebModule`).
 		"""
 		from . import canHaveWebAccessSupport, webAccessEnabled
+
 		if not webAccessEnabled:
 			return None
 		ti = self.treeInterceptor
@@ -405,6 +409,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			if not canHaveWebAccessSupport(obj):
 				return None
 			from . import webModuleHandler
+
 			# Prevent concurrent loads from the main and scheduler threads, as well as
 			# re-entrant loads, eg. from the constructor of a custom WebModule.
 			with self._rootWebModuleLock:
@@ -424,6 +429,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 				# Have the RuleManager of a WebModule (re)loaded meanwhile updated now,
 				# eg. after a WebModule has been reset, or it would remain not ready.
 				from .webAppScheduler import scheduler
+
 				scheduler.send(eventName="nodeManagerUpdated", nodeManager=nodeManager)
 		return webModule
 
@@ -436,6 +442,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		to the main thread.
 		"""
 		from . import webAccessEnabled
+
 		if not webAccessEnabled or not self.treeInterceptor:
 			return None
 		return self._rootWebModule
@@ -469,7 +476,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		try:
 			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
 		except Exception:
-			#log.exception(stack_info=True)
+			# log.exception(stack_info=True)
 			return root
 		return root.ruleManager.subModules.atPosition(info._startOffset) or root
 
@@ -506,6 +513,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not root:
 			return False
 		from .webModuleHandler.webModule import WebModule
+
 		baseFunc = WebModule.chooseNVDAObjectOverlayClasses
 		if type(root).chooseNVDAObjectOverlayClasses is not baseFunc:
 			return True
@@ -523,16 +531,21 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 	 - Enforce respect of the active zone borders.
 	 - Override attributes of mutated controls.
 	"""
+
 	def find(self, text, caseSensitive=False, reverse=False):
 		zone = self.obj.webAccess.zone
 		if not zone:
 			return super().find(
-				text, caseSensitive, reverse
+				text,
+				caseSensitive,
+				reverse,
 			)
 		savedStart = self._startOffset
 		savedEnd = self._endOffset
 		found = super().find(
-			text, caseSensitive, reverse
+			text,
+			caseSensitive,
+			reverse,
 		)
 		if not zone.containsTextInfo(self):
 			self._startOffset = savedStart
@@ -544,7 +557,9 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 		zone = self.obj.webAccess.zone
 		if not zone:
 			return super().move(
-				unit, direction, endPoint=endPoint
+				unit,
+				direction,
+				endPoint=endPoint,
 			)
 		wasCollapsed = self.isCollapsed
 		count = 0
@@ -552,7 +567,9 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 			lastStart = self._startOffset
 			lastEnd = self._endOffset
 			moved = super().move(
-				unit, direction, endPoint=endPoint
+				unit,
+				direction,
+				endPoint=endPoint,
 			)
 			if not moved:
 				return count
@@ -589,10 +606,7 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 		info = self.copy()
 		info.expand(textInfos.UNIT_CHARACTER)
 		for field in reversed(info.getTextWithFields()):
-			if (
-				not isinstance(field, textInfos.FieldCommand)
-				or field.command != "controlStart"
-			):
+			if not isinstance(field, textInfos.FieldCommand) or field.command != "controlStart":
 				continue
 			attrs = field.field
 			if (
@@ -612,21 +626,22 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 
 	def _getFieldsInRange(self, start, end):
 		fields = super()._getFieldsInRange(
-			start, end
+			start,
+			end,
 		)
 		mgr = self.obj.webAccess.rootRuleManager
 		if not mgr or not mgr.isReady or not mgr.hasMutatedControls:
 			return fields
 		for field in fields:
-			if (
-				not isinstance(field, textInfos.FieldCommand)
-				or field.command != "controlStart"
-			):
+			if not isinstance(field, textInfos.FieldCommand) or field.command != "controlStart":
 				continue
 			attrs = field.field
-			mutated = mgr.getMutatedControl((
-				tryInt(attrs["controlIdentifier_docHandle"]), tryInt(attrs["controlIdentifier_ID"])
-			))
+			mutated = mgr.getMutatedControl(
+				(
+					tryInt(attrs["controlIdentifier_docHandle"]),
+					tryInt(attrs["controlIdentifier_ID"]),
+				),
+			)
 			if mutated:
 				attrs.update(mutated.attrs)
 		return fields
@@ -636,9 +651,12 @@ class WebAccessMutatedQuickNavItem(browseMode.TextInfoQuickNavItem):
 	"""
 	A `TextInfoQuickNavItem` supporting mutated controls.
 	"""
+
 	def __init__(self, itemType, document, textInfo, controlId):
 		super().__init__(
-			itemType, document, textInfo
+			itemType,
+			document,
+			textInfo,
 		)
 		# Support for `virtualBuffers.VirtualBufferQuickNavItem.isChild`
 		# so that the Elements List dialog can relate nested headings.
@@ -653,9 +671,11 @@ class WebAccessMutatedQuickNavItem(browseMode.TextInfoQuickNavItem):
 			try:
 
 				def getLevel(item):
-					return int(item.textInfo._getControlFieldAttribs(
-						*item.vbufFieldIdentifier
-					)["level"])
+					return int(
+						item.textInfo._getControlFieldAttribs(
+							*item.vbufFieldIdentifier,
+						)["level"],
+					)
 
 				if getLevel(self) > getLevel(parent):
 					return True
@@ -683,6 +703,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 	"""
 	WebAccess `BrowseModeDocumentTreeInterceptor` overlay.
 	"""
+
 	def __init__(self, obj):
 		super().__init__(obj)
 		self.webAccess = WebAccessBmdtiHelper(self)
@@ -723,7 +744,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			return getattr(
 				self,
 				"_webAccessLastDocumentConstantIdentifier",
-				getattr(self, "_lastCachedDocumentConstantIdentifier", None)
+				getattr(self, "_lastCachedDocumentConstantIdentifier", None),
 			)
 		docId = super().documentConstantIdentifier
 		if docId:
@@ -741,6 +762,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		if not root:
 			return isAlive
 		from NVDAObjects.IAccessible.MSHTML import MSHTML
+
 		if not issubclass(root.APIClass, MSHTML):
 			return isAlive
 		try:
@@ -776,7 +798,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		posUnit=None,
 		posUnitEnd=False,
 		extraDetail=False,
-		handleSymbols=False
+		handleSymbols=False,
 	):
 		alreadyHit = self.webAccess.caretHitZoneBorder
 		self.webAccess.caretHitZoneBorder = False
@@ -794,12 +816,8 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				elif zone.isTextInfoAtStart(info):
 					self.webAccess.caretHitZoneBorder = True
 			elif (
-				posConstant == textInfos.POSITION_FIRST
-				and info._startOffset <= zone.result.startOffset
-			) or (
-				posConstant == textInfos.POSITION_LAST
-				and info._startOffset >= zone.result.endOffset - 1
-			):
+				posConstant == textInfos.POSITION_FIRST and info._startOffset <= zone.result.startOffset
+			) or (posConstant == textInfos.POSITION_LAST and info._startOffset >= zone.result.endOffset - 1):
 				self.webAccess.caretHitZoneBorder = True
 			if self.webAccess.caretHitZoneBorder:
 				msg = _("Zone border")
@@ -823,12 +841,14 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				posUnit=posUnit,
 				posUnitEnd=posUnitEnd,
 				extraDetail=extraDetail,
-				handleSymbols=handleSymbols
+				handleSymbols=handleSymbols,
 			)
 
 	def _iterNodesByType(self, itemType, direction="next", pos=None):
 		superIter = super()._iterNodesByType(
-			itemType, direction, pos
+			itemType,
+			direction,
+			pos,
 		)
 		if itemType == "focusable":
 			# `VirtualBuffer._iterNodesByType` does not support yielding
@@ -839,11 +859,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			except StopIteration:
 				return
 			zone = self.webAccess.zone
-			if not zone or (
-				zone.result.startOffset
-				<= item.textInfo._startOffset
-				< zone.result.endOffset
-			):
+			if not zone or (zone.result.startOffset <= item.textInfo._startOffset < zone.result.endOffset):
 				yield item
 			return
 		mgr = self.webAccess.rootRuleManager
@@ -877,11 +893,14 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 
 		criteria = self.__getCriteriaForMutatedControlType(itemType)
 		mutatedIter = self.__iterMutatedControlsByCriteria(
-			criteria, itemType, direction, pos
+			criteria,
+			itemType,
+			direction,
+			pos,
 		)
 		for item in browseMode.mergeQuickNavItemIterators(
 			(mutatedIter, superIter),
-			direction
+			direction,
 		):
 			if zone:
 				if item.textInfo._startOffset < zone.result.startOffset:
@@ -906,7 +925,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 						log.exception()
 				if controlId is None:
 					log.error(
-						f"Could not determine controlId for item: {item}"
+						f"Could not determine controlId for item: {item}",
 					)
 				elif mgr.getMutatedControl(controlId):
 					# Avoid iterating twice over mutated controls.
@@ -925,12 +944,12 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			attrs = {
 				"IAccessible::role": [
 					controlTypes.Role.DELETED_CONTENT,
-					controlTypes.Role.INSERTED_CONTENT
-				]
+					controlTypes.Role.INSERTED_CONTENT,
+				],
 			}
 		elif itemType == "blockQuote":
 			attrs = {
-				"role": [controlTypes.Role.BLOCKQUOTE]
+				"role": [controlTypes.Role.BLOCKQUOTE],
 			}
 		elif itemType == "button":
 			attrs = {"role": [controlTypes.Role.BUTTON]}
@@ -942,32 +961,32 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			attrs = [
 				{
 					"role": [controlTypes.Role.EDITABLETEXT],
-					"states": [set((controlTypes.State.EDITABLE,))]
+					"states": [set((controlTypes.State.EDITABLE,))],
 				},
 				{
 					"states": [set((controlTypes.State.EDITABLE,))],
 					"parent::states::not": [
-						set((controlTypes.State.EDITABLE,))
-					]
+						set((controlTypes.State.EDITABLE,)),
+					],
 				},
 			]
 		elif itemType == "embeddedObject":
 			attrs = [
 				{
-					"tag": ["embed", "object", "applet", "audio", "video"]
+					"tag": ["embed", "object", "applet", "audio", "video"],
 				},
 				{
 					"role": [
 						controlTypes.Role.APPLICATION,
-						controlTypes.Role.DIALOG
-					]
-				}
+						controlTypes.Role.DIALOG,
+					],
+				},
 			]
 		elif itemType == "frame":
 			attrs = {"role": [controlTypes.Role.INTERNALFRAME]}
 		elif itemType == "focusable":
 			attrs = {
-				"states": [set((controlTypes.State.FOCUSABLE,))]
+				"states": [set((controlTypes.State.FOCUSABLE,))],
 			}
 		elif itemType == "formField":
 			attrs = [
@@ -982,25 +1001,25 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 						controlTypes.Role.TOGGLEBUTTON,
 						controlTypes.Role.TREEVIEW,
 					],
-					"states::not": [set((controlTypes.State.READONLY,))]
+					"states::not": [set((controlTypes.State.READONLY,))],
 				},
 				{
 					"role": [
 						controlTypes.Role.COMBOBOX,
-						controlTypes.Role.EDITABLETEXT
+						controlTypes.Role.EDITABLETEXT,
 					],
-					"states": [set((controlTypes.State.EDITABLE,))]
+					"states": [set((controlTypes.State.EDITABLE,))],
 				},
 				{
 					"states": [set((controlTypes.State.EDITABLE,))],
 					"parent::states::not": [
-						set((controlTypes.State.EDITABLE,))
-					]
+						set((controlTypes.State.EDITABLE,)),
+					],
 				},
 			]
 		elif itemType == "graphic":
 			attrs = {"role": [controlTypes.Role.GRAPHIC]}
-		elif itemType.startswith('heading'):
+		elif itemType.startswith("heading"):
 			attrs = {"role": [controlTypes.Role.HEADING]}
 			if itemType[7:].isdigit():
 				# "level" is int in position info,
@@ -1031,7 +1050,11 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		return attrs
 
 	def __iterMutatedControlsByCriteria(
-		self, criteria, itemType, direction="next", pos=None
+		self,
+		criteria,
+		itemType,
+		direction="next",
+		pos=None,
 	):
 		"""
 		Iterate over mutated controls matching the given search criteria.
@@ -1045,12 +1068,15 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			return
 		for mutated in mgr.iterMutatedControls(
 			direction=direction,
-			offset=pos._startOffset if pos is not None else None
+			offset=pos._startOffset if pos is not None else None,
 		):
 			info = mutated.node.getTextInfo()
 			if self.__mutatedControlMatchesCriteria(criteria, mutated, info):
 				yield WebAccessMutatedQuickNavItem(
-					itemType, self, info, mutated.controlId
+					itemType,
+					self,
+					info,
+					mutated.controlId,
 				)
 
 	def __mutatedControlMatchesCriteria(self, criteria, mutated, info=None):
@@ -1099,11 +1125,11 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			for key, values in alternative.items():
 				if key.endswith("::not"):
 					negate = True
-					key = key[:-len("::not")]
+					key = key[: -len("::not")]
 				else:
 					negate = False
 				if key.startswith("parent::"):
-					key = key[len("parent::"):]
+					key = key[len("parent::") :]
 					if parentAttrs is None:
 						parent = mutated.node.parent
 						parentInfo = parent.getTextInfo()
@@ -1137,7 +1163,12 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		return False
 
 	def _quickNavScript(
-		self, gesture, itemType, direction, errorMessage, readUnit
+		self,
+		gesture,
+		itemType,
+		direction,
+		errorMessage,
+		readUnit,
 	):
 		if self.webAccess.zone:
 			errorMessage += " "
@@ -1147,7 +1178,11 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			# Translators: Hint on how to cancel zone restriction.
 			errorMessage += _("Press escape to cancel zone restriction.")
 		super()._quickNavScript(
-			gesture, itemType, direction, errorMessage, readUnit
+			gesture,
+			itemType,
+			direction,
+			errorMessage,
+			readUnit,
 		)
 
 	def _tabOverride(self, direction):
@@ -1161,7 +1196,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				else:
 					msg = _("No previous focusable element in this zone.")
 				msg += " "
-				if (self.passThrough and not self.disableAutoPassThrough):
+				if self.passThrough and not self.disableAutoPassThrough:
 					# Translators: Hint on how to cancel zone restriction.
 					msg += _("Press escape twice to cancel zone restriction.")
 				else:
@@ -1178,20 +1213,25 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				self._recordFindText(text, caseSensitive)
 
 				def ask():
-					if messageBox(
-						"\n".join((
-							_('text "%s" not found') % text,
-							"",
-							_("Cancel zone restriction and retry?")
-						)),
-						caption=_("Find Error"),
-						style=wx.OK | wx.CANCEL | wx.ICON_ERROR
-					) == wx.OK:
+					if (
+						messageBox(
+							"\n".join(
+								(
+									_('text "%s" not found') % text,
+									"",
+									_("Cancel zone restriction and retry?"),
+								),
+							),
+							caption=_("Find Error"),
+							style=wx.OK | wx.CANCEL | wx.ICON_ERROR,
+						)
+						== wx.OK
+					):
 						self.webAccess.zone = None
 						self.doFindText(
 							text,
 							reverse=reverse,
-							caseSensitive=caseSensitive
+							caseSensitive=caseSensitive,
 						)
 
 				wx.CallAfter(ask)
@@ -1200,7 +1240,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			text,
 			reverse=reverse,
 			caseSensitive=caseSensitive,
-			willSayAllResume=willSayAllResume
+			willSayAllResume=willSayAllResume,
 		)
 
 	@staticmethod
@@ -1234,7 +1274,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				raise Break()
 			if not funcName.startswith("script_"):
 				raise Break()
-			scriptName = funcName[len("script_"):]
+			scriptName = funcName[len("script_") :]
 			overrideName = "override_{scriptName}".format(**locals())
 			try:
 				override = getattr(webModule, overrideName)
@@ -1248,7 +1288,8 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				if getattr(script, "supersedes", False) and script.supersedes:
 					scriptName = "script_%s" % list(script.supersedes.values())[0]
 					script = getattr(self, scriptName, None)
-					if script: return script
+					if script:
+						return script
 				script = self.script_passThrough
 			if getattr(script, "ignoreSingleLetterNavSetting", False):
 				return script
@@ -1260,7 +1301,8 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			script = webModule.getScript(gesture)
 			if script:
 				return ScriptWrapper(
-					script, ignoreTreeInterceptorPassThrough=True
+					script,
+					ignoreTreeInterceptorPassThrough=True,
 				)
 		return super().getScript(gesture)
 
@@ -1302,10 +1344,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		return super().shouldPassThrough(obj, reason=reason)
 
 	def script_disablePassThrough(self, gesture):
-		if (
-			(not self.passThrough or self.disableAutoPassThrough)
-			and self.webAccess.zone
-		):
+		if (not self.passThrough or self.disableAutoPassThrough) and self.webAccess.zone:
 			self.webAccess.zone = None
 			if self.webAccess.zone is None:
 				# Translators: Reported when cancelling zone restriction
@@ -1335,19 +1374,18 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 					self.webAccess.zone = zone
 
 			core.callLater(150, check)
+
 		wx.CallAfter(run)
 
-	script_elementsList.__doc__ = \
-		browseMode.BrowseModeDocumentTreeInterceptor.script_elementsList.__doc__
-	script_elementsList.category = \
-		browseMode.BrowseModeDocumentTreeInterceptor.scriptCategory
+	script_elementsList.__doc__ = browseMode.BrowseModeDocumentTreeInterceptor.script_elementsList.__doc__
+	script_elementsList.category = browseMode.BrowseModeDocumentTreeInterceptor.scriptCategory
 	script_elementsList.ignoreTreeInterceptorPassThrough = True
 
 	@script(
 		# Translators: The description for the elementsListInZone script
 		description=_("Lists various types of elements in the current zone"),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:NVDA+shift+f7"
+		gesture="kb:NVDA+shift+f7",
 	)
 	def script_elementsListInZone(self, gesture):
 		super().script_elementsList(gesture)
@@ -1383,7 +1421,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the quickNavToNextResultLevel2 script
 		description=_("Move to next global marker."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:pagedown"
+		gesture="kb:pagedown",
 	)
 	def script_quickNavToNextResultLevel2(self, gesture):
 		self.webAccess.ruleManager.quickNavToNextLevel2()
@@ -1396,7 +1434,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the quickNavToPreviousResultLevel2 script
 		description=_("Move to previous global marker."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:pageup"
+		gesture="kb:pageup",
 	)
 	def script_quickNavToPreviousResultLevel2(self, gesture):
 		self.webAccess.ruleManager.quickNavToPreviousLevel2()
@@ -1410,11 +1448,10 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the quickNavToNextResultLevel3 script
 		description=_("Move to next local marker."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:shift+pagedown"
+		gesture="kb:shift+pagedown",
 	)
 	def script_quickNavToNextResultLevel3(self, gesture):
 		self.webAccess.ruleManager.quickNavToNextLevel3()
-
 
 	script_quickNavToNextResultLevel3.ignoreTreeInterceptorPassThrough = True
 	script_quickNavToNextResultLevel3.passThroughIfNoWebModule = True
@@ -1423,22 +1460,22 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the quickNavToPreviousResultLevel3 script
 		description=_("Move to previous local marker."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:shift+pageup"
+		gesture="kb:shift+pageup",
 	)
 	def script_quickNavToPreviousResultLevel3(self, gesture):
 		self.webAccess.ruleManager.quickNavToPreviousLevel3()
 
 	script_quickNavToPreviousResultLevel3.ignoreTreeInterceptorPassThrough = True
 	script_quickNavToPreviousResultLevel3.passThroughIfNoWebModule = True
+
 	@script(
 		# Translators: The description for the quickNavToNextResultSameRule script
 		description=_("Move to next result of the same rule."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:control+shift+pagedown"
+		gesture="kb:control+shift+pagedown",
 	)
 	def script_quickNavToNextResultSameRule(self, gesture):
 		self.webAccess.ruleManager.quickNavToNextSame()
-
 
 	script_quickNavToNextResultSameRule.ignoreTreeInterceptorPassThrough = True
 	script_quickNavToNextResultSameRule.passThroughIfNoWebModule = True
@@ -1447,7 +1484,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the quickNavToPreviousResultSameRule script
 		description=_("Move to previous result of the same rule."),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:control+shift+pageup"
+		gesture="kb:control+shift+pageup",
 	)
 	def script_quickNavToPreviousResultSameRule(self, gesture):
 		self.webAccess.ruleManager.quickNavToPreviousSame()
@@ -1459,7 +1496,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		# Translators: The description for the refreshResults script
 		description=_("Refresh results"),
 		category=SCRCAT_WEBACCESS,
-		gesture="kb:NVDA+shift+f5"
+		gesture="kb:NVDA+shift+f5",
 	)
 	@guarded
 	def script_refreshResults(self, gesture):
@@ -1482,19 +1519,13 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 	script_refreshResults.passThroughIfNoWebModule = True
 
 	def script_tab(self, gesture):
-		if (
-			(self.passThrough and not self.webAccess.zone)
-			or not self._tabOverride("next")
-		):
+		if (self.passThrough and not self.webAccess.zone) or not self._tabOverride("next"):
 			gesture.send()
 
 	script_tab.ignoreTreeInterceptorPassThrough = True
 
 	def script_shiftTab(self, gesture):
-		if (
-			(self.passThrough and not self.webAccess.zone)
-			or not self._tabOverride("previous")
-		):
+		if (self.passThrough and not self.webAccess.zone) or not self._tabOverride("previous"):
 			gesture.send()
 
 	script_shiftTab.ignoreTreeInterceptorPassThrough = True
@@ -1621,7 +1652,6 @@ class WebAccessObjectHelper(TrackedObject):
 
 
 class WebAccessObject(IAccessible):
-
 	def initOverlayClass(self):
 		self.webAccess = WebAccessObjectHelper(self)
 
@@ -1630,7 +1660,11 @@ class WebAccessObject(IAccessible):
 			self.webAccess._original = True
 		try:
 			name = super().name
-			if original or not getattr(self, "webAccess", False) or getattr(self.webAccess, "_original", False):
+			if (
+				original
+				or not getattr(self, "webAccess", False)
+				or getattr(self.webAccess, "_original", False)
+			):
 				return name
 			return self.webAccess.getMutatedControlAttribute("name", name)
 		finally:
@@ -1647,7 +1681,7 @@ class WebAccessObject(IAccessible):
 				level = int(level)
 			except Exception:
 				log.exception(
-					f"Could not convert to int: level={level}"
+					f"Could not convert to int: level={level}",
 				)
 			info["level"] = level
 		return info
@@ -1657,7 +1691,11 @@ class WebAccessObject(IAccessible):
 			self.webAccess._original = True
 		try:
 			role = super().role
-			if original or not getattr(self, "webAccess", False) or getattr(self.webAccess, "_original", False):
+			if (
+				original
+				or not getattr(self, "webAccess", False)
+				or getattr(self.webAccess, "_original", False)
+			):
 				return role
 			return self.webAccess.getMutatedControlAttribute("role", role)
 		finally:
@@ -1689,13 +1727,12 @@ class WebAccessObject(IAccessible):
 
 
 class WebAccessDocument(WebAccessObject):
-
 	def _get_treeInterceptorClass(self):
 		# Might raise NotImplementedError on purpose.
 		superCls = super().treeInterceptorClass
 		if not issubclass(
 			superCls,
-			browseMode.BrowseModeDocumentTreeInterceptor
+			browseMode.BrowseModeDocumentTreeInterceptor,
 		):
 			return superCls
 		return getDynamicClass((WebAccessBmdti, superCls))

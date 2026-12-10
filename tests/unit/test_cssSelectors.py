@@ -20,7 +20,6 @@
 
 """Tests for `cssSelectors`."""
 
-
 import unittest
 
 from webAccess.cssSelectors import CssSyntaxError, Nth, compileSelector, parseNth
@@ -29,7 +28,6 @@ from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 class Node:
-
 	def __init__(self, *children):
 		self.parent = None
 		self.children = list(children)
@@ -38,7 +36,6 @@ class Node:
 
 
 class Elem(Node):
-
 	def __init__(self, tag, *children, id=None, cls=None, src=None, **attrs):
 		super().__init__(*children)
 		self.tag = tag
@@ -52,7 +49,6 @@ class Elem(Node):
 
 
 class Text(Node):
-
 	def __init__(self, text):
 		super().__init__()
 		self.text = text
@@ -88,11 +84,22 @@ def build():
 			"nav",
 			Elem(
 				"ul",
-				Elem("li", Elem("a", Text("Home"), id="a1", cls="active", href="/home"), id="li1", cls="item first"),
-				Elem("li", Elem("a", Text("News"), id="a2", href="/news", lang="en-US"), id="li2", cls="item toto"),
+				Elem(
+					"li",
+					Elem("a", Text("Home"), id="a1", cls="active", href="/home"),
+					id="li1",
+					cls="item first",
+				),
+				Elem(
+					"li",
+					Elem("a", Text("News"), id="a2", href="/news", lang="en-US"),
+					id="li2",
+					cls="item toto",
+				),
 				Elem("li", Elem("span", Text("Contact"), id="s3"), id="li3", cls="item"),
 				Format(Elem("li", id="li4", cls="item toto last")),
-				id="menu", cls="menu",
+				id="menu",
+				cls="menu",
 			),
 			id="nav",
 		),
@@ -102,7 +109,8 @@ def build():
 			Elem("p", Text("Text"), id="p1"),
 			Elem("p", Text(""), id="p2"),
 			Elem("li", id="li5"),
-			id="main", cls="toto",
+			id="main",
+			cls="toto",
 		),
 		id="body",
 	)
@@ -117,7 +125,6 @@ def walk(node):
 
 
 class Base(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.tree = build()
@@ -131,7 +138,6 @@ class Base(unittest.TestCase):
 
 
 class TestSimpleSelectors(Base):
-
 	def test_type(self):
 		self.assertSelects("li", ["li1", "li2", "li3", "li4", "li5"])
 		self.assertSelects("LI", ["li1", "li2", "li3", "li4", "li5"])
@@ -168,7 +174,6 @@ class TestSimpleSelectors(Base):
 
 
 class TestCombinators(Base):
-
 	def test_descendant(self):
 		self.assertSelects("nav a", ["a1", "a2"])
 		self.assertSelects("#main li", ["li5"])
@@ -201,7 +206,6 @@ class TestCombinators(Base):
 
 
 class TestPseudoClasses(Base):
-
 	def test_structural(self):
 		self.assertSelects("li:first-child", ["li1"])
 		self.assertSelects("li:last-child", ["li4", "li5"])
@@ -240,7 +244,6 @@ class TestPseudoClasses(Base):
 
 
 class TestParsing(unittest.TestCase):
-
 	def test_nth(self):
 		self.assertEqual(parseNth("odd"), Nth(2, 1))
 		self.assertEqual(parseNth("even"), Nth(2, 0))
@@ -264,9 +267,25 @@ class TestParsing(unittest.TestCase):
 
 	def test_errors(self):
 		for selector in (
-			"", " ", "ul >", "> li", "ul,", "li:hover", "p::before", "[href", "[href=]",
-			"[href=='x']", "li:nth-child(foo)", "li:not(", "li:not(.a", "svg|a", "#", ".", "li $",
-			"'x'", "[href='x]",
+			"",
+			" ",
+			"ul >",
+			"> li",
+			"ul,",
+			"li:hover",
+			"p::before",
+			"[href",
+			"[href=]",
+			"[href=='x']",
+			"li:nth-child(foo)",
+			"li:not(",
+			"li:not(.a",
+			"svg|a",
+			"#",
+			".",
+			"li $",
+			"'x'",
+			"[href='x]",
 		):
 			with self.assertRaises(CssSyntaxError, msg=selector):
 				compileSelector(selector)

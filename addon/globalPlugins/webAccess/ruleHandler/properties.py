@@ -48,8 +48,7 @@ PropertyValue: TypeAlias = bool | str | type(None)
 
 @dataclass
 class PropertySpecValue:
-	"""Value type for the `PropertySpec` enum
-	"""
+	"""Value type for the `PropertySpec` enum"""
 
 	__slots__ = (
 		"default",
@@ -67,7 +66,7 @@ class PropertySpecValue:
 	displayName: str | Mapping[Sequence[str], str]  # Can be different by rule type
 	displayValueIfUndefined: str
 	isRestrictedChoice: bool  # Applies only in the editor
-	hasSuggestions: bool      # Applies only in the editor
+	hasSuggestions: bool  # Applies only in the editor
 
 	def getDisplayName(self, ruleType) -> str:
 		displayName = self.displayName
@@ -77,7 +76,6 @@ class PropertySpecValue:
 
 
 class PropertySpec(Enum):
-
 	autoAction = PropertySpecValue(
 		ruleTypes=ruleTypes.ACTION_TYPES,
 		valueType=str,
@@ -145,17 +143,17 @@ class PropertySpec(Enum):
 			ruleTypes.MARKER,
 			ruleTypes.PAGE_TITLE_1,
 			ruleTypes.PAGE_TITLE_2,
-			ruleTypes.ZONE
+			ruleTypes.ZONE,
 		),
 		valueType=str,
 		default="",
 		displayName={
 			(ruleTypes.MARKER, ruleTypes.ZONE):
-				# Translators: The display name for a rule property
-				pgettext("webAccess.ruleProperty", "Custom message"),
+			# Translators: The display name for a rule property
+			pgettext("webAccess.ruleProperty", "Custom message"),
 			("pageTitle1", "pageTitle2"):
-				# Translators: The display name for a rule property
-				pgettext("webAccess.ruleProperty", "Custom page title"),
+			# Translators: The display name for a rule property
+			pgettext("webAccess.ruleProperty", "Custom page title"),
 		},
 		# Translators: Displayed if no value is set for a given rule property
 		displayValueIfUndefined=pgettext("webAccess.ruleProperty", "<undefined>"),
@@ -197,8 +195,7 @@ class PropertySpec(Enum):
 	)
 
 	def __getattr__(self, name: str):
-		"""Convenience method for easier reading of client code
-		"""
+		"""Convenience method for easier reading of client code"""
 		if name in (PropertySpecValue.__slots__ + ("getDisplayName",)):
 			return getattr(self.value, name)
 		return super().__getattribute__(name)
@@ -238,16 +235,16 @@ def suggestOverrideValue(
 def normalizeRuleData(data: dict[str, Any]) -> None:
 	"""Normalize, in place, the properties and gestures of serialized rule data.
 
-	 - Properties and gestures not supported for the rule type are dropped.
-	 - The default alternatives mode ("first") is dropped.
-	 - The search mode of each selector is normalized (see `searchMode.normalizeSelectorData`).
-	 - Rule level properties equal to their default value are dropped.
-	 - Criteria (alternative) level properties are all kept, even if equal to the
-	   value they would otherwise inherit from the Rule level: An explicit override
-	   keeps applying when the Rule level value changes.
-	   In particular, a falsy override (`None`, `False` or `""`) is how an
-	   alternative cancels a value set at Rule level (eg. "No action" for
-	   Auto Actions).
+	- Properties and gestures not supported for the rule type are dropped.
+	- The default alternatives mode ("first") is dropped.
+	- The search mode of each selector is normalized (see `searchMode.normalizeSelectorData`).
+	- Rule level properties equal to their default value are dropped.
+	- Criteria (alternative) level properties are all kept, even if equal to the
+	  value they would otherwise inherit from the Rule level: An explicit override
+	  keeps applying when the Rule level value changes.
+	  In particular, a falsy override (`None`, `False` or `""`) is how an
+	  alternative cancels a value set at Rule level (eg. "No action" for
+	  Auto Actions).
 	"""
 	ruleType = data["type"]
 	supported = tuple(p.name for p in PropertySpec.forRuleType(ruleType))
@@ -374,7 +371,6 @@ class PropertiesBase(ABC):
 
 
 class RuleProperties(PropertiesBase):
-
 	__slots__ = ("_rule",)
 
 	def __init__(self, rule: "Rule"):
@@ -389,7 +385,6 @@ class RuleProperties(PropertiesBase):
 
 
 class CriteriaProperties(RuleProperties):
-
 	def __init__(self, criteria: "Criteria"):
 		super().__init__(criteria.rule)
 		self._map = criteria.rule.properties._map.new_child()

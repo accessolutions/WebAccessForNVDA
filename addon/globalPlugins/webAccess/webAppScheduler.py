@@ -41,14 +41,13 @@ from .overlay import WebAccessBmdti, WebAccessObject
 from .webAppLib import *
 
 TRACE = lambda *args, **kwargs: None  # @UnusedVariable
-#TRACE = log.info
+# TRACE = log.info
 
 
 scheduler = None
 
 
 class WebAppScheduler(threading.Thread):
-
 	lastTreeInterceptor = None
 
 	def __init__(self):
@@ -67,8 +66,8 @@ class WebAppScheduler(threading.Thread):
 				event = {"eventName": "timeout"}
 			if isinstance(event, dict):
 				eventName = event.pop("eventName")
-				#log.info (u"eventName : %s" % eventName)
-				#self.checkTreeInterceptor (eventName)
+				# log.info (u"eventName : %s" % eventName)
+				# self.checkTreeInterceptor (eventName)
 				func = getattr(self, "event_%s" % eventName, None)
 				if func:
 					try:
@@ -89,12 +88,12 @@ class WebAppScheduler(threading.Thread):
 	def event_timeout(self):
 		profiles.onTimeout()
 
-	def fakeNext(self = None):
+	def fakeNext(self=None):
 		return True
 
 	def event_webModule(self, name=None, obj=None, webModule=None):
-		funcName = 'event_%s' % name
-		#log.info("webModule %s will handle the event %s" % (webModule.name, name))
+		funcName = "event_%s" % name
+		# log.info("webModule %s will handle the event %s" % (webModule.name, name))
 		func = getattr(webModule, funcName, None)
 		if func:
 			# WebModule event handlers may use speech, wx or NVDAObjects.
@@ -112,7 +111,7 @@ class WebAppScheduler(threading.Thread):
 				try:
 					helper.onScheduledUpdateCompleted(
 						generation=generation,
-						duration=0.,
+						duration=0.0,
 						succeeded=True,
 					)
 				except Exception:
@@ -170,6 +169,7 @@ class WebAppScheduler(threading.Thread):
 		if webModule is not None:
 			scheduler.send(
 				eventName="webModule",
-				name='node_gainFocus',
-				obj=node, webModule=webModule
+				name="node_gainFocus",
+				obj=node,
+				webModule=webModule,
 			)

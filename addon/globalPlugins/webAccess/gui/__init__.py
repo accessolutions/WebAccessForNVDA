@@ -119,13 +119,13 @@ class CustomTreeCtrl(wx.TreeCtrl):
 		for indexChild, child in enumerate(self.iterChildren(parent)):
 			if indexChild == i:
 				return child
-		raise IndexError(f'No child existing at this index {i} for parent {parent}')
+		raise IndexError(f"No child existing at this index {i} for parent {parent}")
 
 	def getIndexChild(self, parent, targetChild):
 		for indexChild, child in enumerate(self.iterChildren(parent)):
 			if child == targetChild:
 				return indexChild
-		raise ValueError(f'This child {targetChild} does not exists in parent {parent}')
+		raise ValueError(f"This child {targetChild} does not exists in parent {parent}")
 
 	def getSelectionIndex(self):
 		childNode = self.GetSelection()
@@ -223,8 +223,7 @@ class ValidationError(Exception):
 
 
 class InvalidValue:
-	"""Represents an invalid value
-	"""
+	"""Represents an invalid value"""
 
 	def __init__(self, raw):
 		# The raw value that could not be validated
@@ -236,12 +235,8 @@ class InvalidValue:
 
 
 class ScalingMixin(DpiScalingHelperMixinWithoutInit):
-
 	def scale(self, *args):
-		sizes = tuple(
-			self.scaleSize(arg) if arg > 0 else arg
-			for arg in args
-		)
+		sizes = tuple(self.scaleSize(arg) if arg > 0 else arg for arg in args)
 		if len(sizes) == 2:
 			return sizes
 		elif len(sizes) == 1:
@@ -268,7 +263,6 @@ class FillableSettingsPanel(SettingsPanel, ScalingMixin):
 
 # TODO: Consider migrating to NVDA's SettingsDialog
 class ContextualDialog(ScalingMixin, wx.Dialog):
-
 	def initData(self, context):
 		self.context = context
 
@@ -289,14 +283,12 @@ class ContextualSettingsPanel(FillableSettingsPanel, metaclass=guiHelper.SIPABCM
 
 	@abstractmethod
 	def getData(self):
-		"""Retrieve the data map targetted by this panel.
-		"""
+		"""Retrieve the data map targetted by this panel."""
 		raise NotImplementedError
 
 	@abstractmethod
 	def initData(self, context: Mapping[str, Any]) -> None:
-		"""Initialize this panel with the data found in the context.
-		"""
+		"""Initialize this panel with the data found in the context."""
 		self.context = context
 
 	# Set to True if the view depends on data that can be edited on other panels of the same dialog
@@ -304,8 +296,7 @@ class ContextualSettingsPanel(FillableSettingsPanel, metaclass=guiHelper.SIPABCM
 
 	@abstractmethod
 	def updateData(self):
-		"""Consolidate the data from this panel into the data map.
-		"""
+		"""Consolidate the data from this panel into the data map."""
 
 	def onPanelActivated(self):
 		if getattr(self.initData, "onPanelActivated", False):
@@ -361,8 +352,10 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 			panel = cls(parent=self.container)
 			panel.Hide()
 			self.containerSizer.Add(
-				panel, flag=wx.ALL | wx.EXPAND, proportion=1,
-				border=scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL)
+				panel,
+				flag=wx.ALL | wx.EXPAND,
+				proportion=1,
+				border=scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL),
 			)
 			self.catIdToInstanceMap[catId] = panel
 			panelWidth = panel.Size[0]
@@ -370,9 +363,9 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 			if panelWidth > availableWidth:  # and gui._isDebug():
 				log.debugWarning(
 					(
-							"Panel width ({1}) too large for: {0} Try to reduce the width of this panel, or increase width of " +
-							"MultiCategorySettingsDialog.MIN_SIZE"
-					).format(cls, panel.Size[0])
+						"Panel width ({1}) too large for: {0} Try to reduce the width of this panel, or increase width of "
+						+ "MultiCategorySettingsDialog.MIN_SIZE"
+					).format(cls, panel.Size[0]),
 				)
 			panel.SetLabel(panel.title)
 			panel.SetAccessible(SettingsPanelAccessible(panel))
@@ -398,7 +391,6 @@ def configuredSettingsDialogType(hasApplyButton: bool) -> type(SettingsDialog):
 	"""
 
 	class Type(SettingsDialog):
-
 		def __init__(self, *args, **kwargs):
 			buttons: Set[int] = kwargs.get("buttons", {wx.OK, wx.CANCEL})
 			if not hasApplyButton:
@@ -409,7 +401,6 @@ def configuredSettingsDialogType(hasApplyButton: bool) -> type(SettingsDialog):
 
 
 class KbNavMultiCategorySettingsDialog(FillableMultiCategorySettingsDialog):
-
 	# Bound during MultiCategorySettingsDialog.makeSettings
 	@guarded
 	def onCharHook(self, evt):
@@ -439,7 +430,8 @@ class KbNavMultiCategorySettingsDialog(FillableMultiCategorySettingsDialog):
 
 	def focusContainerControl(self, index: int):
 		[
-			child for child in self.currentCategory.GetChildren()
+			child
+			for child in self.currentCategory.GetChildren()
 			if isinstance(child, wx.Control) and child.CanAcceptFocusFromKeyboard()
 		][index].SetFocus()
 
@@ -449,7 +441,6 @@ class ContextualMultiCategorySettingsDialog(
 	configuredSettingsDialogType(hasApplyButton=False),
 	ContextualDialog,
 ):
-
 	def __new__(cls, *args, **kwargs):
 		kwargs["multiInstanceAllowed"] = True
 		return super().__new__(cls, *args, **kwargs)
@@ -519,7 +510,6 @@ class ContextualMultiCategorySettingsDialog(
 
 
 class TreeContextualPanel(ContextualSettingsPanel):
-
 	CATEGORY_PARAMS_CONTEXT_KEY = "TreeContextualPanel.categoryParams"
 
 	@dataclass
@@ -572,7 +562,6 @@ class TreeContextualPanel(ContextualSettingsPanel):
 
 
 class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
-
 	categoryInitList: Sequence[tuple[type(TreeContextualPanel), str]] = None
 	categoryClasses: Sequence[type(TreeContextualPanel)] = None
 
@@ -599,18 +588,18 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		self.catListCtrl = CustomTreeCtrl(
 			self,
 			size=catListDim,
-			style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT | wx.TR_LINES_AT_ROOT
+			style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT | wx.TR_LINES_AT_ROOT,
 		)
 
 		self.container = _TabbableScrolledPanel(
-			parent = self,
-			style = wx.TAB_TRAVERSAL | wx.BORDER_THEME,
-			size=containerDim
+			parent=self,
+			style=wx.TAB_TRAVERSAL | wx.BORDER_THEME,
+			size=containerDim,
 		)
 
 		# Th min size is reset so that they can be reduced to below their "size" constraint.
-		self.container.SetMinSize((1,1))
-		self.catListCtrl.SetMinSize((1,1))
+		self.container.SetMinSize((1, 1))
+		self.catListCtrl.SetMinSize((1, 1))
 
 		self.containerSizer = wx.BoxSizer(wx.VERTICAL)
 		self.container.SetSizer(self.containerSizer)
@@ -621,14 +610,14 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 
 		self.gridBagSizer = gridBagSizer = wx.GridBagSizer(
 			hgap=self.scaleSize(guiHelper.SPACE_BETWEEN_BUTTONS_HORIZONTAL),
-			vgap=self.scaleSize(guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL)
+			vgap=self.scaleSize(guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL),
 		)
 		# add the label, the categories list, and the settings panel to a 2 by 2 grid.
 		# The label should span two columns, so that the start of the categories list
 		# and the start of the settings panel are at the same vertical position.
-		gridBagSizer.Add(categoriesLabel, pos=(0,0), span=(1,2))
-		gridBagSizer.Add(self.catListCtrl, pos=(1,0), flag=wx.EXPAND)
-		gridBagSizer.Add(self.container, pos=(1,1), flag=wx.EXPAND)
+		gridBagSizer.Add(categoriesLabel, pos=(0, 0), span=(1, 2))
+		gridBagSizer.Add(self.catListCtrl, pos=(1, 0), flag=wx.EXPAND)
+		gridBagSizer.Add(self.container, pos=(1, 1), flag=wx.EXPAND)
 		# Make the row with the listCtrl and settings panel grow vertically.
 		gridBagSizer.AddGrowableRow(1)
 		# Make the columns with the listCtrl and settings panel grow horizontally if the dialog is resized.
@@ -659,7 +648,8 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		for categoryClass, childrenGetterName in self.categoryInitList:
 			childrenGetter = getattr(self, childrenGetterName)
 			categoryClasses.append(
-				TreeNodeInfo(categoryClass, childrenGetter=childrenGetter, title=categoryClass.title))
+				TreeNodeInfo(categoryClass, childrenGetter=childrenGetter, title=categoryClass.title),
+			)
 		return categoryClasses
 
 	def _getCategoryPanel(self, newCatInfos):
@@ -671,22 +661,24 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		panel = newCatInfos.categoryClass(parent=self.container)
 		panel.Hide()
 		self.containerSizer.Add(
-			panel, flag=wx.ALL | wx.EXPAND, proportion=1,
-			border=self.scaleSize(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL)
+			panel,
+			flag=wx.ALL | wx.EXPAND,
+			proportion=1,
+			border=self.scaleSize(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL),
 		)
 		self.catIdToInstanceMap[newCatInfos.title] = panel
 		panelWidth = panel.Size[0]
 		availableWidth = self.containerSizer.GetSize()[0]
-		if panelWidth > availableWidth : # and _isDebug():
+		if panelWidth > availableWidth:  # and _isDebug():
 			log.debugWarning(
 				(
-						"Panel width ({1}) too large for: {0} Try to reduce the width of this panel, or increase width of " +
-						"MultiCategorySettingsDialog.MIN_SIZE"
-				).format(newCatInfos.categoryClass, panel.Size[0])
+					"Panel width ({1}) too large for: {0} Try to reduce the width of this panel, or increase width of "
+					+ "MultiCategorySettingsDialog.MIN_SIZE"
+				).format(newCatInfos.categoryClass, panel.Size[0]),
 			)
 		self.context[panel.CATEGORY_PARAMS_CONTEXT_KEY] = newCatInfos.categoryParams
 		panel.initData(self.context)
-		panel.SetLabel(panel.title.replace('&', ""))
+		panel.SetLabel(panel.title.replace("&", ""))
 		panel.SetAccessible(SettingsPanelAccessible(panel))
 		return panel
 
@@ -733,7 +725,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		try:
 			newCatInfos = self.catListCtrl.getTreeNodeInfo(evt.GetItem())
 		except RuntimeError:
-			evt.Skip() # handling the case when the tree is called after panel deletion
+			evt.Skip()  # handling the case when the tree is called after panel deletion
 			return
 		self._doCategoryChange(newCatInfos)
 
@@ -750,7 +742,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 				wx.Bell()
 		elif keycode == wx.WXK_SPACE and mods in (wx.MOD_NONE, wx.MOD_SHIFT):
 			self.currentCategory.spaceIsPressedOnTreeNode(
-				withShift=mods == wx.MOD_SHIFT
+				withShift=mods == wx.MOD_SHIFT,
 			)
 			return
 
@@ -782,10 +774,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		tree: CustomTreeCtrl = self.catListCtrl
 		for child in tree.iterChildren(self.root):
 			childInfo = tree.getTreeNodeInfo(child)
-			if (
-				childInfo.categoryClass is not categoryClass
-				or childInfo.categoryParams != categoryParams
-			):
+			if childInfo.categoryClass is not categoryClass or childInfo.categoryParams != categoryParams:
 				continue
 			tree.SelectItem(child)
 			self._doCategoryChange(childInfo)
@@ -795,7 +784,6 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 
 
 class TreeNodeInfo:
-
 	def __init__(self, categoryClass, title=None, childrenGetter=None, categoryParams=None):
 		self.categoryClass = categoryClass
 		self.title = title
@@ -840,7 +828,7 @@ def showContextualDialog(
 	context: Mapping[str, Any],
 	parent: wx.Window,
 	*args,
-	**kwargs
+	**kwargs,
 ):
 	"""
 	Show a `ContextualDialog`
@@ -871,7 +859,6 @@ class HideableChoice:
 
 
 class DropDownWithHideableChoices(SizeFrugalComboBox):
-
 	def __init__(self, *args, **kwargs):
 		style = kwargs.get("style", 0)
 		style |= wx.CB_READONLY
@@ -1036,8 +1023,7 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 		raise NotImplementedError
 
 	def onEditor_change(self):
-		"""Called whenever the value changed.
-		"""
+		"""Called whenever the value changed."""
 
 	@guarded
 	def onEditor_checkBox(self, evt):
@@ -1190,7 +1176,7 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 		settingsSizer.Add(gbSizer, flag=wx.EXPAND, proportion=1)
 		col = 0
 		if not typeParams.isLabeled:
-			item = self.editorLabel = wx.StaticText(self, label='')
+			item = self.editorLabel = wx.StaticText(self, label="")
 			gbSizer.Add(item, pos=(0, col))
 			col += 1
 			gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(0, col))
@@ -1229,11 +1215,15 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 	def onCharHook(self, evt):
 		keycode = evt.GetKeyCode()
 		mods = evt.GetModifiers()
-		if keycode in (
-			wx.WXK_ESCAPE,
-			wx.WXK_RETURN,
-			wx.WXK_NUMPAD_ENTER,
-		) and not mods:
+		if (
+			keycode
+			in (
+				wx.WXK_ESCAPE,
+				wx.WXK_RETURN,
+				wx.WXK_NUMPAD_ENTER,
+			)
+			and not mods
+		):
 			prm = self.categoryParams
 			prm.tree.SetFocus()
 			return
@@ -1242,9 +1232,14 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 	def onEditor_change(self):
 		super().onEditor_change()
 		prm = self.categoryParams
-		prm.tree.updateNodeText(prm.treeNode, self.getTreeNodeLabel(
-			self.fieldDisplayName, self.getFieldValue(), self.editorChoices
-		))
+		prm.tree.updateNodeText(
+			prm.treeNode,
+			self.getTreeNodeLabel(
+				self.fieldDisplayName,
+				self.getFieldValue(),
+				self.editorChoices,
+			),
+		)
 		if prm.onEditor_change:
 			prm.onEditor_change(self)
 

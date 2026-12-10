@@ -20,7 +20,6 @@
 
 """Tests for `updateThrottle` and `NodeManager.update` change detection."""
 
-
 import importlib.util
 import os
 import sys
@@ -69,34 +68,43 @@ def _loadNodeHandlerModule():
 			return name
 
 	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject})
-	stub("controlTypes", {
-		"OutputReason": SimpleNamespace(FOCUS="focus", QUICKNAV="quicknav"),
-		"Role": FakeEnum(),
-		"State": FakeEnum(),
-	})
+	stub(
+		"controlTypes",
+		{
+			"OutputReason": SimpleNamespace(FOCUS="focus", QUICKNAV="quicknav"),
+			"Role": FakeEnum(),
+			"State": FakeEnum(),
+		},
+	)
 	stub("mouseHandler")
 	nvdaObj = stub("NVDAObjects")
 	nvdaObj.__path__ = []
 	iaMod = stub("NVDAObjects.IAccessible")
 	nvdaObj.IAccessible = iaMod
 	stub("NVDAHelper", {"VBuf_getTextInRange": lambda handle, s, e, m: ""})
-	stub("textInfos", {
-		"POSITION_ALL": "all",
-		"POSITION_CARET": "caret",
-		"POSITION_SELECTION": "selection",
-		"ControlField": dict,
-		"FormatField": dict,
-		"offsets": SimpleNamespace(Offsets=lambda s, e: (s, e)),
-	})
+	stub(
+		"textInfos",
+		{
+			"POSITION_ALL": "all",
+			"POSITION_CARET": "caret",
+			"POSITION_SELECTION": "selection",
+			"ControlField": dict,
+			"FormatField": dict,
+			"offsets": SimpleNamespace(Offsets=lambda s, e: (s, e)),
+		},
+	)
 	stub("treeInterceptorHandler", {"runningTable": set()})
 	stub("ui")
 	stub("winUser")
 	stub("garbageHandler", {"TrackedObject": object})
-	stub("webAccess.webAppLib", {
-		"logTime": lambda *a, **kw: None,
-		"logTimeStart": lambda: 0,
-		"playWebAccessSound": lambda *a, **kw: None,
-	})
+	stub(
+		"webAccess.webAppLib",
+		{
+			"logTime": lambda *a, **kw: None,
+			"logTimeStart": lambda: 0,
+			"playWebAccessSound": lambda *a, **kw: None,
+		},
+	)
 
 	spec = importlib.util.spec_from_file_location(
 		"webAccess.nodeHandler",
@@ -121,7 +129,6 @@ def _loadNodeHandlerModule():
 
 
 class TestUpdateThrottle(unittest.TestCase):
-
 	def test_initialLoadIsImmediate(self):
 		throttle = UpdateThrottle()
 		self.assertEqual(throttle.markChanged(now=10.0, immediate=True), 0.0)
@@ -190,7 +197,6 @@ class TestUpdateThrottle(unittest.TestCase):
 
 
 class TestNodeManagerUpdate(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.nh, cls._cleanup = _loadNodeHandlerModule()
@@ -298,8 +304,7 @@ class TestNodeManagerUpdate(unittest.TestCase):
 
 	def test_midParseSizeChangeSetsAbortedMidParse(self):
 		xml = (
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="10">'
-			'<text>Items</text></control>'
+			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="10"><text>Items</text></control>'
 		)
 		ti, state = self._makeFixture(xml, textLen=5)
 		state["postLen"] = 12

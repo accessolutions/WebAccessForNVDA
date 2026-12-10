@@ -22,7 +22,6 @@
 Script for upgrading a JSON-based WebModule from format version 0.6 to version 0.8.
 """
 
-
 __authors__ = (
 	"André-Abush Clause <a.clause@accessolutions.fr>",
 	"Julien Cochuyt <j.cochuyt@accessolutions.fr>",
@@ -52,7 +51,7 @@ RULE_TYPE_FIELDS: dict[str, tuple[str]] = {
 		"sayName",
 		"customName",
 		"customValue",
-		"mutation"
+		"mutation",
 	),
 	ZONE: (
 		"autoAction",
@@ -61,10 +60,10 @@ RULE_TYPE_FIELDS: dict[str, tuple[str]] = {
 		"sayName",
 		"customName",
 		"customValue",
-		"mutation"
+		"mutation",
 	),
 	PAGE_TITLE_1: ("customValue",),
-	PAGE_TITLE_2: ("customValue",)
+	PAGE_TITLE_2: ("customValue",),
 }
 OVERRIDABLE_PROPERTIES: dict[str, Any] = {
 	"formMode": False,
@@ -75,13 +74,12 @@ OVERRIDABLE_PROPERTIES: dict[str, Any] = {
 	"mutation": None,
 	"customName": None,
 	"customValue": None,
-	"gestures": {}
+	"gestures": {},
 }
 
 
 def merge_popular_structures(list_of_dicts):
-	"""Merge a list of dictionaries by finding the most common value for each key.
-	"""
+	"""Merge a list of dictionaries by finding the most common value for each key."""
 	merged = {}
 	keys = set(k for d in list_of_dicts for k in d.keys())
 	for key in keys:
@@ -163,7 +161,7 @@ def process_alternatives(
 	for gesture, action in sorted(dropped_gestures, key=str):
 		log_msgs.append(
 			f"! Rule {new_rule.get('name')}: Dropped gesture {gesture} bound to {action}"
-			f" in favor of {merged_gestures.get(gesture)}"
+			f" in favor of {merged_gestures.get(gesture)}",
 		)
 
 	# Remove properties that are not allowed in the rule level
@@ -205,8 +203,19 @@ def process_alternatives(
 
 	# Check if remaining invalid properties exist in alternatives
 	known_fields = [
-		"role", "tag", "className", "id", "text", "states", "relativePath", "index", "src", "properties",
-		"contextPageType", "contextParent", "contextPageTitle"
+		"role",
+		"tag",
+		"className",
+		"id",
+		"text",
+		"states",
+		"relativePath",
+		"index",
+		"src",
+		"properties",
+		"contextPageType",
+		"contextParent",
+		"contextPageTitle",
 	]
 	known_fields.extend(rule_allowed_keys)
 	known_fields.extend(overridable_properties)
@@ -243,14 +252,13 @@ def process_rules(
 			valid_rules.append(old_rule)
 	old_rules = sorted(
 		valid_rules,
-		key=lambda rule: (PRIORITY_TYPE.index(rule["type"]), rule["name"], rule.get("priority", 0))
+		key=lambda rule: (PRIORITY_TYPE.index(rule["type"]), rule["name"], rule.get("priority", 0)),
 	)
 
 	new_rules: dict[str, dict[str, Any]] = {}
 
 	rules_done = []
 	for old_rule in old_rules:
-
 		if old_rule in rules_done:
 			continue
 		rule_name = old_rule["name"]
@@ -259,9 +267,13 @@ def process_rules(
 		for rule in rules_done:
 			if rule["name"] == rule_name:
 				rule_id = f"{rule_name} (*{rule_type})"
-				log_msgs.append(f"! Duplicate rule name and type: {rule_name} {rule_type}, using ID: {rule_id}")
+				log_msgs.append(
+					f"! Duplicate rule name and type: {rule_name} {rule_type}, using ID: {rule_id}",
+				)
 				break
-		alternatives = [alt for alt in old_rules if alt.get("name") == rule_name and alt.get("type") == rule_type]
+		alternatives = [
+			alt for alt in old_rules if alt.get("name") == rule_name and alt.get("type") == rule_type
+		]
 		new_rules[rule_id] = process_alternatives(alternatives, log_msgs)
 		# The key is the identity of the rule within its layer: Keep the name consistent
 		new_rules[rule_id]["name"] = rule_id
@@ -305,7 +317,7 @@ def convert(data: dict):
 			comment += "\n\n"
 		data["WebModule"]["comment"] = comment + "Migration report from 0.6 to 0.8:\n" + "\n".join(log_msgs)
 		if __name__ == "__main__":
-			print('\n'.join(log_msgs))
+			print("\n".join(log_msgs))
 
 	recoverFrom_0_8_to_0_9(data)
 
@@ -318,6 +330,7 @@ def recoverFrom_0_8_to_0_9(data):
 	# A None or empty value in a Criteria Property now overrides a defined value
 	# at Rule level.
 	from collections import ChainMap
+
 	DEFAULTS = {
 		"autoAction": None,
 		"multiple": False,
@@ -387,9 +400,13 @@ def main():
 	else:
 		raise ValueError("Invalid input path.")
 
+
 if __name__ == "__main__":
 	import argparse
-	parser = argparse.ArgumentParser(description="Convert a JSON-based web module from version 0.6 to version 0.8.")
+
+	parser = argparse.ArgumentParser(
+		description="Convert a JSON-based web module from version 0.6 to version 0.8.",
+	)
 	parser.add_argument("path", help="Path to the JSON file or directory containing JSON files to convert.")
 	args = parser.parse_args()
 

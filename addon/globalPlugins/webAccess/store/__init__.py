@@ -20,7 +20,6 @@
 
 """Web Access data store."""
 
-
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
@@ -30,18 +29,15 @@ from logHandler import log
 
 
 class Store:
-
 	def __init__(self, *args, **kwargs):
 		if "name" in kwargs:
 			self.name = kwargs["name"]
 
 	def __str__(self, *args, **kwargs):
-		return self.name if hasattr(self, "name") \
-			else super().__str__(*args, **kwargs)
+		return self.name if hasattr(self, "name") else super().__str__(*args, **kwargs)
 
 	def catalog(self, errors=None):
-		"""Return, or yield, a sequence of tuples (ref, metaData)
-		"""
+		"""Return, or yield, a sequence of tuples (ref, metaData)"""
 		raise NotImplementedError()
 
 	def create(self, item, **kwargs):
@@ -57,19 +53,19 @@ class Store:
 		for ref, meta in self.catalog(errors=errors):
 			try:
 				# pending process has been deactivated temporarily until the webacces version gets stable
-				#api.processPendingEvents()
+				# api.processPendingEvents()
 				item = self.get(ref)
 			except Exception:
 				if errors is not None:
 					errors.append((ref, sys.exc_info()))
 				else:
 					log.exception(
-						f"Error while retrieving item: ref={ref}"
+						f"Error while retrieving item: ref={ref}",
 					)
 				continue
 			if item is None:
 				log.warning(
-					f"No item retrieved for ref: {ref}"
+					f"No item retrieved for ref: {ref}",
 				)
 			else:
 				yield item
@@ -82,7 +78,6 @@ class Store:
 
 
 class DispatchStore(Store):
-
 	def __init__(self, *args, **kwargs):
 		if "stores" in kwargs:
 			self.stores = kwargs["stores"]
@@ -149,7 +144,7 @@ class DispatchStore(Store):
 					break
 			if store is None:
 				raise Exception(
-					f"Unknown store: {storeKey}"
+					f"Unknown store: {storeKey}",
 				)
 			self.storeDic[storeKey] = store
 		if hasNestedRef:
@@ -198,7 +193,7 @@ INVALID_FILE_NAME_CHARS = '<>:"/\\|?*'
 _RESERVED_FILE_NAMES = frozenset(
 	("CON", "PRN", "AUX", "NUL")
 	+ tuple(f"COM{i}" for i in range(1, 10))
-	+ tuple(f"LPT{i}" for i in range(1, 10))
+	+ tuple(f"LPT{i}" for i in range(1, 10)),
 )
 
 
@@ -208,18 +203,18 @@ def isValidFileName(name: str) -> bool:
 		name
 		and name[-1] not in ". "
 		and not any(c in INVALID_FILE_NAME_CHARS or ord(c) < 32 for c in name)
-		and name.split(".")[0].rstrip(" ").upper() not in _RESERVED_FILE_NAMES
+		and name.split(".")[0].rstrip(" ").upper() not in _RESERVED_FILE_NAMES,
 	)
 
 
 class DuplicateRefError(Exception):
 	pass
 
+
 class MalformedRefError(Exception):
 	pass
 
 
 class UnknownRefError(Exception):
-
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)

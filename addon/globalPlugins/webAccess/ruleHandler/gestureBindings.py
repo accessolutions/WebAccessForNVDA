@@ -37,7 +37,6 @@ This module does not depend on NVDA (apart from translations), so that it can be
 unit tested.
 """
 
-
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, TypeVar
 

@@ -58,7 +58,6 @@ without NVDA:
  - All the nodes have `parent` and `children` properties.
 """
 
-
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -198,6 +197,7 @@ class AttributeTest:
 @dataclass
 class Nth:
 	"""An `An+B` expression."""
+
 	a: int
 	b: int
 
@@ -265,9 +265,8 @@ class Compound:
 			classes = getClasses(node)
 			if any(cls not in classes for cls in self.classes):
 				return False
-		return (
-			all(test.matches(node) for test in self.attributes)
-			and all(pseudo.matches(node) for pseudo in self.pseudoClasses)
+		return all(test.matches(node) for test in self.attributes) and all(
+			pseudo.matches(node) for pseudo in self.pseudoClasses
 		)
 
 
@@ -298,7 +297,7 @@ def iterRelated(node: Any, combinator: str, forward: bool) -> Iterator[Any]:
 		siblings = getElementSiblings(node)
 		index = next(i for i, sibling in enumerate(siblings) if sibling is node)
 		if forward:
-			following = siblings[index + 1:]
+			following = siblings[index + 1 :]
 			yield from (following[:1] if combinator == NEXT_SIBLING else following)
 		else:
 			preceding = siblings[:index]
@@ -308,6 +307,7 @@ def iterRelated(node: Any, combinator: str, forward: bool) -> Iterator[Any]:
 @dataclass
 class ComplexSelector:
 	"""`compounds[0] combinators[0] compounds[1] …`"""
+
 	compounds: list[Compound]
 	combinators: list[str]
 
@@ -329,6 +329,7 @@ class ComplexSelector:
 @dataclass
 class RelativeSelector:
 	"""A selector relative to an anchor element, as in `:has(> a)`."""
+
 	combinator: str
 	selector: ComplexSelector
 
@@ -359,9 +360,14 @@ class SelectorList:
 
 
 SIMPLE_PSEUDO_CLASSES = {
-	"root", "empty",
-	"first-child", "last-child", "only-child",
-	"first-of-type", "last-of-type", "only-of-type",
+	"root",
+	"empty",
+	"first-child",
+	"last-child",
+	"only-child",
+	"first-of-type",
+	"last-of-type",
+	"only-of-type",
 }
 NTH_PSEUDO_CLASSES = {"nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type"}
 LIST_PSEUDO_CLASSES = {"not", "is", "where"}
@@ -372,7 +378,6 @@ NTH_RE = re.compile(r"^(?:(?P<a>[+-]?\d*)n(?P<b>[+-]\d+)?|(?P<int>[+-]?\d+))$")
 
 
 class _Parser:
-
 	def __init__(self, text: str):
 		self.text = text
 		self.pos = 0
@@ -383,7 +388,7 @@ class _Parser:
 		raise CssSyntaxError(message, self.pos if position is None else position)
 
 	def peek(self, length: int = 1) -> str:
-		return self.text[self.pos:self.pos + length]
+		return self.text[self.pos : self.pos + length]
 
 	def atEnd(self) -> bool:
 		return self.pos >= len(self.text)
@@ -582,7 +587,7 @@ class _Parser:
 				end = self.text.find(")", self.pos)
 				if end < 0:
 					self.error("Expected ')'")
-				nth = parseNth(self.text[self.pos:end], argStart)
+				nth = parseNth(self.text[self.pos : end], argStart)
 				self.pos = end + 1
 				return PseudoClass(name, nth=nth)
 			if name == "has":
@@ -616,6 +621,7 @@ def parseNth(text: str, position: int = 0) -> Nth:
 @dataclass
 class CompiledSelector:
 	"""A parsed CSS selector, callable on a node to tell whether it matches."""
+
 	text: str
 	selectorList: SelectorList
 
@@ -727,10 +733,7 @@ def _generateSelector(
 	current = node
 	while current is not None and current is not ancestor:
 		currentId = getattr(current, "id", None)
-		if (
-			unique and ancestor is None and currentId
-			and _hasUniqueId(root, currentId, idCounts=idCounts)
-		):
+		if unique and ancestor is None and currentId and _hasUniqueId(root, currentId, idCounts=idCounts):
 			steps.insert(0, "#" + escapeIdentifier(currentId))
 			break
 		step = getCompoundSelector(current)

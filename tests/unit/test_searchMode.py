@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.searchMode`."""
 
-
 import unittest
 
 from webAccess.ruleHandler import ruleTypes
@@ -31,7 +30,6 @@ from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 class TestNormalizeSelector(unittest.TestCase):
-
 	def test_simpleIsDefault(self):
 		data = {"tag": "li", "mode": "simple", "css": "li"}
 		normalizeSelectorData(data)
@@ -45,8 +43,14 @@ class TestNormalizeSelector(unittest.TestCase):
 
 	def test_cssReplacesFields(self):
 		data = {
-			"tag": "li", "id": "x", "className": "toto", "src": "a.png",
-			"text": "Contact", "role": 1, "mode": "css", "css": "  ul > li.toto ",
+			"tag": "li",
+			"id": "x",
+			"className": "toto",
+			"src": "a.png",
+			"text": "Contact",
+			"role": 1,
+			"mode": "css",
+			"css": "  ul > li.toto ",
 		}
 		normalizeSelectorData(data)
 		self.assertEqual(data, {"text": "Contact", "role": 1, "mode": "css", "css": "ul > li.toto"})
@@ -62,17 +66,18 @@ class TestNormalizeSelector(unittest.TestCase):
 
 
 class TestNormalizeRuleData(unittest.TestCase):
-
 	def test_allSelectors(self):
 		data = {
 			"name": "R",
 			"type": ruleTypes.ZONE,
 			"criteria": [
 				{"selector": {"tag": "li", "mode": "simple"}},
-				{"selector": {
-					"start": {"tag": "h2", "mode": "css", "css": "h2.title"},
-					"end": {"tag": "h2", "mode": "sameNode", "css": "h2"},
-				}},
+				{
+					"selector": {
+						"start": {"tag": "h2", "mode": "css", "css": "h2.title"},
+						"end": {"tag": "h2", "mode": "sameNode", "css": "h2"},
+					},
+				},
 			],
 		}
 		normalizeRuleData(data)

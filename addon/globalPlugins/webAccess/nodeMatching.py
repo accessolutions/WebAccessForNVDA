@@ -30,7 +30,6 @@ satisfied by the matched node itself. It relies on duck typing and does not depe
 on NVDA, so that it can be unit tested.
 """
 
-
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -173,10 +172,7 @@ def matchesOnSameNode(
 			if test in ("eq", "in"):
 				return False
 			continue
-		hit = any(
-			testValue(test, candidate, searchedValues)
-			for candidate in iterCandidateValues(node, prop)
-		)
+		hit = any(testValue(test, candidate, searchedValues) for candidate in iterCandidateValues(node, prop))
 		if test in ("eq", "in") and not hit:
 			return False
 		if test in ("notEq", "notIn") and hit:

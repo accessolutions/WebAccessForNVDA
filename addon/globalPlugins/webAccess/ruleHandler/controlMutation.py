@@ -37,6 +37,7 @@ class Mutation:
 	"""
 	A template mutation to apply on a control as the result of a matched rule.
 	"""
+
 	__slots__ = ("attrs", "mutateName")
 
 	def __init__(self, attrs, mutateName):
@@ -48,6 +49,7 @@ class MutatedControl:
 	"""
 	The effective mutations applied on a control as the result of matched rules.
 	"""
+
 	__slots__ = ("attrs", "node")
 
 	def __init__(self, result):
@@ -77,7 +79,9 @@ class MutatedControl:
 			if not result.properties.mutation:
 				raise ValueError(f"No mutation defined for this rule: {rule.name}") from e
 			else:
-				raise ValueError(f"Unknown mutation in rule {rule.name!r}: {result.properties.mutation!r}") from e
+				raise ValueError(
+					f"Unknown mutation in rule {rule.name!r}: {result.properties.mutation!r}",
+				) from e
 		self.attrs.update(mutation.attrs)
 		if mutation.mutateName:
 			# The Custom name might be defined or cancelled by the matching alternative
@@ -88,22 +92,28 @@ MUTATIONS = {
 	"button": Mutation({"role": controlTypes.Role.BUTTON}, False),
 	# "level" is int in position info, but text in control field attributes...
 	"heading.1": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "1"}, False
+		{"role": controlTypes.Role.HEADING, "level": "1"},
+		False,
 	),
 	"heading.2": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "2"}, False
+		{"role": controlTypes.Role.HEADING, "level": "2"},
+		False,
 	),
 	"heading.3": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "3"}, False
+		{"role": controlTypes.Role.HEADING, "level": "3"},
+		False,
 	),
 	"heading.4": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "4"}, False
+		{"role": controlTypes.Role.HEADING, "level": "4"},
+		False,
 	),
 	"heading.5": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "5"}, False
+		{"role": controlTypes.Role.HEADING, "level": "5"},
+		False,
 	),
 	"heading.6": Mutation(
-		{"role": controlTypes.Role.HEADING, "level": "6"}, False
+		{"role": controlTypes.Role.HEADING, "level": "6"},
+		False,
 	),
 	"labelled": Mutation({}, True),
 	"landmark.region": Mutation({"landmark": "region"}, True),
@@ -112,7 +122,7 @@ MUTATIONS = {
 	"link": Mutation({"role": controlTypes.Role.LINK}, False),
 	"section": Mutation({"role": controlTypes.Role.SECTION}, False),
 	"table.data": Mutation({"table-layout": False}, False),
-	"table.layout": Mutation({"table-layout": True}, False)
+	"table.layout": Mutation({"table-layout": True}, False),
 }
 
 MUTATIONS_BY_RULE_TYPE = {
@@ -140,8 +150,8 @@ MUTATIONS_BY_RULE_TYPE = {
 		"landmark.nav.named",
 		"landmark.nav.unnamed",
 		"table.data",
-		"table.layout"
-	)
+		"table.layout",
+	),
 }
 
 mutationLabels = {
@@ -174,12 +184,12 @@ mutationLabels = {
 	# Translators: The label for a control mutation.
 	"table.data": pgettext("webAccess.controlMutation", "Data table (Internet Explorer only)"),
 	# Translators: The label for a control mutation.
-	"table.layout": pgettext("webAccess.controlMutation", "Layout table")
+	"table.layout": pgettext("webAccess.controlMutation", "Layout table"),
 }
 
 
 def getMutationId(
-	mutation: Mutation
+	mutation: Mutation,
 ):
 	"""
 	Get the mutation ID from the mutation object.
@@ -192,6 +202,4 @@ def getMutationId(
 		return mutation
 	if not isinstance(mutation, Mutation):
 		raise TypeError(f"The mutation must be an instance of Mutation. Got: {type(mutation)}")
-	return list(MUTATIONS.keys())[
-		list(MUTATIONS.values()).index(mutation)
-	] if mutation else None
+	return list(MUTATIONS.keys())[list(MUTATIONS.values()).index(mutation)] if mutation else None

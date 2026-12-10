@@ -23,7 +23,6 @@ __version__ = "2024.02.02"
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
-
 from itertools import pairwise
 
 import addonHandler
@@ -49,7 +48,6 @@ addonHandler.initTranslation()
 
 
 class Page(wx.adv.WizardPageSimple, ContextualSettingsPanel):
-
 	wizardPageHeaderDescription = None
 
 	def makeSettings(self, settingsSizer):
@@ -64,7 +62,6 @@ class Page(wx.adv.WizardPageSimple, ContextualSettingsPanel):
 
 
 class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
-
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		gbSizer = wx.GridBagSizer()
@@ -78,7 +75,7 @@ class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
 		col += 1
 		item = self.ruleType = wx.Choice(
 			self,
-			choices=list(ruleTypes.ruleTypeLabels.values())
+			choices=list(ruleTypes.ruleTypeLabels.values()),
 		)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
 
@@ -110,18 +107,15 @@ class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
 
 
 class GeneralPage(Page, GeneralPanel):
-
-	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
+		# Translators: The description for a page of the Rule wizard
 		"First, choose a type and name for the Rule."
 		"\n"
-		"At any time, press F12 to leave this wizard and open the full fledged editor."
+		"At any time, press F12 to leave this wizard and open the full fledged editor.",
 	)
 
 
-
 class CriteriaPageBase(Page, SimpleSingleNodeCriteriaPanel):
-
 	def makeSettings_buttons(self, vBoxSizer):
 		super(SimpleSingleNodeCriteriaPanel, self).makeSettings_buttons(vBoxSizer)
 
@@ -130,14 +124,13 @@ class CriteriaPageBase(Page, SimpleSingleNodeCriteriaPanel):
 
 
 class ContextPage(CriteriaPageBase):
-
-	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
+		# Translators: The description for a page of the Rule wizard
 		"Choose the criteria evaluation context."
 		"\n\n"
 		"Contexts allow to restrict the look-up on some pages or some portion of the pages."
 		"\n\n"
-		"If unsure, keep the default \"General\" choice."
+		'If unsure, keep the default "General" choice.',
 	)
 
 	def makeSettings_others(self, gbSizer, row):
@@ -154,9 +147,8 @@ class ContextPage(CriteriaPageBase):
 
 
 class CriteriaPage(CriteriaPageBase):
-
-	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
+		# Translators: The description for a page of the Rule wizard
 		"Choose search criteria."
 		"\n\n"
 		"Each criterion corresponds to an attribute that will be looked-up on the elements all along the "
@@ -164,7 +156,7 @@ class CriteriaPage(CriteriaPageBase):
 		"\n"
 		"Suggested values are provided in the drop-down list for most of them."
 		"\n\n"
-		"Press F5 to test these criteria. Once satisfied with the result, press Enter or click Next."
+		"Press F5 to test these criteria. Once satisfied with the result, press Enter or click Next.",
 	)
 
 	def GetNext(self):
@@ -190,12 +182,11 @@ class CriteriaPage(CriteriaPageBase):
 
 
 class GesturesPage(Page, GesturesPanelBase):
-
-	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
+		# Translators: The description for a page of the Rule wizard
 		"You may associate an input gesture with an action on the result found."
 		"\n\n"
-		"Eg. define a keyboard shortcut to move to the desired location."
+		"Eg. define a keyboard shortcut to move to the desired location.",
 	)
 
 	def GetNext(self):
@@ -211,7 +202,6 @@ class GesturesPage(Page, GesturesPanelBase):
 
 
 class PropertiesPage(Page, PropertiesPanelBase):
-
 	def GetPrev(self):
 		page = super().GetPrev()
 		# First called before initData
@@ -240,7 +230,6 @@ class PropertiesPage(Page, PropertiesPanelBase):
 
 
 class Wizard(wx.adv.Wizard, ScalingMixin):
-
 	pageClasses = (GeneralPage, ContextPage, CriteriaPage, GesturesPage, PropertiesPage)
 
 	def __init__(self, *args, **kwargs):

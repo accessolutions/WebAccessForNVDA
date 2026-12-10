@@ -20,7 +20,6 @@
 
 """The node trees must be freed by reference counting alone, without being torn down."""
 
-
 import gc
 import unittest
 import weakref
@@ -29,7 +28,6 @@ from .test_updateThrottle import _loadNodeHandlerModule
 
 
 class FakeTextInfo:
-
 	def _normalizeControlField(self, attrs):
 		field = dict(attrs)
 		field.setdefault("role", "section")
@@ -39,14 +37,13 @@ class FakeTextInfo:
 
 XML = (
 	'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-	'<text>a</text>'
+	"<text>a</text>"
 	'<control controlIdentifier_docHandle="1" controlIdentifier_ID="2"><text>b</text></control>'
-	'</control>'
+	"</control>"
 )
 
 
 class TestNodeTreeRelease(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.nh, cls._cleanup = _loadNodeHandlerModule()

@@ -35,10 +35,7 @@ addonHandler.initTranslation()
 
 
 def updateOrDrop(map, key, value, default=None):
-	if (
-		value == default
-		or (isinstance(value, str) and not value.strip())
-	):
+	if value == default or (isinstance(value, str) and not value.strip()):
 		map.pop(key, None)
 	else:
 		map[key] = value
@@ -52,6 +49,7 @@ def messageBox(message, caption=None, style=None, parent=None):
 	"""
 	import gui
 	import wx
+
 	if caption is None:
 		caption = wx.MessageBoxCaptionStr
 	if style is None:
@@ -62,6 +60,7 @@ def messageBox(message, caption=None, style=None, parent=None):
 		return gui.messageBox(message, caption, style, parent)
 	import core
 	from gui.guiHelper import wxCallOnMain
+
 	if core._hasShutdownBeenTriggered:
 		log.debugWarning("Not displaying message box as shutdown has been triggered.")
 		return wx.CANCEL
@@ -71,6 +70,7 @@ def messageBox(message, caption=None, style=None, parent=None):
 def _showMessageDialog(message, caption, style, parent):
 	import wx
 	from gui.message import DefaultButton, DialogType, MessageDialog, ReturnCode
+
 	if style & wx.ICON_ERROR:
 		dialogType = DialogType.ERROR
 	elif style & wx.ICON_WARNING:
@@ -97,11 +97,12 @@ def _showMessageDialog(message, caption, style, parent):
 def notifyError(logMsg="", exc_info=True, stack_info=False):
 	log.exception(logMsg, exc_info=exc_info, stack_info=stack_info)
 	import wx
+
 	messageBox(
 		# Translators: A generic error message
 		_("An error occured. See NVDA log for more details."),
 		caption="WebAccess",
-		style=wx.ICON_ERROR
+		style=wx.ICON_ERROR,
 	)
 
 
@@ -119,7 +120,7 @@ def guarded(func):
 		except Exception:
 			notifyError(
 				f"Uncaught error while processing {func!r}(args={args!r}, kwargs={kwargs!r}",
-				stack_info=True
+				stack_info=True,
 			)
 
 	return wrapper
@@ -156,6 +157,7 @@ def translate(text):
 	# `addonHandler.initTranslation` stores `_` as a module attribute.
 	# `builtins` contains the one used by NVDA itself.
 	import builtins
+
 	return builtins._(text)
 
 
@@ -181,13 +183,13 @@ def getCharFromKeyEvent(evt):
 	mods = evt.GetModifiers()
 	state = (ctypes.c_ubyte * 256)()
 	if (mods | wx.MOD_SHIFT) == mods:
-		state[0x10] = 0x80 # VK_SHIFT
+		state[0x10] = 0x80  # VK_SHIFT
 	if (mods | wx.MOD_CONTROL) == mods:
-		state[0x11] = 0x80 # VK_CONTROL
+		state[0x11] = 0x80  # VK_CONTROL
 	if (mods | wx.MOD_ALT) == mods:
-		state[0x12] = 0x80 # VK_MENU (Alt key)
+		state[0x12] = 0x80  # VK_MENU (Alt key)
 	if (mods | wx.MOD_WIN) == mods:
-		state[0x5B] = 0x80 # VK_LWIN
+		state[0x5B] = 0x80  # VK_LWIN
 
 	buffer = ctypes.create_unicode_buffer(2)
 	if ctypes.windll.user32.ToUnicode(vkCode, scanCode, state, buffer, len(buffer), 0) > 0:

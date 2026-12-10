@@ -24,7 +24,6 @@ This module does not depend on NVDA (apart from translations), so that it can be
 unit tested.
 """
 
-
 from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
@@ -54,14 +53,14 @@ class SearchMode(StrEnum):
 
 
 SEARCH_MODE_LABELS = {
-	# Translators: A search mode of the criteria of a rule
 	SearchMode.SIMPLE: pgettext(
 		"webAccess.searchMode",
+		# Translators: A search mode of the criteria of a rule
 		"Simple: each criterion can apply to the element or to one of its parents",
 	),
-	# Translators: A search mode of the criteria of a rule
 	SearchMode.SAME_NODE: pgettext(
 		"webAccess.searchMode",
+		# Translators: A search mode of the criteria of a rule
 		"Same element: all the criteria apply to the found element",
 	),
 	# Translators: A search mode of the criteria of a rule
@@ -90,9 +89,9 @@ def getSearchMode(selectorData: Mapping[str, Any]) -> SearchMode:
 def normalizeSelectorData(selectorData: dict[str, Any]) -> None:
 	"""Normalize, in place, the search mode related fields of serialized selector data.
 
-	 - The default mode (`SearchMode.SIMPLE`) is omitted.
-	 - The CSS selector is kept only in `SearchMode.CSS`, where it replaces the
-	   `CSS_REPLACED_FIELDS`.
+	- The default mode (`SearchMode.SIMPLE`) is omitted.
+	- The CSS selector is kept only in `SearchMode.CSS`, where it replaces the
+	  `CSS_REPLACED_FIELDS`.
 	"""
 	mode = getSearchMode(selectorData)
 	if mode is SearchMode.SIMPLE:

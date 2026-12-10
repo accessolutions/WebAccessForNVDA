@@ -43,13 +43,12 @@ if TYPE_CHECKING:
 
 
 class Dialog(ContextualDialog):
-
 	def __init__(self, parent):
 		super().__init__(
 			parent,
 			# Translators: The title of the Web Modules Manager dialog
 			title=_("Web Modules Manager"),
-			style=wx.DEFAULT_DIALOG_STYLE|wx.MAXIMIZE_BOX|wx.RESIZE_BORDER,
+			style=wx.DEFAULT_DIALOG_STYLE | wx.MAXIMIZE_BOX | wx.RESIZE_BORDER,
 		)
 		scale = self.scale
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
@@ -58,7 +57,7 @@ class Dialog(ContextualDialog):
 			gbSizer,
 			border=scale(guiHelper.BORDER_FOR_DIALOGS),
 			flag=wx.ALL | wx.EXPAND,
-			proportion=1
+			proportion=1,
 		)
 		row = 0
 		col = 0
@@ -81,9 +80,10 @@ class Dialog(ContextualDialog):
 		item.InsertColumn(1, _("Trigger"))
 		item.Bind(
 			wx.EVT_LIST_ITEM_FOCUSED,
-			self.onModulesListItemSelected)
+			self.onModulesListItemSelected,
+		)
 		gbSizer.Add(item, (row, col), span=(10, 1), flag=wx.EXPAND)
-		gbSizer.AddGrowableRow(row+9)
+		gbSizer.AddGrowableRow(row + 9)
 		gbSizer.AddGrowableCol(col)
 
 		col += 1
@@ -136,7 +136,8 @@ class Dialog(ContextualDialog):
 			self,
 			# Translators: The label for a button in the
 			# Web Modules Manager dialog
-			label=_("&Delete"))
+			label=_("&Delete"),
+		)
 		item.Disable()
 		item.Bind(wx.EVT_BUTTON, self.onModuleDelete)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
@@ -193,6 +194,7 @@ class Dialog(ContextualDialog):
 		context["new"] = True
 		context.pop("data", None)
 		from .editor import show
+
 		if show(context, self):
 			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
@@ -205,6 +207,7 @@ class Dialog(ContextualDialog):
 			return
 		webModule = self.modules[index]
 		from ...webModuleHandler import delete
+
 		if delete(webModule=webModule):
 			self._refreshContextWebModule()
 			self.refreshModulesList()
@@ -220,6 +223,7 @@ class Dialog(ContextualDialog):
 		context.pop("data", None)
 		context["webModule"] = self.modules[index]
 		from .editor import show
+
 		if show(context, self):
 			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
@@ -238,6 +242,7 @@ class Dialog(ContextualDialog):
 		context = self.context.copy()
 		context["webModule"] = webModule
 		from .profiles import show
+
 		show(context, self)
 		self._refreshContextWebModule()
 		self.refreshModulesList(selectItem=context["webModule"])
@@ -254,6 +259,7 @@ class Dialog(ContextualDialog):
 			context["webModule"] = webModule
 			context.pop("result", None)
 		from ..rule.manager import show
+
 		show(context, self)
 
 	def refreshButtons(self):
@@ -268,29 +274,31 @@ class Dialog(ContextualDialog):
 		ctrl = self.modulesList
 		ctrl.DeleteAllItems()
 		contextModule = self.context.get("webModule")
-		contextModules = {
-			(module.name, module.layers[0].storeRef): module
-			for module in list(reversed(contextModule.ruleManager.subModules.all())) + [contextModule]
-		} if contextModule else {}
+		contextModules = (
+			{
+				(module.name, module.layers[0].storeRef): module
+				for module in list(reversed(contextModule.ruleManager.subModules.all())) + [contextModule]
+			}
+			if contextModule
+			else {}
+		)
 		modules = self.modules = []
 		from ...webModuleHandler import getWebModules
+
 		for index, module in enumerate(getWebModules()):
 			if selectIndex is None and module.equals(selectItem):
 				selectIndex = index
 			module = contextModules.get((module.name, module.layers[0].storeRef), module)
 			trigger = (" %s " % _("and")).join(
-				([
-					"url=%s" % url
-					for url in (module.url if module.url else [])
-				]) + (
-					["title=%s" % module.windowTitle]
-					if module.windowTitle else []
-				)
+				(["url=%s" % url for url in (module.url if module.url else [])])
+				+ (["title=%s" % module.windowTitle] if module.windowTitle else []),
 			)
-			ctrl.Append((
-				module.name,
-				trigger,
-			))
+			ctrl.Append(
+				(
+					module.name,
+					trigger,
+				),
+			)
 			modules.append(module)
 
 		if selectIndex is None:

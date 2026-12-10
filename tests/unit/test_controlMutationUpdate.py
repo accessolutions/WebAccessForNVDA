@@ -20,7 +20,6 @@
 
 """Tests for the control mutations applied by `RuleManager.update`."""
 
-
 import unittest
 from unittest.mock import patch
 
@@ -28,7 +27,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestControlMutationUpdate(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()
@@ -40,12 +38,15 @@ class TestControlMutationUpdate(unittest.TestCase):
 	def _update(self, mutation):
 		webModule = _DummyObj(name="TestModule", layers=[])
 		mgr = self.rh.RuleManager(webModule)
-		rule = self.rh.Rule(mgr, {
-			"name": "R",
-			"type": "marker",
-			"properties": {"mutation": mutation},
-			"criteria": [{"selector": {}}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "R",
+				"type": "marker",
+				"properties": {"mutation": mutation},
+				"criteria": [{"selector": {}}],
+			},
+		)
 		node = _DummyObj(offset=10, size=5, controlIdentifier=(1, 1))
 		result = rule.createResult(rule.criteria[0], node, None, 0)
 		mgr.getActiveRules = lambda: [rule]

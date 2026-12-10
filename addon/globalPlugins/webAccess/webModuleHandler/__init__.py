@@ -20,7 +20,6 @@
 
 """Web Access GUI."""
 
-
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
@@ -56,6 +55,7 @@ _webModules = None
 def delete(webModule, prompt=True):
 	if prompt:
 		from ..gui.webModule import promptDelete
+
 		if not promptDelete(webModule):
 			return False
 	store.delete(webModule)
@@ -86,6 +86,7 @@ def getWebModule(name: str) -> WebModule:
 
 def getWebModuleForTreeInterceptor(treeInterceptor):
 	from ..overlay import WebAccessObject
+
 	obj = treeInterceptor.rootNVDAObject
 
 	# Dialogs and Applications are handled by NVDA in a separate TreeInterceptor
@@ -95,10 +96,11 @@ def getWebModuleForTreeInterceptor(treeInterceptor):
 	# Still, if we simply set the same SubModule on the new TreeInterceptor, its current
 	# results will be invalidated by the upcoming update and it will finally get terminated
 	# when the TreeInterceptor gets killed when the modal is discarded.
-	if (
-		isinstance(obj, WebAccessObject)
-		and obj._get_role(original=True) in (controlTypes.Role.DIALOG, controlTypes.Role.APPLICATION)
+	if isinstance(obj, WebAccessObject) and obj._get_role(original=True) in (
+		controlTypes.Role.DIALOG,
+		controlTypes.Role.APPLICATION,
 	):
+
 		class Break(Exception):
 			"""Block-level break."""
 
@@ -157,6 +159,7 @@ def getWebModuleForUrl(url):
 
 def getWindowTitle(obj):
 	from ..overlay import WebAccessObject
+
 	if isinstance(obj, WebAccessObject):
 		role = obj._get_role(original=True)
 	else:
@@ -193,6 +196,7 @@ def getWindowTitle(obj):
 
 def _getOriginalName(obj):
 	from ..overlay import WebAccessObject
+
 	res = None
 	try:
 		if isinstance(obj, WebAccessObject):
@@ -213,6 +217,7 @@ def _getOriginalName(obj):
 def _getHostingDocumentName(obj, maxDepth=50):
 	"""Return the name of the closest named document among the ancestors of `obj`, if any."""
 	from ..overlay import WebAccessObject
+
 	try:
 		ancestor = obj.parent
 	except Exception:
@@ -238,6 +243,7 @@ def _getHostingDocumentName(obj, maxDepth=50):
 def _getTopLevelWindowText(obj):
 	"""Return the text of the top-level window containing `obj`, if any."""
 	import winUser
+
 	try:
 		hwnd = obj.windowHandle
 		if not hwnd:
@@ -279,9 +285,9 @@ def getWebModules(refresh=False, errors=None):
 
 
 def resetRunningModules():
-	"""Reload the WebModules of all running TreeInterceptors.
-	"""
+	"""Reload the WebModules of all running TreeInterceptors."""
 	import treeInterceptorHandler
+
 	for ti in treeInterceptorHandler.runningTable:
 		if not isinstance(ti, WebAccessBmdti):
 			continue
@@ -297,16 +303,13 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 	if layerName is not None:
 		layer = webModule.getLayer(layerName, raiseIfMissing=True)
 	else:
-		layers = [
-			layer for layer in reversed(webModule.layers)
-			if not layer.readOnly and layer.dirty
-		]
+		layers = [layer for layer in reversed(webModule.layers) if not layer.readOnly and layer.dirty]
 		if len(layers) == 0:
 			# Nothing to save
 			return True
 		elif len(layers) != 1:
 			raise Exception(
-				f"Expecting a single data layer to save. Found {len(layers)}. webModule={webModule!r}, layers={webModule.layers!r}"
+				f"Expecting a single data layer to save. Found {len(layers)}. webModule={webModule!r}, layers={webModule.layers!r}",
 			)
 		layer = layers[0]
 	try:
@@ -315,7 +318,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 			store.create(webModule, force=force)
 			prompt and ui.message(
 				# Translators: Confirmation message after web module creation.
-				_("Your new web module {name} has been created.").format(name=webModule.name)
+				_("Your new web module {name} has been created.").format(name=webModule.name),
 			)
 		else:
 			store.update(webModule, layerName=layer.name, force=force)
@@ -323,6 +326,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		if not prompt or force:
 			return False
 		from ..gui.webModule.editor import promptOverwrite
+
 		if promptOverwrite():
 			return save(webModule, layerName=layerName, prompt=prompt, force=True)
 		return False
@@ -330,14 +334,16 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		prompt and messageBox(
 			message=(
 				_("The web module name should be a valid file name.")
-				+ " " + os.linesep
+				+ " "
+				+ os.linesep
 				+ _("It should not contain any of the following:")
 				+ os.linesep
-				+ "\t" + "\\ / : * ? \" | "
+				+ "\t"
+				+ '\\ / : * ? " | '
 			),
 			# Translators: The title of an error message dialog
 			caption=_("Error"),
-			style=wx.OK | wx.ICON_EXCLAMATION
+			style=wx.OK | wx.ICON_EXCLAMATION,
 		)
 		return False
 	except Exception:
@@ -351,7 +357,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		return True
 	if not fromRuleEditor:
 		# only if webModule creation or modification
-		log.debug ("refresh %s" % prompt)
+		log.debug("refresh %s" % prompt)
 		getWebModules(refresh=True)
 	resetRunningModules()
 	return True
@@ -379,9 +385,9 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 		else:
 			if not webModule.isReadOnly():
 				return webModule
-			webModule = (
-				_getEditableUserConfigWebModule(webModule)
-				or _getEditableScratchpadWebModule(webModule, prompt=prompt)
+			webModule = _getEditableUserConfigWebModule(webModule) or _getEditableScratchpadWebModule(
+				webModule,
+				prompt=prompt,
 			)
 	except Exception:
 		log.exception(f"webModule={webModule!r}, layerName={layerName!r}")
@@ -394,18 +400,13 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 		if config.conf["webAccess"]["disableUserConfig"] and layerName is None:
 			# Translators: A hint on how to allow to save a modification
 			hints.append(_("• In the WebAccess category, enable User WebModules."))
-		if (
-			not config.conf["webAccess"]["devMode"]
-			and layerName not in ("user", None)
-		):
+		if not config.conf["webAccess"]["devMode"] and layerName not in ("user", None):
 			# Translators: A hint on how to allow to save a modification
 			hints.append(_("• In the WebAccess category, enable Developper Mode."))
-		if (
-			not config.conf["development"]["enableScratchpadDir"]
-			and (
-				layerName is None and config.conf["webAccess"]["disableUserConfig"]
-				or layerName not in ("user", None)
-			)
+		if not config.conf["development"]["enableScratchpadDir"] and (
+			layerName is None
+			and config.conf["webAccess"]["disableUserConfig"]
+			or layerName not in ("user", None)
 		):
 			# Translators: A hint on how to allow to save a modification
 			hints.append(_("• In the Advanced category, enable loading of the Scratchpad directory"))
@@ -421,15 +422,12 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 			message=msg,
 			# Translators: The title of an error message dialog
 			caption=_("Error"),
-			style=wx.OK | wx.ICON_EXCLAMATION
+			style=wx.OK | wx.ICON_EXCLAMATION,
 		)
 
 
 def _getEditableScratchpadWebModule(webModule, layerName=None, prompt=True):
-	if not (
-		config.conf["development"]["enableScratchpadDir"]
-		and config.conf["webAccess"]["devMode"]
-	):
+	if not (config.conf["development"]["enableScratchpadDir"] and config.conf["webAccess"]["devMode"]):
 		return None
 	layer = webModule.getLayer("scratchpad")
 	if layer:
@@ -446,6 +444,7 @@ def _getEditableScratchpadWebModule(webModule, layerName=None, prompt=True):
 		return None
 	if prompt:
 		from ..gui.webModule import promptMask
+
 		if not promptMask(webModule):
 			return False
 	data = webModule.dump(layerName).data
@@ -475,6 +474,7 @@ def getWebModuleFactory(name):
 	fqModName = f"{PACKAGE_NAME}.{name}"
 	try:
 		import importlib
+
 		mod = importlib.import_module(fqModName, package=PACKAGE_NAME)
 	except Exception:
 		log.exception(f"Could not import custom module {fqModName}")
@@ -490,7 +490,7 @@ def getWebModuleFactory(name):
 	if ctor is None:
 		msg = "Python module {} does not provide a 'WebModule' class: {}".format(
 			mod.__name__,
-			getattr(mod, "__file__", None) or getattr(mod, "__path__", None)
+			getattr(mod, "__file__", None) or getattr(mod, "__path__", None),
 		)
 		log.error(msg)
 		raise AttributeError(msg)
@@ -503,11 +503,11 @@ def hasCustomModule(name):
 		if importer is None:
 			continue
 		# Python 3.12+: find_module is removed, use find_spec instead
-		if hasattr(importer, 'find_spec'):
+		if hasattr(importer, "find_spec"):
 			spec = importer.find_spec(fullname, None)
 			if spec is not None:
 				return True
-		elif hasattr(importer, 'find_module'):
+		elif hasattr(importer, "find_module"):
 			# Fallback for older Python versions
 			if importer.find_module(fullname):
 				return True
@@ -519,19 +519,23 @@ def initialize():
 	global _importers
 
 	import types
+
 	webModules = types.ModuleType(PACKAGE_NAME)
 	webModules.__path__ = list()
 	import sys
+
 	sys.modules[PACKAGE_NAME] = webModules
 	addDirsToPythonPackagePath(webModules)
 	_importers = list(pkgutil.iter_importers(f"{PACKAGE_NAME}.__init__"))
 
 	from ..store.webModule import WebModuleStore
+
 	store = WebModuleStore()
 
 
 def terminate():
 	import sys
+
 	try:
 		del sys.modules[PACKAGE_NAME]
 	except KeyError:

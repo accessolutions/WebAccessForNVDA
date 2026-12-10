@@ -20,7 +20,6 @@
 
 """Tests for the scheduling of `RuleManager.checkAutoAction`."""
 
-
 import threading
 import unittest
 from unittest.mock import Mock
@@ -29,7 +28,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestAutoActionCheck(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()

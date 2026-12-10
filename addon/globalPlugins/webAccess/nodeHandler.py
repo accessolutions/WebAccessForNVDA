@@ -48,6 +48,7 @@ try:
 except Exception:
 	# NVDA <= 2025.x (legacy module layout)
 	import NVDAHelper
+
 	VBuf_getTextInRange = NVDAHelper.VBuf_getTextInRange
 from collections.abc import Mapping
 
@@ -68,10 +69,13 @@ TRACE = lambda *args, **kwargs: None
 @lru_cache(maxsize=128)
 def _compileRelativePathCriteria(rawExpr: str) -> tuple[tuple[str, Any], ...]:
 	from .ruleHandler import getSimpleSearchKwargs
+
 	critData = literal_eval(rawExpr)
 	if not isinstance(critData, Mapping):
 		raise ValueError("Expected a mapping of criteria")
 	return tuple(getSimpleSearchKwargs(critData, raiseOnUnsupported=True).items())
+
+
 # TRACE = lambda *args, **kwargs: trace.append((args, kwargs))
 # trace = []
 
@@ -85,10 +89,11 @@ nodeManagerIndex = 0
 
 
 class DeepCopyWeakRef(weakref.ref):
-	"""A weak reference that supports deepcopy of the referenced object
-	"""
+	"""A weak reference that supports deepcopy of the referenced object"""
+
 	def __deepcopy__(self, memo):
 		from copy import deepcopy
+
 		obj = self()
 		if obj is not None:
 			return type(self)(deepcopy(obj, memo))
@@ -96,7 +101,6 @@ class DeepCopyWeakRef(weakref.ref):
 
 
 class NodeManager(baseObject.AutoPropertyObject):
-
 	def __init__(self, treeInterceptor, callbackNodeMoveto=None, initialUpdate=True):
 		super().__init__()
 		global nodeManagerIndex
@@ -179,6 +183,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 		with self._pendingUrlsLock:
 			if not self._pendingUrls:
 				import wx
+
 				wx.CallAfter(self._resolvePendingUrls)
 			self._pendingUrls[key] = weakref.ref(node)
 		return None
@@ -196,6 +201,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			resolved = True
 		if resolved and self.isReady:
 			from .webAppScheduler import scheduler
+
 			scheduler.send(eventName="nodeManagerUpdated", nodeManager=self, force=True)
 
 	def formatAttributes(self, attrs):
@@ -218,23 +224,23 @@ class NodeManager(baseObject.AutoPropertyObject):
 
 	def _startElementHandler(self, tagName, attrs):
 		TRACE(
-			f"_startElementHandler(tagName={tagName}, attrs={attrs})"
+			f"_startElementHandler(tagName={tagName}, attrs={attrs})",
 		)
 		# s = self.formatAttributes(attrs)
 		# log.info (u"start : %s attrs : %s" % (tagName, s))
-		if tagName == 'unich':
-			data = attrs.get('value', None)
+		if tagName == "unich":
+			data = attrs.get("value", None)
 			if data is not None:
 				try:
 					data = chr(int(data))
 				except ValueError:
-					data = '\ufffd'
+					data = "\ufffd"
 				else:
-					if '\ud800' <= data <= '\udfff':
+					if "\ud800" <= data <= "\udfff":
 						self._textHasSurrogates = True
 				self._CharacterDataHandler(data)
 			return
-		elif tagName == 'control':
+		elif tagName == "control":
 			savedAttrs = None
 			for key in self._SKIP_NORMALIZE_ATTRS:
 				if key in attrs:
@@ -249,15 +255,15 @@ class NodeManager(baseObject.AutoPropertyObject):
 				attrs=attrs,
 				parent=self.currentParentNode,
 				offset=self.fieldOffset,
-				nodeManager=self
+				nodeManager=self,
 			)
-		elif tagName == 'text':
+		elif tagName == "text":
 			node = NodeField(
 				nodeType="format",
 				attrs=attrs,
 				parent=self.currentParentNode,
 				offset=self.fieldOffset,
-				nodeManager=self
+				nodeManager=self,
 			)
 			self._textParts = []
 			self._textHasSurrogates = False
@@ -269,7 +275,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 
 	def _EndElementHandler(self, tagName):
 		TRACE(f"_EndElementHandler(tagName={tagName})")
-		if tagName == 'unich':
+		if tagName == "unich":
 			pass
 		elif tagName in ("control", "text"):
 			if tagName == "text" and self._textParts:
@@ -303,7 +309,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 		The current tree (`mainNode`) is left untouched, as it might be in use
 		meanwhile from the main thread.
 		"""
-		parser = expat.ParserCreate('utf-8')
+		parser = expat.ParserCreate("utf-8")
 		parser.StartElementHandler = self._startElementHandler
 		parser.EndElementHandler = self._EndElementHandler
 		parser.CharacterDataHandler = self._CharacterDataHandler
@@ -315,7 +321,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self._textHasSurrogates = False
 		# trace[:] = []
 		try:
-			parser.Parse(XMLText.encode('utf-8'))
+			parser.Parse(XMLText.encode("utf-8"))
 			return self._parsedMainNode
 		finally:
 			self._parsedMainNode = None
@@ -441,6 +447,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 					log.info("VirtualBuffer has changed during analysis")
 				if notifyScheduler:
 					from . import webAppScheduler
+
 					webAppScheduler.scheduler.send(
 						eventName="updateNodeManager",
 						treeInterceptor=ti,
@@ -450,6 +457,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			self._ready = True
 			if notifyScheduler:
 				from . import webAppScheduler
+
 				webAppScheduler.scheduler.send(
 					eventName="nodeManagerUpdated",
 					nodeManager=self,
@@ -457,11 +465,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			return True
 
 	def _get_isReady(self):
-		if (
-			not self._ready
-			or not self.treeInterceptor
-			or not self.treeInterceptor.isReady
-		):
+		if not self._ready or not self.treeInterceptor or not self.treeInterceptor.isReady:
 			return False
 		return True
 
@@ -531,7 +535,6 @@ class NodeManager(baseObject.AutoPropertyObject):
 
 
 class NodeField(TrackedObject):
-
 	customText = ""
 
 	@classmethod
@@ -596,11 +599,11 @@ class NodeField(TrackedObject):
 			self.children = []
 		else:
 			raise ValueError(
-				f"Unexpected nodeType: {nodeType}")
-		self._previousTextNode = \
-			DeepCopyWeakRef(nodeManager.lastTextNode) \
-			if nodeManager.lastTextNode is not None \
-			else None
+				f"Unexpected nodeType: {nodeType}",
+			)
+		self._previousTextNode = (
+			DeepCopyWeakRef(nodeManager.lastTextNode) if nodeManager.lastTextNode is not None else None
+		)
 		if parent is not None:
 			self.index = len(parent.children)
 			parent.children.append(self)
@@ -619,7 +622,9 @@ class NodeField(TrackedObject):
 			return "Node text: %s" % repr(self.text)
 		elif hasattr(self, "control"):
 			return "Node %s: id=%s, className=%s" % (
-				self.tag, self.id, self.className
+				self.tag,
+				self.id,
+				self.className,
 			)
 		elif hasattr(self, "format"):
 			return "Node format"
@@ -717,7 +722,7 @@ class NodeField(TrackedObject):
 		limit=None,
 		sameNode=False,
 		matcher=None,
-		**kwargs
+		**kwargs,
 	):
 		"""Searches the current node and its sub-tree for a match with the given criteria.
 
@@ -842,10 +847,7 @@ class NodeField(TrackedObject):
 					limit=limit,
 				)
 			elif prevText != "":
-				if (
-					self.previousTextNode is not None
-					and prevText in self.previousTextNode.text
-				):
+				if self.previousTextNode is not None and prevText in self.previousTextNode.text:
 					matches = [self]
 				else:
 					return []
@@ -872,7 +874,7 @@ class NodeField(TrackedObject):
 				exclude=exclude,
 				relativePath=relativePath,
 				limit=limit,
-				**kwargs
+				**kwargs,
 			)
 			nodeList += childResult
 			if limit is not None:
@@ -880,7 +882,6 @@ class NodeField(TrackedObject):
 				if limit <= 0:
 					break
 		return nodeList
-
 
 	def searchSameNode(self, exclude=None, relativePath=None, limit=None, matcher=None, criteria=None):
 		"""Searches the current node and its sub-tree for elements satisfying all the criteria.
@@ -940,19 +941,19 @@ class NodeField(TrackedObject):
 
 	def walk(self, path):
 		"""Walk the node tree and return the destination node.
-	    Returns None if the given path cannot be walked.
-	    In the path expression, each character represents a step:
-	      - "b": (before) previous text in the document flow
-	      - "a": (after) next text in the document flow
-	      - "u": (up) parent node
-	      - "d": (down) first child node
-	      - "l": (left) previous sibling node
-	      - "r": (right) next sibling node
-	    Criteria expressions can be checked on the way. They are introduced by the
-	    non-moving step "c" (check) and are formatted as a Python dictionary literal.
-	    Additionally, regular steps can be expressed upper-case, in which case they are
-	    immediately followed by a criteria expression.
-	    They allow to walk in the given direction until the criteria are met.
+		Returns None if the given path cannot be walked.
+		In the path expression, each character represents a step:
+		  - "b": (before) previous text in the document flow
+		  - "a": (after) next text in the document flow
+		  - "u": (up) parent node
+		  - "d": (down) first child node
+		  - "l": (left) previous sibling node
+		  - "r": (right) next sibling node
+		Criteria expressions can be checked on the way. They are introduced by the
+		non-moving step "c" (check) and are formatted as a Python dictionary literal.
+		Additionally, regular steps can be expressed upper-case, in which case they are
+		immediately followed by a criteria expression.
+		They allow to walk in the given direction until the criteria are met.
 		"""
 		node = self
 		skipUntil = None
@@ -965,7 +966,7 @@ class NodeField(TrackedObject):
 					matches = node.searchNode(
 						exclude=step != "d",  # search sub-tree only when walking down.
 						limit=1,
-						**searchKwargs
+						**searchKwargs,
 					)
 					if matches:
 						node = matches[0]
@@ -979,7 +980,7 @@ class NodeField(TrackedObject):
 					if node is None:
 						return None
 					node = node.parent
-				elif step == "a": # First node with greater offset
+				elif step == "a":  # First node with greater offset
 					offset = node.offset
 					while True:
 						try:
@@ -1018,25 +1019,25 @@ class NodeField(TrackedObject):
 					index = index + 1
 					match = self.RELATIVE_PATH_CRITERIA.match(path[index:])
 					if not match:
-						log.error((
-							"Malformed criteria expression in relative path expression "
-							"at position {index}: {path}"
-						).format(**locals()))
+						log.error(
+							(
+								"Malformed criteria expression in relative path expression "
+								"at position {index}: {path}"
+							).format(**locals()),
+						)
 						return None
 					try:
 						searchKwargs = dict(_compileRelativePathCriteria(match.group()))
 					except (ValueError, SyntaxError) as e:
 						log.error(
-							"Invalid criteria in relative path expression "
-							f"at position {index} ({e}): {path}"
+							f"Invalid criteria in relative path expression at position {index} ({e}): {path}",
 						)
 						return None
 					skipUntil = index + match.end()
 					continue
 				else:
 					log.error(
-						f'Invalid step "{step}" at index {index}'
-						f' in path expression: "{path}"'
+						f'Invalid step "{step}" at index {index} in path expression: "{path}"',
 					)
 					return None
 				if node is None:
@@ -1055,7 +1056,7 @@ class NodeField(TrackedObject):
 		if not self.checkNodeManager():
 			return False
 		info = self.nodeManager.treeInterceptor.makeTextInfo(
-			textInfos.offsets.Offsets(self.offset, self.offset)
+			textInfos.offsets.Offsets(self.offset, self.offset),
 		)
 		self.nodeManager.treeInterceptor.selection = info
 		if self.nodeManager.callbackNodeMoveto is not None:
@@ -1098,7 +1099,9 @@ class NodeField(TrackedObject):
 			# Legacy pre-2024.3 fallback path: event-based resolution.
 			# This keeps URL-based matching retrocompatible for iframe-driven submodules.
 			return NVDAObjects.IAccessible.getNVDAObjectFromEvent(
-				docHandle, winUser.OBJID_CLIENT, objId
+				docHandle,
+				winUser.OBJID_CLIENT,
+				objId,
 			)
 		except Exception:
 			return None
@@ -1120,37 +1123,37 @@ class NodeField(TrackedObject):
 		winUser.setCursorPos(x, y)
 		mouseHandler.executeMouseMoveEvent(x, y)
 
-# 	def __lt__(self, node):
-# 		"""
-# 		Compare nodes based on their offset.
-# 		"""
-# 		if self.offset < node.offset:
-# 			return True
-# 		return False
-#
-# 	def __le__(self, node):
-# 		"""
-# 		Compare nodes based on their offset.
-# 		"""
-# 		if self.offset <= node.offset:
-# 			return True
-# 		return False
-#
-# 	def __gt__(self, node):
-# 		"""
-# 		Compare nodes based on their offset.
-# 		"""
-# 		if self.offset > node.offset:
-# 			return True
-# 		return False
-#
-# 	def __ge__(self, node):
-# 		"""
-# 		Compare nodes based on their offset.
-# 		"""
-# 		if self.offset >= node.offset:
-# 			return True
-# 		return False
+	# 	def __lt__(self, node):
+	# 		"""
+	# 		Compare nodes based on their offset.
+	# 		"""
+	# 		if self.offset < node.offset:
+	# 			return True
+	# 		return False
+	#
+	# 	def __le__(self, node):
+	# 		"""
+	# 		Compare nodes based on their offset.
+	# 		"""
+	# 		if self.offset <= node.offset:
+	# 			return True
+	# 		return False
+	#
+	# 	def __gt__(self, node):
+	# 		"""
+	# 		Compare nodes based on their offset.
+	# 		"""
+	# 		if self.offset > node.offset:
+	# 			return True
+	# 		return False
+	#
+	# 	def __ge__(self, node):
+	# 		"""
+	# 		Compare nodes based on their offset.
+	# 		"""
+	# 		if self.offset >= node.offset:
+	# 			return True
+	# 		return False
 
 	def __contains__(self, node):
 		children = self.children
@@ -1160,10 +1163,7 @@ class NodeField(TrackedObject):
 			for child in children:
 				if child == node:
 					return True
-				if (
-					child.offset <= start
-					and child.offset + child.size >= end
-				):
+				if child.offset <= start and child.offset + child.size >= end:
 					children = child.children
 					break
 			else:
@@ -1184,7 +1184,7 @@ class NodeField(TrackedObject):
 				pass
 		log.info("Txt is %s" % txt)
 		if len(txt) > 0:
-			if not txt.endswith('\n'):
+			if not txt.endswith("\n"):
 				txt += " "
 			return txt
 		if hasattr(self, "children"):
@@ -1197,7 +1197,7 @@ class NodeField(TrackedObject):
 		if not self.isReady():
 			return None
 		return self.nodeManager.treeInterceptor.makeTextInfo(
-			textInfos.offsets.Offsets(self.offset, self.offset + self.size)
+			textInfos.offsets.Offsets(self.offset, self.offset + self.size),
 		)
 
 	def getTreeInterceptorText(self):

@@ -23,7 +23,6 @@
 This module does not depend on NVDA, so that it can be unit tested.
 """
 
-
 from collections.abc import Iterable
 from enum import StrEnum
 from typing import Protocol, TypeVar
@@ -63,7 +62,6 @@ ALTERNATIVES_MODE_LABELS = {
 
 
 class _ResultLike(Protocol):
-
 	node: object
 	startOffset: int
 

@@ -20,7 +20,6 @@
 
 """Tests for `RuleManager.update`."""
 
-
 import unittest
 from unittest.mock import Mock
 
@@ -28,7 +27,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestRedundantUpdate(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()

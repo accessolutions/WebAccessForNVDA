@@ -20,7 +20,6 @@
 
 """Tests for `profiles` and layered embedded profile helpers."""
 
-
 import sys
 import types
 import unittest
@@ -86,36 +85,51 @@ def _installStubs():
 
 	fakeConf = FakeConf()
 	_installModuleStub("wx", {"CallAfter": lambda fn, *a, **kw: None})
-	_installModuleStub("api", {"getFocusObject": lambda: None, "getForegroundObject": lambda: SimpleNamespace(name="")})
+	_installModuleStub(
+		"api",
+		{"getFocusObject": lambda: None, "getForegroundObject": lambda: SimpleNamespace(name="")},
+	)
 	_installModuleStub("appModuleHandler", {"post_appSwitch": FakeExtensionPoint(), "runningTable": {}})
-	_installModuleStub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject})
+	_installModuleStub(
+		"baseObject",
+		{"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject},
+	)
 	_installModuleStub("braille")
 	_installModuleStub("controlTypes", {"Role": SimpleNamespace(DOCUMENT=1, FRAME=2, INTERNALFRAME=3)})
 	_installModuleStub("core")
 	_installModuleStub("globalVars")
 	_installModuleStub("NVDAState", {"shouldWriteToDisk": lambda: False})
 	_installModuleStub("scriptHandler")
-	_installModuleStub("speech", {"sayAll": SimpleNamespace(SayAllHandler=None), "speakTextInfo": lambda *a, **kw: None})
+	_installModuleStub(
+		"speech",
+		{"sayAll": SimpleNamespace(SayAllHandler=None), "speakTextInfo": lambda *a, **kw: None},
+	)
 	_installModuleStub("textInfos", {"POSITION_CARET": "caret"})
 	_installModuleStub("ui")
 	_installModuleStub("gui", {"mainFrame": SimpleNamespace(prePopup=lambda: None, postPopup=lambda: None)})
-	_installModuleStub("gui.configProfiles", {"ProfilesDialog": type("ProfilesDialog", (), {"__init__": lambda self: None})})
+	_installModuleStub(
+		"gui.configProfiles",
+		{"ProfilesDialog": type("ProfilesDialog", (), {"__init__": lambda self: None})},
+	)
 
 	configSpecMod = _installModuleStub("config.configSpec", {"latestSchemaVersion": 1})
 	profileUpgraderMod = _installModuleStub(
 		"config.profileUpgrader",
 		{"SCHEMA_VERSION_KEY": "schemaVersion", "upgrade": lambda p, v, f: None},
 	)
-	configMod = _installModuleStub("config", {
-		"conf": fakeConf,
-		"ProfileTrigger": FakeProfileTrigger,
-		"post_configReset": FakeExtensionPoint(),
-		"pre_configSave": FakeExtensionPoint(),
-		"post_configSave": FakeExtensionPoint(),
-		"post_configProfileSwitch": FakeExtensionPoint(),
-		"profileUpgrader": profileUpgraderMod,
-		"configSpec": configSpecMod,
-	})
+	configMod = _installModuleStub(
+		"config",
+		{
+			"conf": fakeConf,
+			"ProfileTrigger": FakeProfileTrigger,
+			"post_configReset": FakeExtensionPoint(),
+			"pre_configSave": FakeExtensionPoint(),
+			"post_configSave": FakeExtensionPoint(),
+			"post_configProfileSwitch": FakeExtensionPoint(),
+			"profileUpgrader": profileUpgraderMod,
+			"configSpec": configSpecMod,
+		},
+	)
 	configMod.__path__ = []
 
 	_installModuleStub("webAccess.lib")
@@ -158,16 +172,18 @@ def tearDownModule():
 
 
 class TestProfileDataHelpers(unittest.TestCase):
-
 	def test_mergeProfileData(self):
 		base = {"speech": {"synth": "espeak", "espeak": {"rate": 50}}, "braille": {"tether": "focus"}}
 		override = {"speech": {"espeak": {"rate": 70, "pitch": 40}}, "keyboard": {"echo": True}}
 		merged = webModuleMod._mergeProfileData(base, override)
-		self.assertEqual(merged, {
-			"speech": {"synth": "espeak", "espeak": {"rate": 70, "pitch": 40}},
-			"braille": {"tether": "focus"},
-			"keyboard": {"echo": True},
-		})
+		self.assertEqual(
+			merged,
+			{
+				"speech": {"synth": "espeak", "espeak": {"rate": 70, "pitch": 40}},
+				"braille": {"tether": "focus"},
+				"keyboard": {"echo": True},
+			},
+		)
 		# Inputs are not mutated
 		self.assertEqual(base["speech"]["espeak"]["rate"], 50)
 		self.assertNotIn("keyboard", base)
@@ -218,11 +234,17 @@ class _WeakRefObj:
 
 
 class TestProfileManagerLogic(unittest.TestCase):
-
 	def setUp(self):
 		configMod.conf._nvdaProfiles = [
-			"rootMod", "subMod", "rootPageType", "subPageType",
-			"outerZone", "innerZone", "rootCode", "subCode", "pushed",
+			"rootMod",
+			"subMod",
+			"rootPageType",
+			"subPageType",
+			"outerZone",
+			"innerZone",
+			"rootCode",
+			"subCode",
+			"pushed",
 		]
 		self.manager = profiles.ProfileManager()
 
@@ -309,17 +331,20 @@ class TestProfileManagerLogic(unittest.TestCase):
 			webModules=(root, sub),
 		)
 		resolved = self.manager._resolve(ctx)
-		self.assertEqual(resolved, [
-			"rootMod",
-			"subMod",
-			"rootPageType",
-			"subPageType",
-			"outerZone",
-			"innerZone",
-			"rootCode",
-			"subCode",
-			"pushed",
-		])
+		self.assertEqual(
+			resolved,
+			[
+				"rootMod",
+				"subMod",
+				"rootPageType",
+				"subPageType",
+				"outerZone",
+				"innerZone",
+				"rootCode",
+				"subCode",
+				"pushed",
+			],
+		)
 
 
 if __name__ == "__main__":

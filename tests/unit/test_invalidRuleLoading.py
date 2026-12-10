@@ -20,14 +20,12 @@
 
 """Tests for loading a layer containing invalid rules."""
 
-
 import unittest
 
 from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestInvalidRuleLoading(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()

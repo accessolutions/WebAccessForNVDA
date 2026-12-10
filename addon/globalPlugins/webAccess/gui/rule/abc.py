@@ -28,7 +28,6 @@ from .. import ContextualSettingsPanel
 
 
 class RuleAwarePanelBase(ContextualSettingsPanel, metaclass=guiHelper.SIPABCMeta):
-
 	def getRuleData(self):
 		return self.context.setdefault("data", {}).setdefault("rule", {})
 

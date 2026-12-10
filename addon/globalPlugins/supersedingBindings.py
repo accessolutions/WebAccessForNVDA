@@ -58,7 +58,6 @@ script_quickNavToNextResultLevel2.supersedes = {"kb:pagedown": "moveByPage_forwa
 ```
 """
 
-
 __version__ = "2021.03.29"
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 __license__ = "GPL"
@@ -74,7 +73,6 @@ MONKEY_PATCH_ATTR_NAME = "_supersedingBindings__monkeyPatched"
 
 
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
-
 	def __init__(self):
 		super().__init__()
 		# Monkey-patch the User Global Gesture Map

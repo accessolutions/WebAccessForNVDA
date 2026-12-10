@@ -20,7 +20,6 @@
 
 """Web Access addons data store."""
 
-
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
@@ -31,7 +30,6 @@ from . import DispatchStore, Store
 
 
 class AddonsStore(DispatchStore):
-
 	def __init__(self, *args, **kwargs):
 		if not "name" in kwargs:
 			kwargs["name"] = "addons"
@@ -68,10 +66,7 @@ class AddonsStore(DispatchStore):
 		if operation in ("create", "mask"):
 			return False
 		if operation == "update":
-			return (
-				config.conf["webAccess"]["devMode"]
-				and config.conf["webAccess"]["writeInAddons"]
-			)
+			return config.conf["webAccess"]["devMode"] and config.conf["webAccess"]["writeInAddons"]
 		return Store.supports(self, operation, **kwargs)
 
 	# Defaults to read-only.

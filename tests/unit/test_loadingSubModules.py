@@ -20,7 +20,6 @@
 
 """Tests for `SubModules`."""
 
-
 import sys
 import unittest
 from types import SimpleNamespace
@@ -30,7 +29,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestSubModules(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()
@@ -47,9 +45,14 @@ class TestSubModules(unittest.TestCase):
 		self.children = []
 		handler = sys.modules["webAccess.webModuleHandler"]
 		patches = (
-			patch.object(handler, "getCatalog", create=True, return_value=[
-				("ref1", {"name": "Child"}),
-			]),
+			patch.object(
+				handler,
+				"getCatalog",
+				create=True,
+				return_value=[
+					("ref1", {"name": "Child"}),
+				],
+			),
 			patch.object(handler, "getWebModule", create=True, side_effect=self._getWebModule),
 			patch.object(self.rh.wx, "CallAfter", create=True, side_effect=lambda func: func()),
 		)

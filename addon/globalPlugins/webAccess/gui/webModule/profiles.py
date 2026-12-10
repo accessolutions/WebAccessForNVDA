@@ -20,10 +20,7 @@
 
 """Embedded profiles manager dialog for a WebModule."""
 
-
-__authors__ = (
-	"André-Abush Clause <a.clause@accessolutions.fr>",
-)
+__authors__ = ("André-Abush Clause <a.clause@accessolutions.fr>",)
 
 
 from collections import OrderedDict
@@ -45,10 +42,7 @@ addonHandler.initTranslation()
 def _ruleReferencesProfile(rule, key: str) -> bool:
 	if rule.properties.profile == key:
 		return True
-	return any(
-		criteria.properties.dump().get("profile") == key
-		for criteria in rule.criteria
-	)
+	return any(criteria.properties.dump().get("profile") == key for criteria in rule.criteria)
 
 
 def _clearWebModuleConfigProfile(webModule: WebModule) -> None:
@@ -89,10 +83,7 @@ def propagateProfileRename(
 	"""
 	mgr = webModule.ruleManager
 	writableLayer = webModule.getWritableLayer().name
-	dependents = [
-		rule for rule in mgr.getRules()
-		if _ruleReferencesProfile(rule, oldKey)
-	]
+	dependents = [rule for rule in mgr.getRules() if _ruleReferencesProfile(rule, oldKey)]
 	if not dependents:
 		return None
 	sameLayer = sorted(
@@ -110,21 +101,19 @@ def propagateProfileRename(
 			_('The embedded profile "{oldName}" is referred to by the following rules:\n{rules}').format(
 				oldName=oldKey,
 				rules="\n".join(f"  - {dependent.name}" for dependent in sameLayer),
-			)
+			),
 		)
 	if otherLayers:
 		parts.append(
 			# Translators: A mention upon renaming an embedded profile referred to by rules in other layers
 			_("Rules of other layers referring to it, which will not be updated:\n{rules}").format(
-				rules="\n".join(
-					f"  - {dependent.name} ({dependent.layer})" for dependent in otherLayers
-				),
-			)
+				rules="\n".join(f"  - {dependent.name} ({dependent.layer})" for dependent in otherLayers),
+			),
 		)
 	if webModuleHandler.hasCustomModule(webModule.name):
 		parts.append(
 			# Translators: A mention upon renaming an embedded profile of a WebModule having Python code
-			_("The Python code of this WebModule may also refer to this profile by its name.")
+			_("The Python code of this WebModule may also refer to this profile by its name."),
 		)
 	if sameLayer:
 		# Translators: A prompt upon renaming an embedded profile referred to by rules
@@ -155,7 +144,6 @@ def propagateProfileRename(
 
 
 class Dialog(ContextualDialog):
-
 	def __init__(self, parent, modal: bool = False):
 		self._modal = modal
 		super().__init__(
@@ -250,11 +238,13 @@ class Dialog(ContextualDialog):
 		}
 		previousKey = self.getSelectedProfileKey()
 		keys = self.profileKeys = tuple(webModule.getProfileKeys())
-		self.profilesList.SetItems([
-			# Translators: An embedded profile defined in a read-only layer, in the Embedded Profiles Manager
-			_("{name} (inherited)").format(name=key) if key in self.lockedKeys else key
-			for key in keys
-		])
+		self.profilesList.SetItems(
+			[
+				# Translators: An embedded profile defined in a read-only layer, in the Embedded Profiles Manager
+				_("{name} (inherited)").format(name=key) if key in self.lockedKeys else key
+				for key in keys
+			],
+		)
 		targetKey = selectKey if selectKey is not None else previousKey
 		if targetKey in keys:
 			self.profilesList.Selection = keys.index(targetKey)
@@ -301,17 +291,21 @@ class Dialog(ContextualDialog):
 				)
 				value = key
 				continue
-			if key in config.conf.listProfiles() and messageBox(
-				# Translators: A warning in the Embedded Profiles Manager dialog
-				_(
-					"An NVDA profile with this name exists. "
-					"The embedded profile will take precedence. Do you want to continue?"
-				),
-				# Translators: The title of a warning dialog
-				_("Warning"),
-				wx.YES_NO | wx.ICON_WARNING,
-				self,
-			) != wx.YES:
+			if (
+				key in config.conf.listProfiles()
+				and messageBox(
+					_(
+						# Translators: A warning in the Embedded Profiles Manager dialog
+						"An NVDA profile with this name exists. "
+						"The embedded profile will take precedence. Do you want to continue?",
+					),
+					# Translators: The title of a warning dialog
+					_("Warning"),
+					wx.YES_NO | wx.ICON_WARNING,
+					self,
+				)
+				!= wx.YES
+			):
 				value = key
 				continue
 			return key
@@ -403,13 +397,15 @@ class Dialog(ContextualDialog):
 		webModule = self.context["webModule"]
 		parts = [
 			# Translators: A confirmation prompt in the Embedded Profiles Manager dialog
-			_("Are you sure you want to delete this embedded profile?") + f"\n\n{key}"
+			_("Are you sure you want to delete this embedded profile?") + f"\n\n{key}",
 		]
 		style = wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
 		if (webModule.configProfile or None) == key:
 			parts.append(
-				# Translators: A mention in the confirmation prompt upon deleting an embedded profile
-				_("This profile is currently selected as the default configuration profile of the web module.")
+				_(
+					# Translators: A mention in the confirmation prompt upon deleting an embedded profile
+					"This profile is currently selected as the default configuration profile of the web module.",
+				),
 			)
 			style = wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
 		dependents = sorted(
@@ -418,22 +414,25 @@ class Dialog(ContextualDialog):
 		)
 		if dependents:
 			parts.append(
-				# Translators: A mention in the confirmation prompt upon deleting an embedded profile
 				_(
+					# Translators: A mention in the confirmation prompt upon deleting an embedded profile
 					"This profile is referred to by the following rules:\n{rules}\n"
-					"These references will be considered as not matched."
-				).format(rules="\n".join(
-					f"  - {dependent.name} ({dependent.layer})" for dependent in dependents
-				))
+					"These references will be considered as not matched.",
+				).format(
+					rules="\n".join(f"  - {dependent.name} ({dependent.layer})" for dependent in dependents),
+				),
 			)
 			style = wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
-		if messageBox(
-			"\n\n".join(parts),
-			# Translators: The title of a confirmation prompt
-			_("Confirm Deletion"),
-			style,
-			self,
-		) != wx.YES:
+		if (
+			messageBox(
+				"\n\n".join(parts),
+				# Translators: The title of a confirmation prompt
+				_("Confirm Deletion"),
+				style,
+				self,
+			)
+			!= wx.YES
+		):
 			return
 		webModule = getEditableWebModule(webModule)
 		if not webModule:

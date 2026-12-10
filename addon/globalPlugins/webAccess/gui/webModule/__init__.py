@@ -39,9 +39,7 @@ addonHandler.initTranslation()
 def promptDelete(webModule: WebModule):
 	msg = (
 		# Translators: Prompt before deleting a web module.
-		_("Do you really want to delete this web module?")
-		+ os.linesep
-		+ str(webModule.name)
+		_("Do you really want to delete this web module?") + os.linesep + str(webModule.name)
 	)
 	if config.conf["webAccess"]["devMode"]:
 		msg += " ({})".format("/".join(layer.name for layer in webModule.layers))
@@ -49,16 +47,23 @@ def promptDelete(webModule: WebModule):
 	if len(webModule.layers) == 1:
 		dependents = getSubModuleDependents(webModule.name)
 		if dependents:
-			# Translators: A mention in the prompt before deleting a web module used as a sub-module.
-			msg += os.linesep + os.linesep + _(
-				"It is loaded as a sub-module by the following rules:\n{rules}\n"
-				"These rules will no longer load any sub-module."
-			).format(rules="\n".join(f"  - {name}" for name in dependents))
-	return messageBox(
-		parent=gui.mainFrame,
-		message=msg,
-		style=wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
-	) == wx.YES
+			msg += (
+				os.linesep
+				+ os.linesep
+				+ _(
+					# Translators: A mention in the prompt before deleting a web module used as a sub-module.
+					"It is loaded as a sub-module by the following rules:\n{rules}\n"
+					"These rules will no longer load any sub-module.",
+				).format(rules="\n".join(f"  - {name}" for name in dependents))
+			)
+	return (
+		messageBox(
+			parent=gui.mainFrame,
+			message=msg,
+			style=wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING,
+		)
+		== wx.YES
+	)
 
 
 def getSubModuleDependents(name: str) -> list[str]:
@@ -68,6 +73,7 @@ def getSubModuleDependents(name: str) -> list[str]:
 	"""
 	from ... import webModuleHandler
 	from ...ruleHandler.references import findSubModuleDependents
+
 	devMode = config.conf["webAccess"]["devMode"]
 	dependents = []
 	for other in webModuleHandler.getWebModules():
@@ -99,11 +105,14 @@ def promptMask(webModule: WebModule):
 It cannot be modified at its current location.
 
 Do you want to make a copy in your scratchpad?
-"""
+""",
 	).format(addonSummary=addonSummary)
-	return messageBox(
-		parent=gui.mainFrame,
-		message=msg,
-		caption=_("Warning"),
-		style=wx.ICON_WARNING | wx.YES | wx.NO
-	) == wx.YES
+	return (
+		messageBox(
+			parent=gui.mainFrame,
+			message=msg,
+			caption=_("Warning"),
+			style=wx.ICON_WARNING | wx.YES | wx.NO,
+		)
+		== wx.YES
+	)

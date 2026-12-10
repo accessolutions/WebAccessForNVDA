@@ -99,17 +99,16 @@ def getSummary(context, data):
 		# Translators: A mention on the Rule summary report
 		return _("No rule type selected.")
 	parts = []
-	parts.append("{} {}".format(
-		stripAccel(SHARED_LABELS["type"]),
-		ruleTypes.ruleTypeLabels.get(ruleType, "")
-	))
+	parts.append(
+		"{} {}".format(
+			stripAccel(SHARED_LABELS["type"]),
+			ruleTypes.ruleTypeLabels.get(ruleType, ""),
+		),
+	)
 
 	# Gestures
 	if ruleType in ruleTypes.ACTION_TYPES:
-		subParts = [
-			"  " + label
-			for label in getGesturesSummary(context, data.get("gestures", {}))
-		]
+		subParts = ["  " + label for label in getGesturesSummary(context, data.get("gestures", {}))]
 		if subParts:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("{section}:").format(section=GesturesPanel.title))
@@ -121,7 +120,7 @@ def getSummary(context, data):
 	for prop in props:
 		subParts.append(
 			# Translators: A mention on the Rule Summary report
-			"  " + _("{field}: {value}").format(field=prop.displayName, value=prop.displayValue)
+			"  " + _("{field}: {value}").format(field=prop.displayName, value=prop.displayValue),
 		)
 	if subParts:
 		# Translators: The label for a section on the Rule Summary report
@@ -135,18 +134,26 @@ def getSummary(context, data):
 		if len(criteriaSets) == 1:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Criteria:"))
-			parts.append(criteriaEditor.getSummary(
-				context, criteriaSets[0], indent="  ", ruleData=data
-			))
+			parts.append(
+				criteriaEditor.getSummary(
+					context,
+					criteriaSets[0],
+					indent="  ",
+					ruleData=data,
+				),
+			)
 		else:
 			# Translators: The label for a section on the Rule Summary report
 			parts.append(_("Multiple criteria sets:"))
 			mode = AlternativesMode(data.get("alternativesMode", AlternativesMode.FIRST.value))
-			# Translators: A mention on the Rule Summary report
-			subParts.append("  " + _("{field}: {value}").format(
-				field=stripAccelAndColon(ALTERNATIVES_MODE_LABEL),
-				value=mode.displayString,
-			))
+			subParts.append(
+				"  "
+				# Translators: A mention on the Rule Summary report
+				+ _("{field}: {value}").format(
+					field=stripAccelAndColon(ALTERNATIVES_MODE_LABEL),
+					value=mode.displayString,
+				),
+			)
 			for index, alternative in enumerate(criteriaSets):
 				name = alternative.get("name")
 				if name:
@@ -156,9 +163,15 @@ def getSummary(context, data):
 					# Translators: The label for a section on the Rule Summary report
 					altHeader = _("Alternative #{index}:").format(index=index + 1)
 				subParts.append("  " + altHeader)
-				subParts.append(criteriaEditor.getSummary(
-					context, alternative, indent="    ", condensed=True, ruleData=data
-				))
+				subParts.append(
+					criteriaEditor.getSummary(
+						context,
+						alternative,
+						indent="    ",
+						condensed=True,
+						ruleData=data,
+					),
+				)
 		parts.extend(subParts)
 	return "\n".join(parts)
 
@@ -174,28 +187,27 @@ def supportsSimpleMode(context):
 
 
 class RuleEditorTreeContextualPanel(RuleAwarePanelBase, TreeContextualPanel):
-
 	def getData(self):
 		return self.getRuleData()
 
 	def confirmRuleTypeChange(self):
 		data = self.getRuleData()
-		if any(
-			criteriaEditor.isDualNode(alternative)
-			for alternative in data.get("criteria", [])
-		):
-			if messageBox(
-				_(
-					#Translators: A prompt for confirmation on the Rule editor
-					"""This will delete your End Criteria choices.
+		if any(criteriaEditor.isDualNode(alternative) for alternative in data.get("criteria", [])):
+			if (
+				messageBox(
+					_(
+						# Translators: A prompt for confirmation on the Rule editor
+						"""This will delete your End Criteria choices.
 
-Do you want to proceed?"""
-				),
-				# Translators: The title of a prompt for confirmation on the Rule editor
-				caption=_("Rule Type change"),
-				style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
-				parent=self,
-			) != wx.YES:
+Do you want to proceed?""",
+					),
+					# Translators: The title of a prompt for confirmation on the Rule editor
+					caption=_("Rule Type change"),
+					style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
+					parent=self,
+				)
+				!= wx.YES
+			):
 				return False
 			for alternative in data["criteria"]:
 				if criteriaEditor.isDualNode(alternative):
@@ -225,7 +237,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
 		item = self.ruleType = wx.Choice(
 			self,
-			choices=list(ruleTypes.ruleTypeLabels.values())
+			choices=list(ruleTypes.ruleTypeLabels.values()),
 		)
 		item.Bind(wx.EVT_CHOICE, self.onRuleType_choice)
 		# todo: change tooltip's text
@@ -295,8 +307,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		value = data["name"] = self.ruleName.Value.strip()
 		prm = self.categoryParams
 		for index, childPrm in enumerate(
-			child.categoryParams
-			for child in prm.tree.getTreeNodeInfo(prm.treeNode).children
+			child.categoryParams for child in prm.tree.getTreeNodeInfo(prm.treeNode).children
 		):
 			if childPrm.fieldName == "name":
 				break
@@ -318,8 +329,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		self.refreshSummary()
 		prm = self.categoryParams
 		for index, childPrm in enumerate(
-			child.categoryParams
-			for child in prm.tree.getTreeNodeInfo(prm.treeNode).children
+			child.categoryParams for child in prm.tree.getTreeNodeInfo(prm.treeNode).children
 		):
 			if childPrm.fieldName == "type":
 				break
@@ -329,9 +339,14 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		nodeId = prm.tree.getXChild(prm.treeNode, index)
 		nodeInfo = prm.tree.getTreeNodeInfo(nodeId)
 		cls = nodeInfo.categoryClass.func  # This is a partial
-		prm.tree.updateNodeText(nodeId, cls.getTreeNodeLabel(
-			childPrm.fieldDisplayName, value, childPrm.editorChoices
-		))
+		prm.tree.updateNodeText(
+			nodeId,
+			cls.getTreeNodeLabel(
+				childPrm.fieldDisplayName,
+				value,
+				childPrm.editorChoices,
+			),
+		)
 		self.onRuleType_change()
 
 	def getTypeFieldValue(self):
@@ -365,7 +380,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 				# Translators: The title of a message dialog
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=self
+				parent=self,
 			)
 			self.ruleType.SetFocus()
 			return False
@@ -380,7 +395,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 				message=_("You must choose a name for this rule"),
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=self
+				parent=self,
 			)
 			self.ruleName.SetFocus()
 			return False
@@ -401,14 +416,14 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 		if newName != prevName:
 			if getRuleNameError(newName) is not None:
 				messageBox(
-					# Translators: Error message when the name of a rule contains a forbidden character
 					message=_(
+						# Translators: Error message when the name of a rule contains a forbidden character
 						'A rule name cannot contain "&" nor "|", nor start with "!", '
-						"as other rules could not refer to it."
+						"as other rules could not refer to it.",
 					),
 					caption=_("Error"),
 					style=wx.ICON_ERROR | wx.OK,
-					parent=self
+					parent=self,
 				)
 				self.ruleName.SetFocus()
 				return False
@@ -423,24 +438,28 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 					message=_("There already is another rule with the same name."),
 					caption=_("Error"),
 					style=wx.ICON_ERROR | wx.OK,
-					parent=self
+					parent=self,
 				)
 				return False
 			homonyms = findCaseInsensitiveHomonyms(
 				newName,
-				(name for name in mgr._layers.get(layer, {}) if name != prevName)
+				(name for name in mgr._layers.get(layer, {}) if name != prevName),
 			)
-			if homonyms and messageBox(
-				message=_(
-					# Translators: A prompt when another rule has the same name, differing only by case
-					"Another rule has a similar name, differing only by case: {names}\n\n"
-					"Keep this name anyway?"
-				).format(names=", ".join(homonyms)),
-				# Translators: The title of a message dialog
-				caption=_("Warning"),
-				style=wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
-				parent=self
-			) != wx.YES:
+			if (
+				homonyms
+				and messageBox(
+					message=_(
+						# Translators: A prompt when another rule has the same name, differing only by case
+						"Another rule has a similar name, differing only by case: {names}\n\n"
+						"Keep this name anyway?",
+					).format(names=", ".join(homonyms)),
+					# Translators: The title of a message dialog
+					caption=_("Warning"),
+					style=wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+					parent=self,
+				)
+				!= wx.YES
+			):
 				self.ruleName.SetFocus()
 				return False
 		return True
@@ -484,7 +503,8 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		gbSizer.Add(item, pos=(row, 0))
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
 		item = self.alternativesModeChoice = wx.Choice(
-			self, choices=[mode.displayString for mode in AlternativesMode]
+			self,
+			choices=[mode.displayString for mode in AlternativesMode],
 		)
 		item.Bind(wx.EVT_CHOICE, self.onAlternativesModeChoice)
 		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
@@ -552,7 +572,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 
 	def initData_alternatives(self) -> None:
 		mode = AlternativesMode(
-			self.getRuleData().get("alternativesMode", AlternativesMode.FIRST.value)
+			self.getRuleData().get("alternativesMode", AlternativesMode.FIRST.value),
 		)
 		self.alternativesModeChoice.Selection = tuple(AlternativesMode).index(mode)
 		self.updateCriteriaList(self.context.pop("AlternativesPanel.initialIndex", None))
@@ -592,16 +612,13 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 	def isValid(self):
 		self.updateData()
 		data = self.getData()
-		if not data or any(
-			not crit.get("selector")
-			for crit in data
-		):
+		if not data or any(not crit.get("selector") for crit in data):
 			messageBox(
 				# Translators: An error message on the Rule Editor
 				message=_("You must choose at least one criteria."),
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=self
+				parent=self,
 			)
 			return False
 		return True
@@ -612,10 +629,12 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		if index == wx.NOT_FOUND:
 			wx.Bell()
 			return
-		data = {"webAccess.criteria" : self.getData()[index]}
+		data = {"webAccess.criteria": self.getData()[index]}
 		import json
+
 		data = json.dumps(data, indent=4)
 		import api
+
 		if api.copyToClip(data):
 			# Translators: A message from the Rule Editor dialog
 			ui.message(_("Criteria data copied to clipboard"))
@@ -624,11 +643,13 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 
 	def pasteAlternative(self):
 		import api
+
 		data = api.getClipData()
 		if not data:
 			wx.Bell()
 			return
 		import json
+
 		try:
 			data = json.loads(data)
 		except Exception:
@@ -691,15 +712,14 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		if keyCode == wx.WXK_DELETE and mods == wx.MOD_NONE:
 			self.onDeleteCriteria()
 			return
-		elif (
-			keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
-			and mods == wx.MOD_CONTROL
-		):
+		elif keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_CONTROL:
 			self.copyAlternative()
 			return
 		elif (
-			keyCode == ord("V") and mods == wx.MOD_CONTROL
-			or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_SHIFT
+			keyCode == ord("V")
+			and mods == wx.MOD_CONTROL
+			or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
+			and mods == wx.MOD_SHIFT
 		):
 			self.pasteAlternative()
 			return
@@ -729,9 +749,11 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		# `context["new"]` now tells whether the alternative is new, not the rule
 		context["ruleIsNew"] = bool(self.context.get("new"))
 		context["new"] = True
-		itemData = context["data"]["criteria"] = OrderedDict({
-			"criteriaIndex": len(self.getData())
-		})
+		itemData = context["data"]["criteria"] = OrderedDict(
+			{
+				"criteriaIndex": len(self.getData()),
+			},
+		)
 		if pastedData:
 			itemData.update(pastedData)
 		if criteriaEditor.show(context, parent=self):
@@ -763,13 +785,17 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		if index == wx.NOT_FOUND:
 			wx.Bell()
 			return
-		if messageBox(
-			# Translator: A confirmation prompt on the Rule editor
-			_("Are you sure you want to delete this alternative?"),
-			# Translator: The title for a confirmation prompt on the Rule editor
-			_("Confirm Deletion"),
-			wx.YES | wx.NO | wx.CANCEL | wx.ICON_QUESTION, self
-		) == wx.YES:
+		if (
+			messageBox(
+				# Translator: A confirmation prompt on the Rule editor
+				_("Are you sure you want to delete this alternative?"),
+				# Translator: The title for a confirmation prompt on the Rule editor
+				_("Confirm Deletion"),
+				wx.YES | wx.NO | wx.CANCEL | wx.ICON_QUESTION,
+				self,
+			)
+			== wx.YES
+		):
 			del self.getData()[index]
 			self.onCriteriaChange(Change.DELETION, index)
 
@@ -815,7 +841,6 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 
 
 class GesturesPanel(GesturesPanelBase, RuleEditorTreeContextualPanel):
-
 	def delete(self):
 		wx.Bell()
 
@@ -829,7 +854,6 @@ class GesturesPanel(GesturesPanelBase, RuleEditorTreeContextualPanel):
 
 
 class PropertiesPanel(PropertiesPanelBase, RuleEditorTreeContextualPanel):
-
 	# Called by SinglePropertyEditorPanelBase.initData
 	def initData_properties(self):
 		self.props = Properties(self.context, self.getData())
@@ -841,7 +865,7 @@ class PropertiesPanel(PropertiesPanelBase, RuleEditorTreeContextualPanel):
 		# Refreshing all child nodes is too slow for quick editing
 		prm.tree.updateNodeText(
 			prm.tree.getXChild(prm.treeNode, tuple(p.name for p in self.props).index(self.prop.name)),
-			PropertyChildPanel.getTreeNodeLabelForProp(self.prop)
+			PropertyChildPanel.getTreeNodeLabelForProp(self.prop),
 		)
 
 
@@ -850,7 +874,6 @@ class RuleEditorSingleFieldChildPanel(SingleFieldEditorPanelBase, RuleEditorTree
 
 
 class RuleTypeChildPanel(RuleEditorSingleFieldChildPanel):
-
 	def onEditor_change(self):
 		super().onEditor_change()
 		self.onRuleType_change()
@@ -868,7 +891,6 @@ class RuleTypeChildPanel(RuleEditorSingleFieldChildPanel):
 
 
 class AlternativeChildPanel(AlternativesPanel):
-
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		self.settingsSizer = gbSizer = wx.GridBagSizer()
@@ -941,8 +963,6 @@ class AlternativeChildPanel(AlternativesPanel):
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, col))
 
-
-
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.editButton.SetFocus()
 
@@ -981,9 +1001,8 @@ class AlternativeChildPanel(AlternativesPanel):
 class PropertyChildPanel(
 	SinglePropertyEditorPanelBase,
 	RuleEditorSingleFieldChildPanel,
-	RuleEditorTreeContextualPanel
+	RuleEditorTreeContextualPanel,
 ):
-
 	def __init__(self, *args, prop: Property = None, **kwargs):
 		self.prop: Property = prop
 		super().__init__(*args, **kwargs)
@@ -1002,7 +1021,6 @@ class PropertyChildPanel(
 
 
 class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
-
 	# Simple mode of the Rule editor, and Rule wizard
 	searchModeAvailable = False
 
@@ -1031,9 +1049,14 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 		self.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
 
 	def getData(self):
-		return self.getRuleData().setdefault(
-			"criteria", [{}]
-		)[0].setdefault("selector", {})
+		return (
+			self.getRuleData()
+			.setdefault(
+				"criteria",
+				[{}],
+			)[0]
+			.setdefault("selector", {})
+		)
 
 	def initData(self, context):
 		super().initData(context)
@@ -1072,7 +1095,6 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 
 
 class SimpleSummaryCriteriaPanel(AlternativeChildPanel):
-
 	def makeSettings_buttons(self, gbSizer, row, col):
 		super().makeSettings_buttons(gbSizer, row, col, full=False)
 
@@ -1095,7 +1117,6 @@ class SimpleSummaryCriteriaPanel(AlternativeChildPanel):
 
 
 class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
-
 	# Translators: The label for a category in the rule editor
 	title = _("Criteria")
 
@@ -1171,13 +1192,12 @@ class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
 
 
 class RuleEditorDialog(TreeMultiCategorySettingsDialog):
-
 	INITIAL_SIZE = (750, 520)
 	categoryInitList = [
-		(GeneralPanel, 'getGeneralChildren'),
-		(AlternativesPanel, 'getAlternativesChildren'),
-		(GesturesPanel, 'getGesturesChildren'),
-		(PropertiesPanel, 'getPropertiesChildren'),
+		(GeneralPanel, "getGeneralChildren"),
+		(AlternativesPanel, "getAlternativesChildren"),
+		(GesturesPanel, "getGesturesChildren"),
+		(PropertiesPanel, "getPropertiesChildren"),
 	]
 	categoryClasses = [
 		GeneralPanel,
@@ -1190,10 +1210,10 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 		self.simpleMode = simpleMode
 		if simpleMode:
 			self.categoryInitList = [
-				(GeneralPanel, 'getGeneralChildren'),
-				(SimpleCriteriaPanel, 'getSimpleCriteriaChildren'),
-				(GesturesPanel, 'getGesturesChildren'),
-				(PropertiesPanel, 'getPropertiesChildren'),
+				(GeneralPanel, "getGeneralChildren"),
+				(SimpleCriteriaPanel, "getSimpleCriteriaChildren"),
+				(GesturesPanel, "getGesturesChildren"),
+				(PropertiesPanel, "getPropertiesChildren"),
 			]
 			self.categoryClasses = [
 				GeneralPanel,
@@ -1213,9 +1233,11 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			TreeNodeInfo(
 				partial(cls, editorType=editorType),
 				title=cls.getTreeNodeLabel(
-					prm.fieldDisplayName, data.get(prm.fieldName), prm.editorChoices
+					prm.fieldDisplayName,
+					data.get(prm.fieldName),
+					prm.editorChoices,
 				),
-				categoryParams=prm
+				categoryParams=prm,
 			)
 			for cls, editorType, prm in (
 				(
@@ -1225,7 +1247,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 						editorChoices=ruleTypes.ruleTypeLabels,
 						fieldDisplayName=SHARED_LABELS["type"],
 						fieldName="type",
-					)
+					),
 				),
 				(
 					RuleEditorSingleFieldChildPanel,
@@ -1233,7 +1255,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 					RuleEditorSingleFieldChildPanel.CategoryParams(
 						fieldDisplayName=SHARED_LABELS["name"],
 						fieldName="name",
-					)
+					),
 				),
 			)
 		)
@@ -1244,7 +1266,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			TreeNodeInfo(
 				cls,
 				title=cls.getTreeNodeLabel(data),
-				categoryParams=cls.CategoryParams()
+				categoryParams=cls.CategoryParams(),
 			)
 			for data in self.getData().get("criteria", [])
 		)
@@ -1283,13 +1305,13 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 		if context.get("new"):
 			if ruleManager.parentZone is not None:
 				# Translators: A title of the rule editor
-				title = (_("Sub Module {} - New Rule").format(webModule.name))
+				title = _("Sub Module {} - New Rule").format(webModule.name)
 			elif ruleManager.subModules.all():
 				# Translators: A title of the rule editor
-				title = (_("Root Module {} - New Rule").format(webModule.name))
+				title = _("Root Module {} - New Rule").format(webModule.name)
 			else:
 				# Translators: A title of the rule editor
-				title = (_("Web Module {} - New Rule").format(webModule.name))
+				title = _("Web Module {} - New Rule").format(webModule.name)
 			nodeManager = ruleManager.nodeManager
 			if nodeManager:
 				node = nodeManager.getCaretNode()
@@ -1321,20 +1343,20 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 				layerName = context["rule"].layer
 			title += f" ({layerName})"
 		self.SetTitle(title)
-		if (
-			fromWizardPage is not None or reload is not None
-		) and data.get("criteria") == [{"selector": {}}]:
+		if (fromWizardPage is not None or reload is not None) and data.get("criteria") == [{"selector": {}}]:
 			del data["criteria"]
 		super().initData(context)
 		if fromWizardPage is not None or reload is not None:
 			if fromWizardPage is not None:
-				treePath = ({
-					"GeneralPage": 0,
-					"ContextPage": 1,
-					"CriteriaPage": 1,
-					"GesturesPage": 2,
-					"PropertiesPage": 3,
-				}[fromWizardPage],)
+				treePath = (
+					{
+						"GeneralPage": 0,
+						"ContextPage": 1,
+						"CriteriaPage": 1,
+						"GesturesPage": 2,
+						"PropertiesPage": 3,
+					}[fromWizardPage],
+				)
 				treeFocus = True
 			else:
 				treePath = reload["tree.path"]
@@ -1364,7 +1386,8 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			cat = self.currentCategory
 			if isinstance(cat, SimpleCriteriaPanel):
 				[
-					child for child in cat.shownPanel.GetChildren()
+					child
+					for child in cat.shownPanel.GetChildren()
 					if isinstance(child, wx.Control) and child.CanAcceptFocusFromKeyboard()
 				][index].SetFocus()
 
@@ -1374,6 +1397,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 		mods = evt.GetModifiers()
 		if keyCode == wx.WXK_F8 and mods == wx.MOD_NONE:
 			from ..inspector import show
+
 			try:
 				node = self.context["webModule"].ruleManager.nodeManager.getCaretNode().parent
 			except Exception:
@@ -1394,16 +1418,15 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 				cat.updateData()
 				cat.summaryPanel.copyAlternative()
 				return
-			elif (
-				isinstance(cat, (AlternativesPanel, SimpleCriteriaPanel))
-				and (
-					keyCode == ord("V") and mods == wx.MOD_CONTROL
-					or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_SHIFT
-				)
+			elif isinstance(cat, (AlternativesPanel, SimpleCriteriaPanel)) and (
+				keyCode == ord("V")
+				and mods == wx.MOD_CONTROL
+				or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
+				and mods == wx.MOD_SHIFT
 			):
-				if (
-					isinstance(cat, SimpleCriteriaPanel)
-					and isinstance(cat.shownPanel, SimpleSingleNodeCriteriaPanel)
+				if isinstance(cat, SimpleCriteriaPanel) and isinstance(
+					cat.shownPanel,
+					SimpleSingleNodeCriteriaPanel,
 				):
 					cat.updateData()
 				cat.pasteAlternative()

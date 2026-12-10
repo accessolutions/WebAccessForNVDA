@@ -296,15 +296,15 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		if kind in (BindingKind.INHERITED, BindingKind.DISABLED):
 			# Editing an inherited or disabled binding edits an override / binding at this level
 			normId = inputCore.normalizeGestureIdentifier(id)
-			inherited = next((
-				binding for inhId, binding in self.getInheritedGestures().items()
-				if inputCore.normalizeGestureIdentifier(inhId) == normId
-			), None)
-			scope = (
-				inherited[0]
-				if inherited
-				else GestureScope.NORMAL.value
+			inherited = next(
+				(
+					binding
+					for inhId, binding in self.getInheritedGestures().items()
+					if inputCore.normalizeGestureIdentifier(inhId) == normId
+				),
+				None,
 			)
+			scope = inherited[0] if inherited else GestureScope.NORMAL.value
 			if kind is BindingKind.DISABLED or inherited is None:
 				action = gestureBinding.DISABLE_ACTION
 			else:

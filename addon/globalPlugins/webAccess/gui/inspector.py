@@ -54,7 +54,6 @@ from . import ScalingMixin
 addonHandler.initTranslation()
 
 
-
 def truncText(text, end=False):
 	LENGTH_LIMIT = 30
 	if len(text) < LENGTH_LIMIT:
@@ -68,7 +67,7 @@ def truncText(text, end=False):
 				parts = reversed(parts)
 			text = " ".join(parts)
 		elif not text and word:
-			return word[:LENGTH_LIMIT + 1]
+			return word[: LENGTH_LIMIT + 1]
 		else:
 			break
 	return text
@@ -83,7 +82,7 @@ def getText(node, truncate=False):
 	else:
 		desc = "%d %s\r\n" % (
 			len(textList),
-			pgettext("webAccess.inspector", "elements")
+			pgettext("webAccess.inspector", "elements"),
 		)
 		textFrom = ""
 		for text in textList:
@@ -98,12 +97,12 @@ def getText(node, truncate=False):
 		desc += "    {} {}\n".format(
 			# Translators: A mention on the Inspector dialog
 			pgettext("webAccess.inspector", "from:"),
-			textFrom
+			textFrom,
 		)
 		desc += "    {} {}".format(
 			# Translators: A mention on the Inspector dialog
 			pgettext("webAccess.inspector", "to:"),
-			textTo
+			textTo,
 		)
 		return desc
 
@@ -122,6 +121,7 @@ def getTextList(node):
 
 def getResultNames(node, root, identifier):
 	from ..ruleHandler import DualNodeResult, SingleNodeResult
+
 	nodeMgr = node.nodeManager
 	if identifier is None or not node.isReady() or identifier != nodeMgr.identifier:
 		return None
@@ -157,6 +157,7 @@ def coalesce(*args):
 
 def getFieldLabels():
 	from .rule.criteriaEditor import CriteriaPanel
+
 	labels = {k: v.replace("&", "") for k, v in CriteriaPanel.FIELDS.items()}
 	labels["content"] = _("Content:")
 	return labels
@@ -184,10 +185,12 @@ def getNodeDescription(
 				parts.append(f"{labels['id']} {coalesce(node.id, '')}")
 			if not includeAncestors or node.className:
 				parts.append(f"{labels['className']} {coalesce(node.className, '')}")
-			states = ", ".join(sorted(
-				state.displayString if isinstance(state, controlTypes.State) else str(state)
-				for state in node.states
-			))
+			states = ", ".join(
+				sorted(
+					state.displayString if isinstance(state, controlTypes.State) else str(state)
+					for state in node.states
+				),
+			)
 			if not includeAncestors or states:
 				parts.append(f"{labels['states']} {states}")
 			if not includeAncestors or node.src:
@@ -299,15 +302,12 @@ def getRoot(node):
 
 
 def refresh(oldNode, oldRoot, newRoot):
-	"""Search in newRoot for a node corresponding to oldNode in oldRoot
-	"""
+	"""Search in newRoot for a node corresponding to oldNode in oldRoot"""
 	path = computeRelativePath(oldRoot, oldNode)
 	newNode = newRoot.walk(path)
 	if newNode is None or (
-		(
-			newNode.offset != oldNode.offset
-			or newNode.size != oldNode.size
-		) and getNodeDescription(newNode) != getNodeDescription(oldNode)
+		(newNode.offset != oldNode.offset or newNode.size != oldNode.size)
+		and getNodeDescription(newNode) != getNodeDescription(oldNode)
 	):
 		return None
 	return newNode
@@ -318,6 +318,7 @@ def snapshot(node, candidateRoot=None):
 	if root is candidateRoot:
 		return node
 	from copy import deepcopy
+
 	newRoot = deepcopy(root)
 	return refresh(node, root, newRoot), newRoot
 
@@ -328,7 +329,6 @@ outputWindowHandle = None
 
 
 class InspectorOutputOverlay(ScriptableObject):
-
 	def event_gainFocus(self):
 		global messageOnGainFocus
 		super().event_gainFocus()
@@ -337,17 +337,18 @@ class InspectorOutputOverlay(ScriptableObject):
 			ui.message(messageOnGainFocus)
 			messageOnGainFocus = None
 
-	@script(gestures=(
+	@script(
+		gestures=(
 			"kb:backspace",
 			"kb:alt+downarrow",
 			"kb:alt+uparrow",
-	))
+		),
+	)
 	def script_pass(self, gesture):
 		gesture.send()
 
 
 class InspectorDialog(ScalingMixin, wx.Dialog):
-
 	_instance = None
 
 	@classmethod
@@ -368,7 +369,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		super().__init__(
 			parent,
 			# Translators: The title for the Inspector dialog
-			title=_("Inspect element")
+			title=_("Inspect element"),
 		)
 		self.mgr = None
 		self.history = []
@@ -384,7 +385,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			self,
 			wx.ID_ANY,
 			size=scale(750, 320),
-			style=wx.TE_MULTILINE | wx.TE_DONTWRAP | wx.TE_RICH2 | wx.TE_READONLY
+			style=wx.TE_MULTILINE | wx.TE_DONTWRAP | wx.TE_RICH2 | wx.TE_READONLY,
 		)
 		outputWindowHandle = item.Handle
 		# wx.EVT_CONTEXT_MENU is only triggered with a mouse right click
@@ -457,12 +458,12 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			if markedNode is None:
 				if sameMgr:
 					# Translators: An error message on the Inspector dialog
-					msg =_("The document has been updated.")
+					msg = _("The document has been updated.")
 				else:
-					# Translators: An error message from the Inspector dialog
 					msg = _(
+						# Translators: An error message from the Inspector dialog
 						"These nodes do not seem to belong to the same document "
-						"or the page has been refreshed."
+						"or the page has been refreshed.",
 					)
 				self.message(msg)
 				return
@@ -584,7 +585,10 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			if identifier is None:
 				identifier = mgr.identifier
 			desc = getNodeDescription(
-				node, root, identifier, showAncestors
+				node,
+				root,
+				identifier,
+				showAncestors,
 			)
 			self.node = node
 			self.root = root
@@ -644,7 +648,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		queueHandler.queueFunction(
 			queueHandler.eventQueue,
 			node.moveto,
-			None
+			None,
 		)
 		self.Close()
 		self.Destroy()
@@ -663,58 +667,58 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Move to this position on the document\tEnter")
+			_("Move to this position on the document\tEnter"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.moveTo(), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
 			_("Show element and ancestors\tF12")
-			if not self.showAncestors else
+			if not self.showAncestors
 			# Translators: A context menu entry on the Inspector dialog
-			_("Show current element\tF12")
+			else _("Show current element\tF12"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.switchView(), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Parent node\tAlt + Up Arrow or Alt + U")
+			_("Parent node\tAlt + Up Arrow or Alt + U"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("u"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("First child node\tAlt + Down Arrow or Alt + D")
+			_("First child node\tAlt + Down Arrow or Alt + D"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("d"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Previous sibling node\tAlt + Left Arrow or Alt + L")
+			_("Previous sibling node\tAlt + Left Arrow or Alt + L"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("l"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Next sibling node\tAlt + Right Arrow or Alt + R")
+			_("Next sibling node\tAlt + Right Arrow or Alt + R"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("r"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Previous node in document order\tAlt + Page Up or Alt + B")
+			_("Previous node in document order\tAlt + Page Up or Alt + B"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("b"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Next node in document order\tAlt + Page Down or Alt + A")
+			_("Next node in document order\tAlt + Page Down or Alt + A"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.walk("a"), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Previous node in history\tBackspace or Alt + Backspace")
+			_("Previous node in history\tBackspace or Alt + Backspace"),
 		)
 		if not self.history:
 			item.Enable(False)
@@ -722,7 +726,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("First node in history\tAlt + Home")
+			_("First node in history\tAlt + Home"),
 		)
 		if not self.history:
 			item.Enable(False)
@@ -730,7 +734,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Node at current reading position on the document\tAlt + End")
+			_("Node at current reading position on the document\tAlt + End"),
 		)
 		if not self.history:
 			item.Enable(False)
@@ -738,13 +742,13 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Mark node\tF9")
+			_("Mark node\tF9"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.mark(), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Back to marked node\tShift + F9")
+			_("Back to marked node\tShift + F9"),
 		)
 		if marked is None:
 			item.Enable(False)
@@ -752,7 +756,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Compute relative path from marked node\tF10")
+			_("Compute relative path from marked node\tF10"),
 		)
 		if marked is None:
 			item.Enable(False)
@@ -760,13 +764,13 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Copy CSS selector\tF11")
+			_("Copy CSS selector\tF11"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.copyCssSelector(), item)
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Copy CSS selector relative to marked node\tShift + F11")
+			_("Copy CSS selector relative to marked node\tShift + F11"),
 		)
 		if marked is None:
 			item.Enable(False)
@@ -774,7 +778,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		item = menu.Append(
 			wx.ID_ANY,
 			# Translators: A context menu entry on the Inspector dialog
-			_("Walk the relative path stored in the clipboard\tControl + V or Shift + Insert")
+			_("Walk the relative path stored in the clipboard\tControl + V or Shift + Insert"),
 		)
 		menu.Bind(wx.EVT_MENU, lambda evt: self.paste(), item)
 		self.output.PopupMenu(menu)
@@ -787,12 +791,14 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			self.Close()
 			self.Destroy()
 			return
-		elif (keyCode == wx.WXK_WINDOWS_MENU and mods == wx.MOD_NONE):
+		elif keyCode == wx.WXK_WINDOWS_MENU and mods == wx.MOD_NONE:
 			self.onContextMenu()
 			return
 		elif (
-			keyCode == ord("V") and mods == wx.MOD_CONTROL
-			or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_SHIFT
+			keyCode == ord("V")
+			and mods == wx.MOD_CONTROL
+			or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
+			and mods == wx.MOD_SHIFT
 		):
 			self.paste()
 			return
@@ -914,8 +920,10 @@ def show(parent=None, node=None, root=None, identifier=None):
 			if mgr is None:
 				ti = focus.treeInterceptor
 				from ..overlay import WebAccessBmdti
+
 				if isinstance(ti, WebAccessBmdti):
 					from ..nodeHandler import NodeManager
+
 					mgr = NodeManager(focus.treeInterceptor)
 			if mgr is not None:
 				node = mgr.getCaretNode()

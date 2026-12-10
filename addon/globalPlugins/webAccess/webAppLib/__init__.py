@@ -55,85 +55,100 @@ from . import html
 def speechOff():
 	speech.setSpeechMode(speech.SpeechMode.off)
 
+
 def speechOn(delay=0):
 	time.sleep(delay)
-	api.processPendingEvents ()
+	api.processPendingEvents()
 	speech.setSpeechMode(speech.SpeechMode.talk)
+
 
 def playWebAccessSound(name):
 	from ... import webAccess
+
 	try:
 		playSound(os.path.join(webAccess.SOUND_DIRECTORY, "%s.wav" % name))
 	except Exception:
 		log.exception()
 
+
 def playSound(sound):
 	sound = os.path.abspath(os.path.join(os.path.dirname(__file__), sound))
 	nvwave.playWaveFile(sound)
 
-def getParentByRole (obj, role, func=None, max=30):
+
+def getParentByRole(obj, role, func=None, max=30):
 	if func is None:
 		func = lambda x: True
-	while obj is not None and not (obj.role == role and  func (obj)) and max > 0:
+	while obj is not None and not (obj.role == role and func(obj)) and max > 0:
 		obj = obj.parent
 		max -= 1
 	if max <= 0:
 		return None
 	return obj
 
-def trace (msg="trace"):
-	speech.speakMessage (msg)
 
-def beep (freq=1000, dur=50):
-	tones.beep (freq, dur)
+def trace(msg="trace"):
+	speech.speakMessage(msg)
 
-def reportFocus (obj):
-	obj.reportFocus ()
-	braille.handler.handleGainFocus (obj)
+
+def beep(freq=1000, dur=50):
+	tones.beep(freq, dur)
+
+
+def reportFocus(obj):
+	obj.reportFocus()
+	braille.handler.handleGainFocus(obj)
+
 
 _startTime = 0
 
-def logTimeStart ():
+
+def logTimeStart():
 	global _startTime
 	_startTime = time.time()
 	return _startTime
 
-def logTime (msg, startTime=None):
+
+def logTime(msg, startTime=None):
 	global _startTime
 	if not startTime:
 		startTime = _startTime
 	t = time.time()
-	log.info("time %s = %d ms" %(msg, (t - startTime) * 1000))
+	log.info("time %s = %d ms" % (msg, (t - startTime) * 1000))
 	_startTime = t
 
-def focusVirtualBuffer (obj=None):
+
+def focusVirtualBuffer(obj=None):
 	# place le focus NVDA sur le premier objet qui a un attribut treeInterceptor afin d'accÃ©der au curseur virtuel
 	if obj is None:
 		obj = api.getFocusObject()
 		if obj.role == controlTypes.Role.UNKNOWN:
 			obj = obj.parent
-	if hasattr (obj, "treeInterceptor") and obj.treeInterceptor is not None:
+	if hasattr(obj, "treeInterceptor") and obj.treeInterceptor is not None:
 		api.setFocusObject(obj)
 		return True
 	for child in obj.children:
-		if focusVirtualBuffer (child):
+		if focusVirtualBuffer(child):
 			return True
 	return False
 
-def leftClick (x, y):
+
+def leftClick(x, y):
 	winUser.setCursorPos(x, y)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN,0,0,None,None)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP,0,0,None,None)
-def routeReviewToFocus ():
-	obj=api.getFocusObject()
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0, None, None)
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP, 0, 0, None, None)
+
+
+def routeReviewToFocus():
+	obj = api.getFocusObject()
 	try:
-		pos=obj.makeTextInfo(textInfos.POSITION_CARET)
-	except (NotImplementedError,RuntimeError):
-		pos=obj.makeTextInfo(textInfos.POSITION_FIRST)
+		pos = obj.makeTextInfo(textInfos.POSITION_CARET)
+	except (NotImplementedError, RuntimeError):
+		pos = obj.makeTextInfo(textInfos.POSITION_FIRST)
 	api.setReviewPosition(pos)
 
 
-def handleGesture (gesture):
+def handleGesture(gesture):
 	focus = api.getFocusObject()
 	if not focus:
 		return
@@ -143,11 +158,12 @@ def handleGesture (gesture):
 	gesture.script = scriptHandler.findScript(gesture)
 	# process the gesture
 	if gesture.script:
-		gesture.speechEffectWhenExecuted = None # to suppress speech cancelation
+		gesture.speechEffectWhenExecuted = None  # to suppress speech cancelation
 		inputCore.manager.executeGesture(gesture)
 	else:
 		gesture.send()
 	focus.appModule = saveAppModule
+
 
 def waitKeyUp(timeout=3.0):
 	"""Wait for all modifier keys to be released.
@@ -170,58 +186,76 @@ def waitKeyUp(timeout=3.0):
 		time.sleep(0.01)
 	return True
 
+
 def sendGestures(gestureList):
-	waitKeyUp ()
+	waitKeyUp()
 	for gesture in gestureList:
 		KeyboardInputGesture.fromName(gesture).send()
 		time.sleep(0.1)
 
+
 def sendGesture(gesture):
 	sendGestures([gesture])
 
-def mouseMove (x, y, relative=False):
+
+def mouseMove(x, y, relative=False):
 	if relative:
-		obj=api.getForegroundObject()
+		obj = api.getForegroundObject()
 		left, top, width, height = obj.location
 		x += left
 		y += top
 	winUser.setCursorPos(x, y)
 	mouseHandler.executeMouseMoveEvent(x, y)
 
-def leftMouseClick (x=None, y=None, relative=False):
+
+def leftMouseClick(x=None, y=None, relative=False):
 	if x is not None:
 		mouseMove(x, y, relative=relative)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN,0,0,None,None)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP,0,0,None,None)
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0, None, None)
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP, 0, 0, None, None)
+
 
 def focusOnPosition(x, y, relative=False):
 	mouseMove(x, y, relative=relative)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN,0,0,None,None)
-	mouseMove(x, y+30, relative=relative)
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0, None, None)
+	mouseMove(x, y + 30, relative=relative)
 	time.sleep(0.3)
-	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP,0,0,None,None)
+	winUser.mouse_event(winUser.MOUSEEVENTF_LEFTUP, 0, 0, None, None)
 
-def sleep (seconds):
+
+def sleep(seconds):
 	time.sleep(seconds)
 
-def getColorBackground (obj):
+
+def getColorBackground(obj):
 	if obj is None:
 		return None
-	formatConfig={
-		"detectFormatAfterCursor":False,
-		"reportFontName":True,"reportFontSize":True,"reportFontAttributes":True,"reportColor":True,"reportRevisions":False,
-		"reportStyle":True,"reportAlignment":True,"reportSpellingErrors":True,
-		"reportPage":False,"reportLineNumber":False,"reportTables":False,
-		"reportLinks":True,"reportHeadings":False,"reportLists":False,
-		"reportBlockQuotes":False,"reportComments":False,
+	formatConfig = {
+		"detectFormatAfterCursor": False,
+		"reportFontName": True,
+		"reportFontSize": True,
+		"reportFontAttributes": True,
+		"reportColor": True,
+		"reportRevisions": False,
+		"reportStyle": True,
+		"reportAlignment": True,
+		"reportSpellingErrors": True,
+		"reportPage": False,
+		"reportLineNumber": False,
+		"reportTables": False,
+		"reportLinks": True,
+		"reportHeadings": False,
+		"reportLists": False,
+		"reportBlockQuotes": False,
+		"reportComments": False,
 	}
-	info = obj.makeTextInfo (textInfos.POSITION_ALL)
+	info = obj.makeTextInfo(textInfos.POSITION_ALL)
 	if info is None:
 		return None
 	for field in info.getTextWithFields(formatConfig):
-		if isinstance(field,textInfos.FieldCommand):
+		if isinstance(field, textInfos.FieldCommand):
 			f = field.field
-			if isinstance (f, textInfos.FormatField):
+			if isinstance(f, textInfos.FormatField):
 				try:
 					return f["background-color"]
 				except:
@@ -229,28 +263,40 @@ def getColorBackground (obj):
 	# end of loop
 	return None
 
-def searchNameByColor (obj, background):
-	formatConfig={
-		"detectFormatAfterCursor":False,
-		"reportFontName":True,"reportFontSize":True,"reportFontAttributes":True,"reportColor":True,"reportRevisions":False,
-		"reportStyle":True,"reportAlignment":True,"reportSpellingErrors":True,
-		"reportPage":False,"reportLineNumber":False,"reportTables":False,
-		"reportLinks":True,"reportHeadings":False,"reportLists":False,
-		"reportBlockQuotes":False,"reportComments":False,
+
+def searchNameByColor(obj, background):
+	formatConfig = {
+		"detectFormatAfterCursor": False,
+		"reportFontName": True,
+		"reportFontSize": True,
+		"reportFontAttributes": True,
+		"reportColor": True,
+		"reportRevisions": False,
+		"reportStyle": True,
+		"reportAlignment": True,
+		"reportSpellingErrors": True,
+		"reportPage": False,
+		"reportLineNumber": False,
+		"reportTables": False,
+		"reportLinks": True,
+		"reportHeadings": False,
+		"reportLists": False,
+		"reportBlockQuotes": False,
+		"reportComments": False,
 	}
-	info = obj.makeTextInfo (textInfos.POSITION_ALL)
+	info = obj.makeTextInfo(textInfos.POSITION_ALL)
 	for field in info.getTextWithFields(formatConfig):
-		if isinstance(field,textInfos.FieldCommand):
+		if isinstance(field, textInfos.FieldCommand):
 			f = field.field
-			if isinstance (f, textInfos.FormatField):
-				#log.info ("trace : %s" % repr(f))
+			if isinstance(f, textInfos.FormatField):
+				# log.info ("trace : %s" % repr(f))
 				try:
 					red = f["background-color"][0]
-					trace (repr(f["background-color"]))
+					trace(repr(f["background-color"]))
 				except:
 					red = -1
-		elif isinstance (field, str):
+		elif isinstance(field, str):
 			if red == background and len(field) > 3:
-				return str (field)
+				return str(field)
 	# end of loop
 	return ""

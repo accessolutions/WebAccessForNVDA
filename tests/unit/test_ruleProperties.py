@@ -20,7 +20,6 @@
 
 """Tests for the rule properties model (inheritance from Rule to Criteria)."""
 
-
 import unittest
 
 from webAccess.ruleHandler import ruleTypes
@@ -30,7 +29,6 @@ from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 class FakeProperties(PropertiesBase):
-
 	__slots__ = ("_ruleType",)
 
 	def __init__(self, ruleType, *maps):
@@ -52,7 +50,6 @@ def makeRuleAndCriteria(ruleType=ruleTypes.MARKER, ruleData=None, critData=None)
 
 
 class TestInheritance(unittest.TestCase):
-
 	def test_defaults(self):
 		rule, crit = makeRuleAndCriteria()
 		for name, value in DEFAULT_VALUES.items():

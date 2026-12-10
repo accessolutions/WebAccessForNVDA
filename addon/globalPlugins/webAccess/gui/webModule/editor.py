@@ -51,21 +51,23 @@ addonHandler.initTranslation()
 
 
 def promptOverwrite():
-	return messageBox(
-		parent=gui.mainFrame,
-		message=(
+	return (
+		messageBox(
+			parent=gui.mainFrame,
+			message=(
 				# Translators: Error message while naming a web module.
 				_("A web module already exists with this name.")
 				+ os.linesep
 				# Translators: Prompt before overwriting a web module.
 				+ _("Do you want to overwrite it?")
-				),
-		style=wx.YES_NO|wx.ICON_WARNING,
-		) == wx.YES
+			),
+			style=wx.YES_NO | wx.ICON_WARNING,
+		)
+		== wx.YES
+	)
 
 
 class Dialog(ContextualDialog):
-
 	def __init__(self, parent):
 		super().__init__(
 			parent,
@@ -78,7 +80,7 @@ class Dialog(ContextualDialog):
 			gbSizer,
 			proportion=1,
 			flag=wx.EXPAND | wx.ALL,
-			border=guiHelper.BORDER_FOR_DIALOGS
+			border=guiHelper.BORDER_FOR_DIALOGS,
 		)
 
 		row = 0
@@ -172,14 +174,21 @@ class Dialog(ContextualDialog):
 			if config.conf["webAccess"]["devMode"]:
 				try:
 					guineaPig = getEditableWebModule(WebModule(), prompt=False)
-					supportingStore = next(iter(store.getSupportingStores(
-						"create",
-						item=guineaPig
-					))) if guineaPig is not None else None
-					title += " ({})".format(
-						supportingStore and (
-							"user" if supportingStore.name == "userConfig" else supportingStore.name
+					supportingStore = (
+						next(
+							iter(
+								store.getSupportingStores(
+									"create",
+									item=guineaPig,
+								),
+							),
 						)
+						if guineaPig is not None
+						else None
+					)
+					title += " ({})".format(
+						supportingStore
+						and ("user" if supportingStore.name == "userConfig" else supportingStore.name),
 					)
 				except Exception:
 					log.exception()
@@ -215,11 +224,11 @@ class Dialog(ContextualDialog):
 				urlChoices.insert(0, choice)
 			# Strip parameters
 			if "?" in choice:
-				choice = choice.rsplit('?', 1)[0]
+				choice = choice.rsplit("?", 1)[0]
 				urlChoices.insert(0, choice)
 			# Strip directories
 			while "/" in choice[1:]:
-				choice = choice.rsplit('/', 1)[0]
+				choice = choice.rsplit("/", 1)[0]
 				urlChoices.insert(0, choice)
 			# Reverse order for local resources (most specific first)
 			if url.startswith("file:") or url.startswith("/"):
@@ -227,9 +236,7 @@ class Dialog(ContextualDialog):
 			urlsChoices.extend(urlChoices)
 		urlsChoicesSet = set()
 		urlsChoices = [
-			choice
-			for choice in urlsChoices
-			if not(choice in urlsChoicesSet or urlsChoicesSet.add(choice))
+			choice for choice in urlsChoices if not (choice in urlsChoicesSet or urlsChoicesSet.add(choice))
 		]
 		self.webModuleUrl.SetItems(urlsChoices)
 		self.webModuleUrl.Selection = (
@@ -271,8 +278,7 @@ class Dialog(ContextualDialog):
 		return self.profileChoices[index]
 
 	def updateProfiles(self):
-		"""Refresh the profile choice control from `data["profile"]` and the WebModule's embedded profiles.
-		"""
+		"""Refresh the profile choice control from `data["profile"]` and the WebModule's embedded profiles."""
 		webModule = None if self.context.get("new") else self.context.get("webModule")
 		embeddedKeys = webModule.getProfileKeys() if webModule is not None else ()
 		selected = self.getData().get("profile")
@@ -295,7 +301,7 @@ class Dialog(ContextualDialog):
 				_("You must enter a name for this web module"),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
-				self
+				self,
 			)
 			self.webModuleName.SetFocus()
 			return
@@ -303,14 +309,16 @@ class Dialog(ContextualDialog):
 			messageBox(
 				# Translators: Error message while naming a web module.
 				_("The web module name should be a valid file name.")
-				+ " " + os.linesep
+				+ " "
+				+ os.linesep
 				# Translators: Introduces the list of characters not allowed in a web module name.
 				+ _("It should not contain any of the following:")
 				+ os.linesep
-				+ "\t" + " ".join(INVALID_FILE_NAME_CHARS),
+				+ "\t"
+				+ " ".join(INVALID_FILE_NAME_CHARS),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
-				self
+				self,
 			)
 			self.webModuleName.SetFocus()
 			return

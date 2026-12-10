@@ -41,10 +41,10 @@ addonHandler.initTranslation()
 
 
 def createMissingSubModule(
-		context: Mapping[str, Any],
-		data: Mapping[str, Any],
-		parent: wx.Window
-	) -> bool:
+	context: Mapping[str, Any],
+	data: Mapping[str, Any],
+	parent: wx.Window,
+) -> bool:
 	"""Create the missing SubModule from Rule or Criteria data
 
 	If a SubModule is specified in the provided data, it is looked-up in the catalog.
@@ -59,6 +59,7 @@ def createMissingSubModule(
 	if not name:
 		return None
 	from ...webModuleHandler import getCatalog
+
 	if any(meta["name"] == name for ref, meta in getCatalog()):
 		return True
 	res = messageBox(
@@ -79,6 +80,7 @@ Do you want to create it now?""").format(name=name)
 	context["new"] = True
 	context["data"] = {"webModule": {"name": name, "subModule": True}}
 	from ..webModule.editor import show
+
 	res = show(context, parent)
 	if res:
 		newName = context["webModule"].name
@@ -88,11 +90,11 @@ Do you want to create it now?""").format(name=name)
 
 
 def propagateRuleRename(
-		mgr: "RuleManager",
-		rule: "Rule",
-		data: dict[str, Any],
-		parent: wx.Window
-	) -> bool | None:
+	mgr: "RuleManager",
+	rule: "Rule",
+	data: dict[str, Any],
+	parent: wx.Window,
+) -> bool | None:
 	"""Offer to update the references to a rule being renamed.
 
 	`data` is the new data of the rule, its name being the new name.
@@ -106,19 +108,17 @@ def propagateRuleRename(
 	"""
 	oldName, newName = rule.name, data["name"]
 	dependents = {
-		dependent: refs
-		for dependent, refs in mgr.getDependents(oldName).items()
-		if dependent is not rule
+		dependent: refs for dependent, refs in mgr.getDependents(oldName).items() if dependent is not rule
 	}
 	if not dependents:
 		return None
 	sameLayer = sorted(
 		(dependent for dependent in dependents if dependent.layer == rule.layer),
-		key=lambda dependent: dependent.name
+		key=lambda dependent: dependent.name,
 	)
 	otherLayers = sorted(
 		(dependent for dependent in dependents if dependent.layer != rule.layer),
-		key=lambda dependent: (dependent.layer, dependent.name)
+		key=lambda dependent: (dependent.layer, dependent.name),
 	)
 	parts = []
 	if sameLayer:
@@ -127,21 +127,19 @@ def propagateRuleRename(
 			_('The rule "{oldName}" is referred to by the following rules:\n{rules}').format(
 				oldName=oldName,
 				rules="\n".join(f"  - {dependent.name}" for dependent in sameLayer),
-			)
+			),
 		)
 	if otherLayers:
 		parts.append(
 			# Translators: A mention upon renaming a rule referred to by rules that cannot be updated
 			_("Rules of other layers referring to it, which will not be updated:\n{rules}").format(
-				rules="\n".join(
-					f"  - {dependent.name} ({dependent.layer})" for dependent in otherLayers
-				),
-			)
+				rules="\n".join(f"  - {dependent.name} ({dependent.layer})" for dependent in otherLayers),
+			),
 		)
 	if webModuleHandler.hasCustomModule(mgr.webModule.name):
 		parts.append(
 			# Translators: A mention upon renaming a rule of a WebModule having Python code
-			_("The Python code of this WebModule may also refer to this rule by its name.")
+			_("The Python code of this WebModule may also refer to this rule by its name."),
 		)
 	if sameLayer:
 		# Translators: A prompt upon renaming a rule referred to by other rules
@@ -173,10 +171,10 @@ def propagateRuleRename(
 
 
 def saveRule(
-		context: Mapping[str, Any],
-		data: Mapping[str, Any],
-		parent: wx.Window
-	) -> bool:
+	context: Mapping[str, Any],
+	data: Mapping[str, Any],
+	parent: wx.Window,
+) -> bool:
 	ruleMutation = data.get("properties", {}).get("mutation")
 	if any(
 		set(critData.get("selector", {}).keys()) == {"start", "end"}
@@ -184,19 +182,22 @@ def saveRule(
 		and critData.get("properties", {}).get("mutation", ruleMutation)
 		for critData in data.get("criteria", [])
 	):
-		if messageBox(
-			# Translators: A warning message on the Rule editor
-			_(
-				'''The "Transform" property is not supported with free zones (two sets of criteria).
+		if (
+			messageBox(
+				_(
+					# Translators: A warning message on the Rule editor
+					"""The "Transform" property is not supported with free zones (two sets of criteria).
 
 Do you want to proceed anyway?
-'''
-			),
-			# Translators: The title of a message dialog
-			caption=_("Warning"),
-			style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
-			parent=parent,
-		) != wx.YES:
+""",
+				),
+				# Translators: The title of a message dialog
+				caption=_("Warning"),
+				style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
+				parent=parent,
+			)
+			!= wx.YES
+		):
 			raise ValidationError()  # Cancels closing of the dialog
 
 	# Remove gesture bindings and properties not supported for the selected Rule Type.
@@ -236,12 +237,13 @@ Do you want to proceed anyway?
 
 
 def showRuleWizardOrEditor(
-		context: Mapping[str, Any],
-		parent: wx.Window | None = None
-	) -> bool:
+	context: Mapping[str, Any],
+	parent: wx.Window | None = None,
+) -> bool:
 	"""Open the rule wizard or editor according to the user's UI mode preference."""
 	from ...config import RuleWizardMode, UiMode, getUiMode
 	from . import criteriaEditor, editor, wizard
+
 	# The wizard edits only the Rule level: It must not hide the gestures or
 	# properties overrides of the single alternative of the rule, if any.
 	canUseWizard = editor.supportsSimpleMode(context) and all(

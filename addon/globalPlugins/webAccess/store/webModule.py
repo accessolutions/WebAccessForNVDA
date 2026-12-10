@@ -20,7 +20,6 @@
 
 """Web Module data store."""
 
-
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
@@ -53,17 +52,18 @@ def invalidatesAlternatives(method):
 
 	The index used by `WebModuleStore.alternatives` is reset once the method returns or raises.
 	"""
+
 	@wraps(method)
 	def wrapper(self, *args, **kwargs):
 		try:
 			return method(self, *args, **kwargs)
 		finally:
 			self._alternatives = None
+
 	return wrapper
 
 
 class WebModuleJsonFileDataStore(Store):
-
 	def __init__(self, name, basePath, dirName="webModules"):
 		super().__init__(name=name)
 		self.basePath = basePath
@@ -94,7 +94,7 @@ class WebModuleJsonFileDataStore(Store):
 						errors.append((ref, sys.exc_info()))
 					else:
 						log.exception(
-							f"Error while retrieving item: ref={ref}"
+							f"Error while retrieving item: ref={ref}",
 						)
 					continue
 				yield ref, meta
@@ -125,11 +125,11 @@ class WebModuleJsonFileDataStore(Store):
 		if os.path.lexists(path):
 			if not os.path.isfile(path):
 				raise Exception(
-					f"Non-file resource found at path: {path}"
-					)
+					f"Non-file resource found at path: {path}",
+				)
 			elif new and not force:
 				raise DuplicateRefError(
-					f"File already exists: {path}"
+					f"File already exists: {path}",
 				)
 		elif not new:
 			raise Exception(f"File not found: {path}")
@@ -140,7 +140,7 @@ class WebModuleJsonFileDataStore(Store):
 				# Malformed path
 				if e.errno == errno.EINVAL:
 					raise MalformedRefError(
-						f"Invalid path: {path}"
+						f"Invalid path: {path}",
 					)
 				# File not found, as expected
 				elif e.errno == errno.ENOENT:
@@ -163,10 +163,7 @@ class WebModuleJsonFileDataStore(Store):
 		return ref
 
 	def hasRef(self, item):
-		return (
-			hasattr(item, "storeRef")
-			and item.storeRef
-		)
+		return hasattr(item, "storeRef") and item.storeRef
 
 	def setRef(self, item, ref):
 		if hasattr(item, "storeRef") and isinstance(item.storeRef, tuple):
@@ -216,33 +213,37 @@ class WebModuleJsonFileDataStore(Store):
 				f.write(text.encode("utf-8"))
 		except Exception:
 			log.exception(
-				f"Failed writing file: {path}"
+				f"Failed writing file: {path}",
 			)
 			raise
 		return True
 
 
 class WebModuleStore(DispatchStore):
-
 	def __init__(self, *args, **kwargs):
 		# The order of this list is meaningful. See `catalog`
 		stores = kwargs["stores"] = []
 		store = self.userStore = WebModuleJsonFileDataStore(
-			name="userConfig", basePath=globalVars.appArgs.configPath
+			name="userConfig",
+			basePath=globalVars.appArgs.configPath,
 		)
 		stores.append(store)
 		if not globalVars.appArgs.secure and config.conf["development"]["enableScratchpadDir"]:
 			store = self.scratchpadStore = WebModuleJsonFileDataStore(
-				name="scratchpad", basePath=config.getScratchpadDir()
+				name="scratchpad",
+				basePath=config.getScratchpadDir(),
 			)
 			stores.append(store)
 		else:
 			self.scratchpadStore = None
-		stores.append(AddonsStore(
-			addonStoreFactory=lambda addon: WebModuleJsonFileDataStore(
-					name=addon.name, basePath=addon.path,
-			)
-		))
+		stores.append(
+			AddonsStore(
+				addonStoreFactory=lambda addon: WebModuleJsonFileDataStore(
+					name=addon.name,
+					basePath=addon.path,
+				),
+			),
+		)
 		# Store refs found by the last full scan of the underlying stores, indexed by key ref.
 		# Scanning reads and parses every web module file, so lookups such as `alternatives`
 		# must not trigger one each time. See `_getAlternatives`.
@@ -284,8 +285,7 @@ class WebModuleStore(DispatchStore):
 			overrides = meta.get("overrides", {})
 			for property_ in ["url", "windowTitle"]:
 				if property_ in meta and (
-					property_ not in overrides
-					or overrides[property_] == base.get(property_)
+					property_ not in overrides or overrides[property_] == base.get(property_)
 				):
 					continue
 				if property_ in base:

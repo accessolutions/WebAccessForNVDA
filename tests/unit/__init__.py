@@ -34,7 +34,6 @@ Run from the repository root:
 	uv run pytest
 """
 
-
 import builtins
 import os
 import sys
@@ -58,6 +57,7 @@ def _installNvdaStubs():
 		sys.modules["addonHandler"] = addonHandler
 	if "logHandler" not in sys.modules:
 		import logging
+
 		logHandler = types.ModuleType("logHandler")
 		logHandler.log = logging.getLogger("webAccess.tests")
 		sys.modules["logHandler"] = logHandler

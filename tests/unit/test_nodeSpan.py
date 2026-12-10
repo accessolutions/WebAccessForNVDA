@@ -20,14 +20,12 @@
 
 """Tests for `NodeField.getNodeSpan`."""
 
-
 import unittest
 
 from .test_updateThrottle import _loadNodeHandlerModule
 
 
 class FakeNode:
-
 	def __init__(self, name, size=0, children=()):
 		self.name = name
 		self.children = list(children)
@@ -48,7 +46,6 @@ class FakeNode:
 
 
 class TestGetNodeSpan(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		nh, cleanup = _loadNodeHandlerModule()

@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.Zone` restricting text infos to its borders."""
 
-
 import unittest
 
 from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
@@ -28,7 +27,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestZoneRestrictTextInfo(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()

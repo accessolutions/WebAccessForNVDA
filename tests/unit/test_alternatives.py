@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.alternatives`."""
 
-
 import importlib.util
 import os
 import sys
@@ -67,7 +66,8 @@ def _loadRuleHandlerModule():
 			if not hasattr(self, "_gestureMap"):
 				self._gestureMap = {}
 			self._gestureMap[normalizeGestureIdentifier(gestureIdentifier)] = getattr(
-				self, f"script_{scriptName}"
+				self,
+				f"script_{scriptName}",
 			)
 
 		def bindGestures(self, gestures):
@@ -96,13 +96,19 @@ def _loadRuleHandlerModule():
 
 	stub("wx")
 	stub("api")
-	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject})
+	stub(
+		"baseObject",
+		{"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject},
+	)
 	stub("browseMode")
-	stub("controlTypes", {
-		"OutputReason": SimpleNamespace(CARET="caret"),
-		"Role": FakeEnum(),
-		"State": FakeEnum(),
-	})
+	stub(
+		"controlTypes",
+		{
+			"OutputReason": SimpleNamespace(CARET="caret"),
+			"Role": FakeEnum(),
+			"State": FakeEnum(),
+		},
+	)
 	stub("inputCore", {"normalizeGestureIdentifier": normalizeGestureIdentifier})
 	stub("mouseHandler")
 	stub("queueHandler")
@@ -116,9 +122,15 @@ def _loadRuleHandlerModule():
 	stub("garbageHandler", {"TrackedObject": object})
 	stub("winUser")
 	stub("config", {"conf": {}})
-	stub("webAccess.nodeHandler", {"REASON_FOCUS": "focus", "REASON_SHORTCUT": "shortcut", "NodeField": object})
+	stub(
+		"webAccess.nodeHandler",
+		{"REASON_FOCUS": "focus", "REASON_SHORTCUT": "shortcut", "NodeField": object},
+	)
 	stub("webAccess.utils", {"logException": lambda f: f})
-	stub("webAccess.webAppLib", {"html": None, "logTimeStart": lambda: 0, "playWebAccessSound": lambda *a, **kw: None})
+	stub(
+		"webAccess.webAppLib",
+		{"html": None, "logTimeStart": lambda: 0, "playWebAccessSound": lambda *a, **kw: None},
+	)
 	stub("webAccess.webAppScheduler")
 
 	saved["webAccess.ruleHandler"] = sys.modules["webAccess.ruleHandler"]
@@ -166,23 +178,26 @@ class DualResult(SingleResult):
 
 
 class TestMergeResults(unittest.TestCase):
-
 	def test_sortedByPosition(self):
 		n1, n2, n3 = Node(10), Node(20), Node(30)
-		merged = mergeResults([
-			SingleResult(0, n3),
-			SingleResult(1, n1),
-			SingleResult(2, n2),
-		])
+		merged = mergeResults(
+			[
+				SingleResult(0, n3),
+				SingleResult(1, n1),
+				SingleResult(2, n2),
+			],
+		)
 		self.assertEqual([r.node for r in merged], [n1, n2, n3])
 
 	def test_firstAlternativeWinsOnSameNode(self):
 		n1, n2 = Node(10), Node(20)
-		merged = mergeResults([
-			SingleResult(0, n2),
-			SingleResult(1, n1),
-			SingleResult(1, n2),
-		])
+		merged = mergeResults(
+			[
+				SingleResult(0, n2),
+				SingleResult(1, n1),
+				SingleResult(1, n2),
+			],
+		)
 		self.assertEqual([(r.alternative, r.node) for r in merged], [(1, n1), (0, n2)])
 
 	def test_samePositionKeepsAlternativeOrder(self):
@@ -193,11 +208,13 @@ class TestMergeResults(unittest.TestCase):
 
 	def test_freeZonesIdentifiedByBothNodes(self):
 		start, end1, end2 = Node(10), Node(20), Node(30)
-		merged = mergeResults([
-			DualResult(0, start, end1),
-			DualResult(1, start, end2),
-			DualResult(1, start, end1),
-		])
+		merged = mergeResults(
+			[
+				DualResult(0, start, end1),
+				DualResult(1, start, end2),
+				DualResult(1, start, end1),
+			],
+		)
 		self.assertEqual([(r.alternative, r.endNode) for r in merged], [(0, end1), (1, end2)])
 
 	def test_empty(self):
@@ -205,7 +222,6 @@ class TestMergeResults(unittest.TestCase):
 
 
 class TestAlternativesMode(unittest.TestCase):
-
 	def test_serializedValues(self):
 		self.assertEqual(AlternativesMode("first"), AlternativesMode.FIRST)
 		self.assertEqual(AlternativesMode("all"), AlternativesMode.ALL)
@@ -233,7 +249,6 @@ class _DummyObj:
 
 
 class TestRuleAndZoneIntegration(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()
@@ -254,32 +269,46 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		self.assertIs(ruleFirst.alternativesMode, AlternativesMode.FIRST)
 		self.assertNotIn("alternativesMode", ruleFirst.dump())
 
-		ruleAll = self.rh.Rule(mgr, {
-			"name": "R2",
-			"type": "marker",
-			"alternativesMode": "all",
-			"criteria": [{"selector": {}}, {"selector": {}}],
-		})
+		ruleAll = self.rh.Rule(
+			mgr,
+			{
+				"name": "R2",
+				"type": "marker",
+				"alternativesMode": "all",
+				"criteria": [{"selector": {}}, {"selector": {}}],
+			},
+		)
 		self.assertIs(ruleAll.alternativesMode, AlternativesMode.ALL)
 		self.assertEqual(ruleAll.dump()["alternativesMode"], "all")
 
 	def test_zoneIndexSyncedAfterMerge(self):
 		mgr = self._makeDummyRuleManager()
-		rule = self.rh.Rule(mgr, {
-			"name": "Zones",
-			"type": "zone",
-			"alternativesMode": "all",
-			"criteria": [{"selector": {}}, {"selector": {}}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "Zones",
+				"type": "zone",
+				"alternativesMode": "all",
+				"criteria": [{"selector": {}}, {"selector": {}}],
+			},
+		)
 		nodeEarly = _DummyObj(offset=100, size=10)
 		nodeLate = _DummyObj(offset=200, size=10)
 		with (
-			patch.object(rule.criteria[0], "iterResults", return_value=[
-				rule.createResult(rule.criteria[0], nodeLate, None, 0),
-			]),
-			patch.object(rule.criteria[1], "iterResults", return_value=[
-				rule.createResult(rule.criteria[1], nodeEarly, None, 0),
-			]),
+			patch.object(
+				rule.criteria[0],
+				"iterResults",
+				return_value=[
+					rule.createResult(rule.criteria[0], nodeLate, None, 0),
+				],
+			),
+			patch.object(
+				rule.criteria[1],
+				"iterResults",
+				return_value=[
+					rule.createResult(rule.criteria[1], nodeEarly, None, 0),
+				],
+			),
 		):
 			results = rule.getResults()
 		self.assertEqual([r.node for r in results], [nodeEarly, nodeLate])
@@ -307,15 +336,20 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		mgr.nodeManagerIdentifier = 1
 		mgr._ready = True
 
-		rule = self.rh.Rule(mgr, {
-			"name": "LocalRule",
-			"type": "marker",
-			"gestures": {"kb:b+control+shift": ("normal", "moveto")},
-			"criteria": [{
-				"selector": {},
-				"gestures": {"kb:a": ("local", "moveto"), "kb:control+shift+b": None},
-			}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "LocalRule",
+				"type": "marker",
+				"gestures": {"kb:b+control+shift": ("normal", "moveto")},
+				"criteria": [
+					{
+						"selector": {},
+						"gestures": {"kb:a": ("local", "moveto"), "kb:control+shift+b": None},
+					},
+				],
+			},
+		)
 		node = _DummyObj(offset=10, size=5)
 		result = rule.createResult(rule.criteria[0], node, self.rh.textInfos.offsets.Offsets(10, 15), 0)
 		rule._results = [result]
@@ -338,15 +372,18 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		mgr._nodeManager = weakref.ref(nodeManager)
 		mgr.nodeManagerIdentifier = 1
 		mgr._ready = True
-		rule = self.rh.Rule(mgr, {
-			"name": "DisabledRule",
-			"type": "marker",
-			"gestures": {"kb:control+e+shift": None},
-			"criteria": [
-				{"selector": {}, "gestures": {"kb:control+shift+e": ("normal", "speak")}},
-				{"selector": {}},
-			],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "DisabledRule",
+				"type": "marker",
+				"gestures": {"kb:control+e+shift": None},
+				"criteria": [
+					{"selector": {}, "gestures": {"kb:control+shift+e": ("normal", "speak")}},
+					{"selector": {}},
+				],
+			},
+		)
 		self.assertEqual(rule.disabledGestures, {"kb:control+e+shift"})
 		self.assertEqual(rule.gestures, {})
 		self.assertEqual(rule.dump()["gestures"], {"kb:control+e+shift": None})
@@ -358,17 +395,23 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 
 	def test_scriptUnavailableRespectsSayName(self):
 		mgr = self._makeDummyRuleManager()
-		ruleSilent = self.rh.Rule(mgr, {
-			"name": "TestRule",
-			"type": "marker",
-			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
-		})
-		ruleNamed = self.rh.Rule(mgr, {
-			"name": "TestRule",
-			"type": "marker",
-			"properties": {"sayName": True},
-			"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
-		})
+		ruleSilent = self.rh.Rule(
+			mgr,
+			{
+				"name": "TestRule",
+				"type": "marker",
+				"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+			},
+		)
+		ruleNamed = self.rh.Rule(
+			mgr,
+			{
+				"name": "TestRule",
+				"type": "marker",
+				"properties": {"sayName": True},
+				"criteria": [{"selector": {}, "gestures": {"kb:a": ("normal", "unavailable")}}],
+			},
+		)
 		node = _DummyObj(offset=10, size=5)
 		rSilent = ruleSilent.createResult(ruleSilent.criteria[0], node, None, 0)
 		rNamed = ruleNamed.createResult(ruleNamed.criteria[0], node, None, 0)

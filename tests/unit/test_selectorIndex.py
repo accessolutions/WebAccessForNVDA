@@ -20,7 +20,6 @@
 
 """Tests for positive and negative `index` criterion in `ruleHandler.Selector`."""
 
-
 import unittest
 import weakref
 
@@ -42,7 +41,15 @@ class SearchableElem(Elem):
 		self.states = set()
 		self.searchLimits = []
 
-	def searchNode(self, exclude=None, relativePath=None, limit=None, sameNode=False, matcher=None, **criteria):
+	def searchNode(
+		self,
+		exclude=None,
+		relativePath=None,
+		limit=None,
+		sameNode=False,
+		matcher=None,
+		**criteria,
+	):
 		self.searchLimits.append(limit)
 		results = []
 
@@ -101,26 +108,36 @@ def _buildTree():
 			"section",
 			e("button", Text("A"), id="b1", cls="btn action", offset=10, size=5),
 			e("button", Text("B"), id="b2", cls="btn action", offset=20, size=5),
-			id="s1", cls="card", offset=10, size=20,
+			id="s1",
+			cls="card",
+			offset=10,
+			size=20,
 		),
 		e(
 			"section",
 			e("button", Text("C"), id="b3", cls="btn", offset=40, size=5),
-			id="s2", cls="card", offset=40, size=10,
+			id="s2",
+			cls="card",
+			offset=40,
+			size=10,
 		),
 		e(
 			"section",
 			e("button", Text("D"), id="b4", cls="btn action", offset=60, size=5),
 			e("button", Text("E"), id="b5", cls="btn action", offset=70, size=5),
-			id="s3", cls="card", offset=60, size=20,
+			id="s3",
+			cls="card",
+			offset=60,
+			size=20,
 		),
-		id="body", offset=0, size=100,
+		id="body",
+		offset=0,
+		size=100,
 	)
 	return root, nodes
 
 
 class TestSelectorIndex(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()
@@ -144,39 +161,53 @@ class TestSelectorIndex(unittest.TestCase):
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
 
-		ruleLast = self.rh.Rule(mgr, {
-			"name": "LastAction",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -1}}],
-		})
+		ruleLast = self.rh.Rule(
+			mgr,
+			{
+				"name": "LastAction",
+				"type": "marker",
+				"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -1}}],
+			},
+		)
 		self.assertEqual(ruleLast.dump()["criteria"][0]["selector"]["index"], -1)
 		results = ruleLast.getResults()
 		self.assertEqual([r.node.id for r in results], ["b5"])
 		# Negative index must scan without an early-stop positive limit
 		self.assertEqual(root.searchLimits[-1], None)
 
-		ruleSecondToLast = self.rh.Rule(mgr, {
-			"name": "PrevAction",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "sameNode", "tag": "button", "className": "action", "index": -2}}],
-		})
+		ruleSecondToLast = self.rh.Rule(
+			mgr,
+			{
+				"name": "PrevAction",
+				"type": "marker",
+				"criteria": [
+					{"selector": {"mode": "sameNode", "tag": "button", "className": "action", "index": -2}},
+				],
+			},
+		)
 		self.assertEqual([r.node.id for r in ruleSecondToLast.getResults()], ["b4"])
 
-		ruleOutOfRange = self.rh.Rule(mgr, {
-			"name": "TooFar",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -10}}],
-		})
+		ruleOutOfRange = self.rh.Rule(
+			mgr,
+			{
+				"name": "TooFar",
+				"type": "marker",
+				"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -10}}],
+			},
+		)
 		self.assertEqual(ruleOutOfRange.getResults(), [])
 
 	def test_positiveIndexKeepsEarlyStopLimit(self):
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
-		rule = self.rh.Rule(mgr, {
-			"name": "SecondAction",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": 2}}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "SecondAction",
+				"type": "marker",
+				"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": 2}}],
+			},
+		)
 		self.assertEqual([r.node.id for r in rule.getResults()], ["b2"])
 		self.assertEqual(root.searchLimits[-1], 2)
 
@@ -185,12 +216,15 @@ class TestSelectorIndex(unittest.TestCase):
 		selects only the designated occurrence from the end."""
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
-		rule = self.rh.Rule(mgr, {
-			"name": "LastWithMultiple",
-			"type": "marker",
-			"properties": {"multiple": True},
-			"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -1}}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "LastWithMultiple",
+				"type": "marker",
+				"properties": {"multiple": True},
+				"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": -1}}],
+			},
+		)
 		self.assertEqual([r.node.id for r in rule.getResults()], ["b5"])
 
 	def test_negativeIndexPerParentWhenMultipleContext(self):
@@ -198,12 +232,16 @@ class TestSelectorIndex(unittest.TestCase):
 		the last matching element within each matching parent container, in document order."""
 		root, nodes = _buildTree()
 		mgr = self._makeManager(root)
-		cardsRule = mgr.loadRule("user", "Cards", {
-			"name": "Cards",
-			"type": "parent",
-			"properties": {"multiple": True},
-			"criteria": [{"selector": {"mode": "css", "css": "section.card"}}],
-		})
+		cardsRule = mgr.loadRule(
+			"user",
+			"Cards",
+			{
+				"name": "Cards",
+				"type": "parent",
+				"properties": {"multiple": True},
+				"criteria": [{"selector": {"mode": "css", "css": "section.card"}}],
+			},
+		)
 		# Deliberately reverse `_results` to ensure `rootNodes` set is sorted by offset
 		cardsRule._results = [
 			cardsRule.createResult(cardsRule.criteria[0], nodes["s3"], None, 2),
@@ -211,18 +249,24 @@ class TestSelectorIndex(unittest.TestCase):
 			cardsRule.createResult(cardsRule.criteria[0], nodes["s1"], None, 0),
 		]
 
-		lastBtnPerCard = mgr.loadRule("user", "CardLastAction", {
-			"name": "CardLastAction",
-			"type": "marker",
-			"criteria": [{
-				"selector": {
-					"contextParent": "Cards",
-					"mode": "css",
-					"css": "button.action",
-					"index": -1,
-				},
-			}],
-		})
+		lastBtnPerCard = mgr.loadRule(
+			"user",
+			"CardLastAction",
+			{
+				"name": "CardLastAction",
+				"type": "marker",
+				"criteria": [
+					{
+						"selector": {
+							"contextParent": "Cards",
+							"mode": "css",
+							"css": "button.action",
+							"index": -1,
+						},
+					},
+				],
+			},
+		)
 		results = lastBtnPerCard.getResults()
 		# s1 -> b2, s2 -> no button.action (skipped), s3 -> b5
 		self.assertEqual([r.node.id for r in results], ["b2", "b5"])
@@ -236,55 +280,79 @@ class TestSelectorIndex(unittest.TestCase):
 		per-parent evaluation enabled by a `multiple=True` parent rule."""
 		root, nodes = _buildTree()
 		mgr = self._makeManager(root)
-		cardsRule = mgr.loadRule("user", "Cards", {
-			"name": "Cards",
-			"type": "parent",
-			"properties": {"multiple": True},
-			"criteria": [{"selector": {"mode": "css", "css": "section.card"}}],
-		})
+		cardsRule = mgr.loadRule(
+			"user",
+			"Cards",
+			{
+				"name": "Cards",
+				"type": "parent",
+				"properties": {"multiple": True},
+				"criteria": [{"selector": {"mode": "css", "css": "section.card"}}],
+			},
+		)
 		cardsRule._results = [
 			cardsRule.createResult(cardsRule.criteria[0], nodes[id], None, index)
 			for index, id in enumerate(("s1", "s2", "s3"))
 		]
-		firstRule = mgr.loadRule("user", "First", {
-			"name": "First",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "css", "css": "#b1"}}],
-		})
+		firstRule = mgr.loadRule(
+			"user",
+			"First",
+			{
+				"name": "First",
+				"type": "marker",
+				"criteria": [{"selector": {"mode": "css", "css": "#b1"}}],
+			},
+		)
 		firstRule._results = [firstRule.createResult(firstRule.criteria[0], nodes["b1"], None, 0)]
-		missingRule = mgr.loadRule("user", "Missing", {
-			"name": "Missing",
-			"type": "parent",
-			"criteria": [{"selector": {"mode": "css", "css": "aside"}}],
-		})
+		missingRule = mgr.loadRule(
+			"user",
+			"Missing",
+			{
+				"name": "Missing",
+				"type": "parent",
+				"criteria": [{"selector": {"mode": "css", "css": "aside"}}],
+			},
+		)
 		missingRule._results = []
 
-		rule = mgr.loadRule("user", "FirstBtn", {
-			"name": "FirstBtn",
-			"type": "marker",
-			"criteria": [{
-				"selector": {
-					"contextParent": "Cards & !First & !Missing",
-					"mode": "css",
-					"css": "button",
-					"index": 1,
-				},
-			}],
-		})
+		rule = mgr.loadRule(
+			"user",
+			"FirstBtn",
+			{
+				"name": "FirstBtn",
+				"type": "marker",
+				"criteria": [
+					{
+						"selector": {
+							"contextParent": "Cards & !First & !Missing",
+							"mode": "css",
+							"css": "button",
+							"index": 1,
+						},
+					},
+				],
+			},
+		)
 		self.assertEqual([r.node.id for r in rule.getResults()], ["b2", "b3", "b4"])
 
-		altRule = mgr.loadRule("user", "FirstBtnAlt", {
-			"name": "FirstBtnAlt",
-			"type": "marker",
-			"criteria": [{
-				"selector": {
-					"contextParent": "Missing | Cards",
-					"mode": "css",
-					"css": "button",
-					"index": 1,
-				},
-			}],
-		})
+		altRule = mgr.loadRule(
+			"user",
+			"FirstBtnAlt",
+			{
+				"name": "FirstBtnAlt",
+				"type": "marker",
+				"criteria": [
+					{
+						"selector": {
+							"contextParent": "Missing | Cards",
+							"mode": "css",
+							"css": "button",
+							"index": 1,
+						},
+					},
+				],
+			},
+		)
 		self.assertEqual([r.node.id for r in altRule.getResults()], ["b1", "b3", "b4"])
 
 	def test_negativeIndexInFreeZoneBounds(self):
@@ -292,16 +360,21 @@ class TestSelectorIndex(unittest.TestCase):
 		from the first section to the last button)."""
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
-		zoneRule = self.rh.Rule(mgr, {
-			"name": "ActionsSpan",
-			"type": "zone",
-			"criteria": [{
-				"selector": {
-					"start": {"mode": "css", "css": "button.action", "index": 1},
-					"end": {"mode": "css", "css": "button.action", "index": -1},
-				},
-			}],
-		})
+		zoneRule = self.rh.Rule(
+			mgr,
+			{
+				"name": "ActionsSpan",
+				"type": "zone",
+				"criteria": [
+					{
+						"selector": {
+							"start": {"mode": "css", "css": "button.action", "index": 1},
+							"end": {"mode": "css", "css": "button.action", "index": -1},
+						},
+					},
+				],
+			},
+		)
 		results = zoneRule.getResults()
 		self.assertEqual(len(results), 1)
 		self.assertEqual((results[0].node.id, results[0].endNode.id), ("b1", "b5"))
@@ -311,23 +384,33 @@ class TestSelectorIndex(unittest.TestCase):
 		has not yet been gathered into the manager results (eg. during an update)."""
 		root, _nodes = _buildTree()
 		mgr = self._makeManager(root)
-		mgr.loadRule("user", "Title", {
-			"name": "Title",
-			"type": "pageTitle1",
-			"properties": {"customValue": "My page"},
-			"criteria": [{"selector": {"mode": "css", "css": "#s1"}}],
-		})
-		rule = mgr.loadRule("user", "OnMyPage", {
-			"name": "OnMyPage",
-			"type": "marker",
-			"criteria": [{
-				"selector": {
-					"contextPageTitle": "My page",
-					"mode": "css",
-					"css": "#b3",
-				},
-			}],
-		})
+		mgr.loadRule(
+			"user",
+			"Title",
+			{
+				"name": "Title",
+				"type": "pageTitle1",
+				"properties": {"customValue": "My page"},
+				"criteria": [{"selector": {"mode": "css", "css": "#s1"}}],
+			},
+		)
+		rule = mgr.loadRule(
+			"user",
+			"OnMyPage",
+			{
+				"name": "OnMyPage",
+				"type": "marker",
+				"criteria": [
+					{
+						"selector": {
+							"contextPageTitle": "My page",
+							"mode": "css",
+							"css": "#b3",
+						},
+					},
+				],
+			},
+		)
 		self.assertEqual(mgr._results, [])
 		self.assertEqual([r.node.id for r in rule.getResults()], ["b3"])
 
@@ -336,11 +419,14 @@ class TestSelectorIndex(unittest.TestCase):
 		mgr = self._makeManager(root)
 		errors = []
 		mgr.reportRuleError = lambda rule, msg, **kw: errors.append((rule.name, msg))
-		rule = self.rh.Rule(mgr, {
-			"name": "ZeroIdx",
-			"type": "marker",
-			"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": 0}}],
-		})
+		rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "ZeroIdx",
+				"type": "marker",
+				"criteria": [{"selector": {"mode": "css", "css": "button.action", "index": 0}}],
+			},
+		)
 		self.assertEqual(rule.getResults(), [])
 		self.assertEqual(errors, [("ZeroIdx", "Invalid index: 0")])
 

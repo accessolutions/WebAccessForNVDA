@@ -98,16 +98,18 @@ def recover(data):
 		formatVersion = version.parse(data["formatVersion"])
 
 	from ..webModule import WebModule
+
 	if formatVersion > WebModule.FORMAT_VERSION:
 		raise NewerFormatVersion(
-			f"WebModule format version not supported: {formatVersion}"
+			f"WebModule format version not supported: {formatVersion}",
 		)
 
 
 def logRecovery(data, level, msg):
 	codePath = getCodePath(inspect.currentframe().f_back)
 	data.setdefault(
-		"log", []
+		"log",
+		[],
 	).append((level, codePath, datetime.datetime.now().isoformat(), msg))
 
 
@@ -152,8 +154,12 @@ def recoverFrom_0_3_to_0_4(data):
 	logLevel = log.INFO
 	logMsgs = []
 	markerKeys = (
-		"gestures", "autoAction", "skip",
-		"multiple", "formMode", "sayName",
+		"gestures",
+		"autoAction",
+		"skip",
+		"multiple",
+		"formMode",
+		"sayName",
 	)
 	splitTitles = []
 	splitMarkers = []
@@ -161,21 +167,20 @@ def recoverFrom_0_3_to_0_4(data):
 	for rule in rules:
 		rule.setdefault("type", "marker")
 		if rule.get("definesContext") and rule.get("isPageTitle"):
-				split = rule.copy()
-				del rule["isPageTitle"]
-				split["type"] = "pageTitle1"
-				split["name"] = "{} (title)".format(rule["name"])
-				for key in markerKeys:
-					try:
-						del split[key]
-					except KeyError:
-						pass
-				splitTitles.append(split)
-				logLevel = max(logLevel, log.WARNING)
-				logMsgs.append(
-					'Rule "{}": Splitting "isPageTitle" from "definesContext".'
-					.format(rule.get("name"))
-				)
+			split = rule.copy()
+			del rule["isPageTitle"]
+			split["type"] = "pageTitle1"
+			split["name"] = "{} (title)".format(rule["name"])
+			for key in markerKeys:
+				try:
+					del split[key]
+				except KeyError:
+					pass
+			splitTitles.append(split)
+			logLevel = max(logLevel, log.WARNING)
+			logMsgs.append(
+				'Rule "{}": Splitting "isPageTitle" from "definesContext".'.format(rule.get("name")),
+			)
 		if rule.get("definesContext"):
 			if rule["definesContext"] in ("pageId", "pageType"):
 				rule["type"] = "pageType"
@@ -188,11 +193,7 @@ def recoverFrom_0_3_to_0_4(data):
 		else:
 			reason = None
 		if reason:
-			if (
-				rule.get("gestures")
-				or rule.get("autoAction")
-				or not rule.get("skip", False)
-			):
+			if rule.get("gestures") or rule.get("autoAction") or not rule.get("skip", False):
 				split = rule.copy()
 				del split[reason]
 				split["type"] = "marker"
@@ -217,14 +218,13 @@ def recoverFrom_0_3_to_0_4(data):
 				'Rule "{}": '
 				'Property "requiresContext" has been copied to '
 				'"contextPageType", which is probably not accurate. '
-				'Please redefine the required context.'
-				.format(rule.get("name"))
+				"Please redefine the required context.".format(rule.get("name")),
 			)
 
 		for key in (
 			"definesContext",
 			"requiresContext",
-			"isPageTitle"
+			"isPageTitle",
 		):
 			try:
 				del rule[key]
@@ -294,7 +294,7 @@ def recoverFrom_0_6_to_0_7(data):
 			"states",
 			"src",
 			"relativePath",
-			"index"
+			"index",
 		):
 			if key in rule:
 				criteria[key] = rule.pop(key)
@@ -308,7 +308,7 @@ def recoverFrom_0_6_to_0_7(data):
 			"multiple",
 			"sayName",
 			"skip",
-			"mutation"
+			"mutation",
 		):
 			if key in rule:
 				properties[key] = rule.pop(key)
@@ -318,7 +318,7 @@ def recoverFrom_0_6_to_0_7(data):
 		rule.pop("class", None)
 		rule.pop("createWidget", None)
 		rule.pop("user", None)
-	#log.info("rulesDict: {}".format(list(rulesDict.keys())))
+	# log.info("rulesDict: {}".format(list(rulesDict.keys())))
 
 	extra = OrderedDict()
 	for name in list(rulesDict.keys()):
@@ -330,35 +330,40 @@ def recoverFrom_0_6_to_0_7(data):
 			rule.pop("priority", None)
 			rulesDict[name] = rule
 			continue
-#		if not any((True for rule in alternatives if "priority" in rule)):
+		# 		if not any((True for rule in alternatives if "priority" in rule)):
 		noPriority = not any(True for rule in alternatives if "priority" in rule)
-# 		for rule1 in alternatives:
-# 			for rule2 in alternatives:
-# 				if rule1 is rule2:
-# 					continue
-# 				if rule1.get("gestures") != rule2.get("gestures"):
-# 					sameGestures = False
-# 					break
-# 			else:
-# 				continue
-# 			break
-# 		else:
-# 			sameGestures = True
+		# 		for rule1 in alternatives:
+		# 			for rule2 in alternatives:
+		# 				if rule1 is rule2:
+		# 					continue
+		# 				if rule1.get("gestures") != rule2.get("gestures"):
+		# 					sameGestures = False
+		# 					break
+		# 			else:
+		# 				continue
+		# 			break
+		# 		else:
+		# 			sameGestures = True
 
 		class HashableDict(dict):  # Utility class to help compare dictionaries
 			def __sortedDump(self):
 				return tuple((k, self[k]) for k in sorted(self))
+
 			def __hash__(self):
 				return hash(self.__sortedDump())
+
 			def __eq__(self, other):
 				return self.__sortedDump() == other.__sortedDump()
+
 			@classmethod
 			def areUnique(cls, dicts):
 				dicts = [cls(dict) for dict in dicts]
 				return len(dicts) == len(set(dicts))
 
 		# Check gestures only if no priority
-		sameGestures = noPriority and not HashableDict.areUnique([rule.get("gestures", {}) for rule in alternatives])
+		sameGestures = noPriority and not HashableDict.areUnique(
+			[rule.get("gestures", {}) for rule in alternatives],
+		)
 		if not sameGestures:
 			log.warning(f"{[rule.get('gestures', {}) for rule in alternatives]}")
 		if noPriority and not sameGestures:
@@ -384,15 +389,16 @@ def recoverFrom_0_6_to_0_7(data):
 				rule["priority"] = 0
 				logLevel = max(logLevel, log.WARNING)
 				logMsgs.append(
-					'Rule "{}" #{}: '
-					"Missing priority considered as 0."
-					.format(rule["name"], index)
+					'Rule "{}" #{}: Missing priority considered as 0.'.format(rule["name"], index),
 				)
 		# Step 2: Sort alternatives by priority and index
-		alternatives = [rule for (index, rule) in sorted(
-			enumerate(alternatives),
-			key=lambda item: (item[1]["priority"], index)
-		)]
+		alternatives = [
+			rule
+			for (index, rule) in sorted(
+				enumerate(alternatives),
+				key=lambda item: (item[1]["priority"], index),
+			)
+		]
 		# Step 3: Merge
 		rule = alternatives.pop(0)
 		rule.pop("priority", None)
@@ -406,23 +412,43 @@ def recoverFrom_0_6_to_0_7(data):
 				altValue = alternative.get("properties", {}).get(key)
 				if altValue != value:
 					missing = key not in alternative
-					if altValue is not None and key in ("autoAction", "customName", "customValue", "formMode", "multiple", "sayName", "skip", "mutation"):
+					if altValue is not None and key in (
+						"autoAction",
+						"customName",
+						"customValue",
+						"formMode",
+						"multiple",
+						"sayName",
+						"skip",
+						"mutation",
+					):
 						if missing:
 							properties[key] = altValue
 						continue
 					alternativeComments.append(
-						"{!r} was {} instead of {!r}"
-						.format(key, repr(altValue) if not missing else "missing", value)
+						"{!r} was {} instead of {!r}".format(
+							key,
+							repr(altValue) if not missing else "missing",
+							value,
+						),
 					)
 			for key, altValue in list(alternative.items()):
 				if key in rule or key in (
-					"criteria", "priority", "comment",
-					"autoAction", "customName", "customValue", "formMode", "multiple", "sayName", "skip", "mutation"
+					"criteria",
+					"priority",
+					"comment",
+					"autoAction",
+					"customName",
+					"customValue",
+					"formMode",
+					"multiple",
+					"sayName",
+					"skip",
+					"mutation",
 				):
 					continue
 				alternativeComments.append(
-					f"{key!r} was {altValue!r} instead of missing"
-					
+					f"{key!r} was {altValue!r} instead of missing",
 				)
 			criteria = alternative["criteria"][0]
 			if properties:
@@ -439,26 +465,22 @@ def recoverFrom_0_6_to_0_7(data):
 					+ "\n".join(alternativeComments)
 				)
 				ruleComments.append(
-					"Alternative {}:\n\t{}"
-					.format(index + 1, "\n\t".join(alternativeComments))
+					"Alternative {}:\n\t{}".format(index + 1, "\n\t".join(alternativeComments)),
 				)
 			rule["criteria"].append(criteria)
 		if ruleComments:
 			rule["comment"] = (
-				_("Recovered from format version {}").format("0.6")
-				+ "\n"
-				+ "\n".join(ruleComments)
+				_("Recovered from format version {}").format("0.6") + "\n" + "\n".join(ruleComments)
 			)
 			logLevel = max(logLevel, log.WARNING)
 			logMsgs.append(
-				'Rule "{}":\n\t{}'
-				.format(rule["name"], "\n\t".join(ruleComments))
+				'Rule "{}":\n\t{}'.format(rule["name"], "\n\t".join(ruleComments)),
 			)
 		rulesDict[name] = rule
 	rulesDict.update(extra)
 	rules = data["Rules"] = rulesDict
 	data["Rules"] = rules
-	#log.info("after: {}".format(rules))
+	# log.info("after: {}".format(rules))
 	if logMsgs:
 		logRecovery(data, logLevel, "\n".join(logMsgs))
 	data["formatVersion"] = "0.7-dev"
@@ -467,6 +489,7 @@ def recoverFrom_0_6_to_0_7(data):
 def recoverFrom_0_6_to_0_9(data):
 	# Overridden properties and gestures
 	from .from_0_6_to_0_9 import convert
+
 	convert(data)
 
 
@@ -480,7 +503,7 @@ def recoverFrom_0_7_to_0_8(data):
 			"sayName",
 			"customName",
 			"customValue",
-			"mutation"
+			"mutation",
 		),
 		"zone": (
 			"autoAction",
@@ -489,12 +512,21 @@ def recoverFrom_0_7_to_0_8(data):
 			"sayName",
 			"customName",
 			"customValue",
-			"mutation"
+			"mutation",
 		),
 		"pageTitle1": ("customValue",),
-		"pageTitle2": ("customValue",)
+		"pageTitle2": ("customValue",),
 	}
-	validProperties = ("autoAction", "multiple", "formMode", "skip", "sayName", "customName", "customValue", "mutation")
+	validProperties = (
+		"autoAction",
+		"multiple",
+		"formMode",
+		"skip",
+		"sayName",
+		"customName",
+		"customValue",
+		"mutation",
+	)
 	rules = data.get("Rules", {})
 	for ruleData in rules.values():
 		ruleType = ruleData.get("type")
@@ -526,6 +558,7 @@ def recoverFrom_0_8_to_0_9(data):
 	# A None or empty value in a Criteria Property now overrides a defined value
 	# at Rule level.
 	from collections import ChainMap
+
 	DEFAULTS = {
 		"autoAction": None,
 		"multiple": False,
@@ -539,9 +572,7 @@ def recoverFrom_0_8_to_0_9(data):
 
 	def process(container, chainMap):
 		container["properties"] = {
-			k: v
-			for k, v in chainMap.items()
-			if v not in (None, "") and v != chainMap.parents[k]
+			k: v for k, v in chainMap.items() if v not in (None, "") and v != chainMap.parents[k]
 		}
 		if not container["properties"]:
 			del container["properties"]
@@ -560,10 +591,7 @@ def recoverFrom_0_10_to_0_11(data):
 	def process(scope, data):
 		gestures = data.get("gestures")
 		if gestures:
-			data["gestures"] = {
-				gestureId: (scope, action)
-				for gestureId, action in gestures.items()
-			}
+			data["gestures"] = {gestureId: (scope, action) for gestureId, action in gestures.items()}
 
 	for rule in data.get("Rules", {}).values():
 		if rule.get("type") == "globalMarker":
@@ -639,6 +667,7 @@ def recoverFrom_0_17_to_0_18(data):
 	`criteriaExpressions.migrateLegacyRules`). Each rewrite is logged.
 	"""
 	from ...criteriaExpressions import migrateLegacyRules
+
 	webModuleName = data.get("WebModule", {}).get("name")
 	for message in migrateLegacyRules(data.get("Rules") or {}):
 		log.warning(f"WebModule {webModuleName!r}, {message}")

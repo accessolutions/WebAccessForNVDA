@@ -83,7 +83,6 @@ def _diffProfileData(data: Mapping[str, Any], base: Mapping[str, Any]) -> dict[s
 
 
 class WebModuleDataLayer(baseObject.AutoPropertyObject):
-
 	def __init__(self, name, data, storeRef, readOnly=None):
 		self.name = name
 		self.data = data
@@ -111,16 +110,12 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 				if not config.conf["webAccess"]["devMode"]:
 					return True
 			elif storeName == "addons":
-				if not (
-					config.conf["webAccess"]["devMode"]
-					and config.conf["webAccess"]["writeInAddons"]
-				):
+				if not (config.conf["webAccess"]["devMode"] and config.conf["webAccess"]["writeInAddons"]):
 					return True
 		return False
 
 
 class WebModule(baseObject.ScriptableObject):
-
 	API_VERSION = version.parse("0.12")
 	"""The version of the Python API offered to custom WebModules.
 
@@ -153,11 +148,12 @@ class WebModule(baseObject.ScriptableObject):
 		self.activePageTitle = None
 		self.activePageIdentifier = None
 		from ..ruleHandler import RuleManager
+
 		self.ruleManager = RuleManager(self)
 
 	def __repr__(self):
 		return "WebModule {name}".format(
-			name=self.name if self.name is not None else "<noName>"
+			name=self.name if self.name is not None else "<noName>",
 		)
 
 	def _get_help(self):
@@ -191,8 +187,7 @@ class WebModule(baseObject.ScriptableObject):
 				title = self.ruleManager.getPageTitle()
 			except Exception:
 				log.exception(
-					'Error while retrieving page title'
-					f' in WebModule "{self.name}"'
+					f'Error while retrieving page title in WebModule "{self.name}"',
 				)
 		if not title:
 			title = api.getForegroundObject().name
@@ -229,11 +224,12 @@ class WebModule(baseObject.ScriptableObject):
 		"""
 		return False
 
-	def getScript(self,gesture):
+	def getScript(self, gesture):
 		return super().getScript(gesture) or self.ruleManager.getScript(gesture)
 
 	def createRule(self, data):
 		from ..ruleHandler import Rule
+
 		return Rule(self.ruleManager, data)
 
 	def dump(self, layerName):
@@ -265,8 +261,7 @@ class WebModule(baseObject.ScriptableObject):
 		return True
 
 	def getProfileKeys(self) -> list[str]:
-		"""The keys of the profiles embedded in this WebModule, across all layers.
-		"""
+		"""The keys of the profiles embedded in this WebModule, across all layers."""
 		keys = []
 		for layer in self.layers:
 			for key in layer.data.get("Profiles", {}):
@@ -274,7 +269,11 @@ class WebModule(baseObject.ScriptableObject):
 					keys.append(key)
 		return keys
 
-	def getProfileData(self, key: str, layers: Sequence[WebModuleDataLayer] | None = None) -> dict[str, Any] | None:
+	def getProfileData(
+		self,
+		key: str,
+		layers: Sequence[WebModuleDataLayer] | None = None,
+	) -> dict[str, Any] | None:
 		"""The configuration of an embedded profile, merged across the given, or all, layers.
 
 		Each layer only stores its differences with the layers below.
@@ -287,10 +286,9 @@ class WebModule(baseObject.ScriptableObject):
 		return merged
 
 	def setProfileData(self, key: str, data: Mapping[str, Any]) -> None:
-		"""Store in the writable layer the differences with the layers below.
-		"""
+		"""Store in the writable layer the differences with the layers below."""
 		layer = self.getWritableLayer()
-		base = self.getProfileData(key, layers=self.layers[:self.layers.index(layer)]) or {}
+		base = self.getProfileData(key, layers=self.layers[: self.layers.index(layer)]) or {}
 		diff = _diffProfileData(data, base)
 		profiles = layer.data.setdefault("Profiles", OrderedDict())
 		if profiles.get(key) != diff:
@@ -329,6 +327,7 @@ class WebModule(baseObject.ScriptableObject):
 		after it is released.
 		"""
 		from .. import profiles
+
 		return profiles.pushProfile(self, ref)
 
 	def requestProfileUpdate(self) -> None:
@@ -336,6 +335,7 @@ class WebModule(baseObject.ScriptableObject):
 		different result.
 		"""
 		from .. import profiles
+
 		profiles.requestUpdate()
 
 	def isReadOnly(self):
@@ -352,14 +352,17 @@ class WebModule(baseObject.ScriptableObject):
 					index = candidateIndex
 		if data is not None:
 			from .dataRecovery import recover
+
 			recover(data)
 			layer = WebModuleDataLayer(layerName, data, storeRef)
 		elif storeRef is not None:
 			from . import store
+
 			layer = store.getData(storeRef)
 			layer.name = layerName
 			data = layer.data
 			from .dataRecovery import recover
+
 			recover(data)
 		else:
 			data = OrderedDict({"WebModule": OrderedDict()})
@@ -409,6 +412,7 @@ class WebModule(baseObject.ScriptableObject):
 
 	def terminate(self):
 		from .. import profiles
+
 		profiles.releaseProfiles(self)
 		self.ruleManager.terminate()
 		profiles.requestUpdate()
@@ -449,7 +453,11 @@ class WebModule(baseObject.ScriptableObject):
 		speech.speakMessage(pageTitle)
 
 	def event_webModule_gainFocus(self, obj, nextHandler):
-		if obj.role not in [controlTypes.Role.DOCUMENT, controlTypes.Role.FRAME, controlTypes.Role.INTERNALFRAME]:
+		if obj.role not in [
+			controlTypes.Role.DOCUMENT,
+			controlTypes.Role.FRAME,
+			controlTypes.Role.INTERNALFRAME,
+		]:
 			nextHandler()
 
 	def event_focusEntered(self, obj, nextHandler):
@@ -471,7 +479,7 @@ class WebModule(baseObject.ScriptableObject):
 			markdown(self.help),
 			# Translators: Title of the Contextual Help dialog
 			_("Contextual Help"),
-			True
+			True,
 		)
 
 	def script_title(self, gesture):

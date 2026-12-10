@@ -35,13 +35,14 @@ REASON_CARET = controlTypes.OutputReason.CARET
 # global variable that stores the last valid document tree interceptor
 documentTreeInterceptor = None
 
-def searchNext (info, reverse=False, func=None, max=15):
+
+def searchNext(info, reverse=False, func=None, max=15):
 	direction = 1
 	if func is None:
 		return None
 	if reverse:
 		direction = -1
-	i=0
+	i = 0
 	info.move(textInfos.UNIT_LINE, direction)
 	while i < max and not func(info):
 		info.move(textInfos.UNIT_LINE, direction)
@@ -51,7 +52,8 @@ def searchNext (info, reverse=False, func=None, max=15):
 	else:
 		return info
 
-def getIEHTMLAttributes (obj):
+
+def getIEHTMLAttributes(obj):
 	try:
 		node = obj.HTMLNode
 		if node is None:
@@ -72,22 +74,23 @@ def getIEHTMLAttributes (obj):
 	s += "\r\n"
 	return s
 
+
 def getHTMLAttributes(obj):
-	if hasattr (obj, "HTMLNode"):
-		return getIEHTMLAttributes (obj)
+	if hasattr(obj, "HTMLNode"):
+		return getIEHTMLAttributes(obj)
 	if not isinstance(obj, IAccessible):
 		return "pas IAccessibe\r\n"
 	try:
 		attributes = obj.IA2Attributes
 	except:
-		attributes =()
+		attributes = ()
 	s = ""
 	try:
-		s += "id=%s\r\n" %(attributes["id"])
+		s += "id=%s\r\n" % (attributes["id"])
 	except:
 		pass
 	try:
-		s += "class=%s\r\n" %(attributes["class"])
+		s += "class=%s\r\n" % (attributes["class"])
 	except:
 		pass
 	try:
@@ -95,18 +98,19 @@ def getHTMLAttributes(obj):
 	except:
 		tag = "inconnu"
 	try:
-		s += "src=%s\r\n" %(attributes["src"])
+		s += "src=%s\r\n" % (attributes["src"])
 	except:
 		pass
 	try:
 		if tag == "body":
 			url = obj.IAccessibleObject.accValue(obj.IAccessibleChildID)
-			s += "url=%s\r\n" %(url)
+			s += "url=%s\r\n" % (url)
 	except:
 		pass
-	return("tag %s\r\n%s\r\n" %(tag, s))
+	return "tag %s\r\n%s\r\n" % (tag, s)
 
-def getFirstChildName (obj):
+
+def getFirstChildName(obj):
 	# retourne le premier name non nul a partir de l'objet en cours
 	if obj is None:
 		return ""
@@ -118,7 +122,8 @@ def getFirstChildName (obj):
 			return name
 	return ""
 
-def getFirstChildDescription (obj):
+
+def getFirstChildDescription(obj):
 	# retourne la premiÃ¨re description non nul a partir de l'objet en cours
 	if obj is None:
 		return ""
@@ -135,7 +140,7 @@ def getElementDescription(obj, max=15):
 	s = ""
 	while obj and max > 0:
 		s += getHTMLAttributes(obj)
-		if hasattr (obj, "libParent"):
+		if hasattr(obj, "libParent"):
 			obj = obj.libParent
 		else:
 			p = obj.parent
@@ -144,12 +149,14 @@ def getElementDescription(obj, max=15):
 		max -= 1
 	return s
 
+
 def setTreeInterceptor(document):
 	return
 	global documentTreeInterceptor
 
 	if document.treeInterceptor is not None:
 		documentTreeInterceptor = document.treeInterceptor
+
 
 def getTreeInterceptor(focusObject=None):
 	global documentTreeInterceptor
@@ -165,11 +172,13 @@ def getTreeInterceptor(focusObject=None):
 		ti = documentTreeInterceptor
 	return ti
 
+
 def getCaretInfo(focusObject=None):
 	treeInterceptor = getTreeInterceptor(focusObject=focusObject)
 	if not treeInterceptor:
 		return None
 	return treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
+
 
 def getCaretObject():
 	info = getCaretInfo()
@@ -177,36 +186,50 @@ def getCaretObject():
 		return None
 	return info.NVDAObjectAtStart
 
-def moveCaret (info):
-	info.collapse ()
-	info.updateCaret ()
 
-def moveFocus (info):
-	info.collapse ()
+def moveCaret(info):
+	info.collapse()
+	info.updateCaret()
+
+
+def moveFocus(info):
+	info.collapse()
 	treeInterceptor = getTreeInterceptor()
-	treeInterceptor.selection=info
+	treeInterceptor.selection = info
 
-def activatePosition (info=None):
+
+def activatePosition(info=None):
 	treeInterceptor = getTreeInterceptor()
 	if info is None:
 		info = getCaretInfo()
 	treeInterceptor._activatePosition(info=info)
 
-def searchString(text, info=None, id=None, className=None, src=None, func=None, first=False, reverse=False, maxAncestors=1):
-	treeInterceptor = getTreeInterceptor ()
+
+def searchString(
+	text,
+	info=None,
+	id=None,
+	className=None,
+	src=None,
+	func=None,
+	first=False,
+	reverse=False,
+	maxAncestors=1,
+):
+	treeInterceptor = getTreeInterceptor()
 	if treeInterceptor is None:
 		return None
 	if info is None:
 		if first:
-			info=treeInterceptor.makeTextInfo(textInfos.POSITION_FIRST)
+			info = treeInterceptor.makeTextInfo(textInfos.POSITION_FIRST)
 		else:
-			info=treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
+			info = treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
 	ok = False
 	while not ok:
-		if info.find(text,reverse=reverse):
+		if info.find(text, reverse=reverse):
 			if id is not None or className is not None or src is not None:
 				obj = info.NVDAObjectAtStart
-				ok = parentsContainsAttributes (obj, id=id, className=className, src=src, max=maxAncestors)
+				ok = parentsContainsAttributes(obj, id=id, className=className, src=src, max=maxAncestors)
 			elif func is not None:
 				ok = func(info)
 			else:
@@ -215,35 +238,40 @@ def searchString(text, info=None, id=None, className=None, src=None, func=None, 
 			return None
 	return info
 
-def nextLine (info=None):
-	treeInterceptor = getTreeInterceptor ()
-	if treeInterceptor is None:
-		return None
-	if info is None:
-		info=treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
-	info.move(textInfos.UNIT_LINE,1)
-	return info
 
-def previousLine (info=None):
-	treeInterceptor = getTreeInterceptor ()
-	if treeInterceptor is None:
-		return None
-	if info is None:
-		info=treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
-	info.move(textInfos.UNIT_LINE,-1)
-	return info
-
-def topOfDocument ():
+def nextLine(info=None):
 	treeInterceptor = getTreeInterceptor()
-	info =treeInterceptor.makeTextInfo(textInfos.POSITION_FIRST)
+	if treeInterceptor is None:
+		return None
+	if info is None:
+		info = treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
+	info.move(textInfos.UNIT_LINE, 1)
 	return info
 
-def getLine (info=None):
+
+def previousLine(info=None):
+	treeInterceptor = getTreeInterceptor()
+	if treeInterceptor is None:
+		return None
 	if info is None:
-		info = getCaretInfo ().copy ()
-	info.collapse ()
+		info = treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
+	info.move(textInfos.UNIT_LINE, -1)
+	return info
+
+
+def topOfDocument():
+	treeInterceptor = getTreeInterceptor()
+	info = treeInterceptor.makeTextInfo(textInfos.POSITION_FIRST)
+	return info
+
+
+def getLine(info=None):
+	if info is None:
+		info = getCaretInfo().copy()
+	info.collapse()
 	info.expand(textInfos.UNIT_LINE)
 	return info.text
+
 
 def speakLine(info=None):
 	if info is None:
@@ -252,7 +280,8 @@ def speakLine(info=None):
 			return
 	info = info.copy()
 	info.expand(textInfos.UNIT_LINE)
-	speech.speakTextInfo(info,unit=textInfos.UNIT_LINE,reason=REASON_CARET)
+	speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=REASON_CARET)
+
 
 def formMode():
 	try:
@@ -261,14 +290,16 @@ def formMode():
 	except:
 		pass
 
-def browseMode ():
+
+def browseMode():
 	try:
 		treeInterceptor = getTreeInterceptor()
 		treeInterceptor.passThrough = False
 	except:
 		pass
 
-def parentsContainsAttributes (obj, id=None, className=None, src=None, max=None):
+
+def parentsContainsAttributes(obj, id=None, className=None, src=None, max=None):
 	if max is None:
 		max = 30
 	if isinstance(id, tuple) or isinstance(id, list):
@@ -301,8 +332,9 @@ def parentsContainsAttributes (obj, id=None, className=None, src=None, max=None)
 			if src in attributes:
 				return True
 		obj = obj.parent
-		max -=1
+		max -= 1
 	return False
+
 
 def oneStepTagSearch(dir, focus, nodeType, start):
 	target = None
@@ -312,29 +344,50 @@ def oneStepTagSearch(dir, focus, nodeType, start):
 		except StopIteration:
 			continue
 		except Exception as e:
-			log.exception("Generic exception while searching for a %s tag: %s" %(itemType, e))
+			log.exception("Generic exception while searching for a %s tag: %s" % (itemType, e))
 			return None
 		# log.info("Found item %s" %(repr(item)))
 		if item is not None:
-			if target is None or target.textInfo._startOffset > item.textInfo._startOffset and dir == "next" or target.textInfo._startOffset < item.textInfo._startOffset and dir == "previous":
+			if (
+				target is None
+				or target.textInfo._startOffset > item.textInfo._startOffset
+				and dir == "next"
+				or target.textInfo._startOffset < item.textInfo._startOffset
+				and dir == "previous"
+			):
 				target = item
 	return target
 
-def searchTag_2015(nodeType, info=None, id=None, className=None, src=None, text=None, first=False, reverse=False, func=None, max=None, moveFocus=False):
+
+def searchTag_2015(
+	nodeType,
+	info=None,
+	id=None,
+	className=None,
+	src=None,
+	text=None,
+	first=False,
+	reverse=False,
+	func=None,
+	max=None,
+	moveFocus=False,
+):
 	if True:
 		focus = getTreeInterceptor()
 		dir = "next" if not reverse else "previous"
 		if info is None:
 			if first:
-				info=focus.makeTextInfo(textInfos.POSITION_FIRST)
+				info = focus.makeTextInfo(textInfos.POSITION_FIRST)
 			else:
-				info=focus.makeTextInfo(textInfos.POSITION_CARET)
+				info = focus.makeTextInfo(textInfos.POSITION_CARET)
 		ok = False
 		while not ok:
 			item = oneStepTagSearch(dir, focus, nodeType, info)
 			if item is None:
 				return None
-			info = focus.makeTextInfo(textInfos.offsets.Offsets(item.textInfo._startOffset, item.textInfo._endOffset))
+			info = focus.makeTextInfo(
+				textInfos.offsets.Offsets(item.textInfo._startOffset, item.textInfo._endOffset),
+			)
 			if text is not None:
 				if isinstance(text, tuple) or isinstance(text, list):
 					texts = text
@@ -345,14 +398,14 @@ def searchTag_2015(nodeType, info=None, id=None, className=None, src=None, text=
 						ok = True
 			elif id is not None or className is not None or src is not None:
 				obj = info.NVDAObjectAtStart
-				ok = parentsContainsAttributes (obj, id=id, className=className, src=src, max=max)
+				ok = parentsContainsAttributes(obj, id=id, className=className, src=src, max=max)
 			elif func is not None:
 				ok = func(info)
 			else:
 				ok = True
 	else:
-	#except Exception as e:
-		#log.exception("searchTag exception: %s" % e)
+		# except Exception as e:
+		# log.exception("searchTag exception: %s" % e)
 		return None
 	return info
 	info = focus.makeTextInfo(textInfos.offsets.Offsets(item.textInfo._startOffset, item.textInfo._endOffset))

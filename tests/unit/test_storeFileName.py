@@ -20,7 +20,6 @@
 
 """Tests for the validation of WebModule names used as file names."""
 
-
 import sys
 import types
 import unittest
@@ -33,7 +32,6 @@ from webAccess.store import isValidFileName
 
 
 class TestIsValidFileName(unittest.TestCase):
-
 	def test_valid(self):
 		for name in ("Gmail", "example.com", "My web module", "Été", "a-b_c (2)"):
 			with self.subTest(name=name):

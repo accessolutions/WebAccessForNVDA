@@ -17,18 +17,18 @@ def _(arg):
 # Add-on information variables
 addon_info = {
 	# add-on Name/identifier, internal for NVDA
-	"addon_name" : "webAccess",
+	"addon_name": "webAccess",
 	# Add-on summary, usually the user visible name of the addon.
 	# Translators: Summary for this add-on
 	# to be shown on installation and add-on information found in Add-ons Manager.
-	"addon_summary" : _("Web Access for NVDA"),
+	"addon_summary": _("Web Access for NVDA"),
 	# Add-on description
 	# Translators: Long description to be shown for this add-on on add-on information from add-ons manager
-	"addon_description" : _("""Web application modules support for modern or complex web sites."""),
+	"addon_description": _("""Web application modules support for modern or complex web sites."""),
 	# version
-	"addon_version" : "2026.11.10-dev",
+	"addon_version": "2026.11.10-dev",
 	# Author(s)
-	"addon_author" : (
+	"addon_author": (
 		"Accessolutions (https://accessolutions.fr), "
 		"Frédéric Brugnot <f.brugnot@accessolutions.fr>, "
 		"Yannick Plassiard <yan@mistigri.org>, "
@@ -36,7 +36,7 @@ addon_info = {
 		"André-Abush Clause <a.clause@accessolutions.fr>"
 	),
 	# URL for the add-on documentation support
-	"addon_url" : "https://www.accessolutions.fr/",
+	"addon_url": "https://www.accessolutions.fr/",
 	# URL for the add-on repository where the source code can be found
 	"addon_sourceURL": "https://github.com/accessolutions/WebAccessForNVDA",
 	# Documentation file name
@@ -66,8 +66,8 @@ addon_info = {
 pythonSources = [
 	os.path.join(dirpath, filename)
 	for dirpath, dirnames, filenames in os.walk("addon")
-		for filename in filenames
-		if os.path.splitext(filename)[1] == ".py"
+	for filename in filenames
+	if os.path.splitext(filename)[1] == ".py"
 ]
 
 # Files that contain strings for translation. Usually your python sources

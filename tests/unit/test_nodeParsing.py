@@ -20,14 +20,12 @@
 
 """Tests for `NodeManager.parseXML`."""
 
-
 import unittest
 
 from .test_updateThrottle import _loadNodeHandlerModule
 
 
 class FakeTextInfo:
-
 	def _normalizeControlField(self, attrs):
 		field = dict(attrs)
 		field.setdefault("role", "section")
@@ -36,7 +34,6 @@ class FakeTextInfo:
 
 
 class TestParseXML(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.nh, cls._cleanup = _loadNodeHandlerModule()
@@ -54,7 +51,7 @@ class TestParseXML(unittest.TestCase):
 	def test_textSplitByEntitiesAndNewlines(self):
 		root = self.parse(
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			'<text>Tom &amp; Jerry\nline2</text></control>'
+			"<text>Tom &amp; Jerry\nline2</text></control>",
 		)
 		textNode = root.children[0]
 		self.assertEqual(textNode.text, "Tom & Jerry\nline2")
@@ -66,10 +63,10 @@ class TestParseXML(unittest.TestCase):
 		root = self.parse(
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
 			'<text>a<unich value="55357"/><unich value="56832"/>b</text>'
-			'<text>c</text></control>'
+			"<text>c</text></control>",
 		)
 		first, second = root.children
-		self.assertEqual(first.text, "a\U0001F600b")
+		self.assertEqual(first.text, "a\U0001f600b")
 		# Offsets remain in UTF-16 code units, as in the VBuf
 		self.assertEqual(first.size, 4)
 		self.assertEqual(second.offset, 4)
@@ -78,15 +75,14 @@ class TestParseXML(unittest.TestCase):
 	def test_loneSurrogateIsReplaced(self):
 		root = self.parse(
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			'<text>a<unich value="55357"/></text></control>'
+			'<text>a<unich value="55357"/></text></control>',
 		)
 		self.assertEqual(root.children[0].text, "a�")
 		self.assertEqual(root.children[0].size, 2)
 
 	def test_emptyTextFieldHasNoText(self):
 		root = self.parse(
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			'<text></text></control>'
+			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1"><text></text></control>',
 		)
 		self.assertFalse(hasattr(root.children[0], "text"))
 

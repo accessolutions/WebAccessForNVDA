@@ -90,10 +90,11 @@ def getCriteriaOrSelectorLabel(criteriaOrSelector):
 	# The gestures actually applying to the Results of this alternative
 	gestures = criteria.getEffectiveGestures()
 	if gestures:
-		label += " ({gestures})".format(gestures=", ".join(
-			inputCore.getDisplayTextForGestureIdentifier(identifier)[1]
-			for identifier in gestures
-		))
+		label += " ({gestures})".format(
+			gestures=", ".join(
+				inputCore.getDisplayTextForGestureIdentifier(identifier)[1] for identifier in gestures
+			),
+		)
 	if selector is not None:
 		if selector is criteria.startSelector:
 			# Translators: A mention on the Rules Manager dialog for free zone selectors
@@ -106,7 +107,7 @@ def getCriteriaOrSelectorLabel(criteriaOrSelector):
 
 def getGestureLabel(gesture):
 	source, main = inputCore.getDisplayTextForGestureIdentifier(
-		inputCore.normalizeGestureIdentifier(gesture)
+		inputCore.normalizeGestureIdentifier(gesture),
 	)
 	if gesture.startswith("kb:"):
 		return main
@@ -116,10 +117,12 @@ def getGestureLabel(gesture):
 def getRuleLabel(rule):
 	label = rule.name
 	if rule._gestureMap:
-		label += " ({gestures})".format(gestures=", ".join(
-			inputCore.getDisplayTextForGestureIdentifier(identifier)[1]
-			for identifier in list(rule._gestureMap.keys())
-		))
+		label += " ({gestures})".format(
+			gestures=", ".join(
+				inputCore.getDisplayTextForGestureIdentifier(identifier)[1]
+				for identifier in list(rule._gestureMap.keys())
+			),
+		)
 	return label
 
 
@@ -155,54 +158,54 @@ def iterRulesByGesture(ruleManager, filter=None, active=False):
 		bindings = [(rule.name, gesture, binding) for gesture, binding in rule.gestures.items()]
 		for index, criteria in enumerate(rule.criteria):
 			critLabel = "{rule} - {criteria}".format(
-				rule=rule.name, criteria=criteria.name or f"#{index + 1}"
+				rule=rule.name,
+				criteria=criteria.name or f"#{index + 1}",
 			)
-			bindings.extend(
-				(critLabel, gesture, binding) for gesture, binding in criteria.gestures.items()
-			)
+			bindings.extend((critLabel, gesture, binding) for gesture, binding in criteria.gestures.items())
 		for label, gesture, (scope, action) in bindings:
 			rules = scopes.setdefault(
-				scope, {}
+				scope,
+				{},
 			).setdefault(getGestureLabel(gesture), [])
-			rules.append(TreeItemData(
-				label=(
-					f"{label} - {getActionLabel(actions, action)}"
-					if action != "moveto"
-					else label
+			rules.append(
+				TreeItemData(
+					label=(f"{label} - {getActionLabel(actions, action)}" if action != "moveto" else label),
+					obj=rule,
+					children=[],
 				),
-				obj=rule,
-				children=[]
-			))
+			)
 		if not bindings:
 			noGesture.append(
-				TreeItemData(label=rule.name, obj=rule, children=[])
+				TreeItemData(label=rule.name, obj=rule, children=[]),
 			)
 	normalScopeOnly = len(scopes) == 1 and scopes.get(GestureScope.NORMAL)
 	for scope, gestures in scopes.items():
 		scopeChildren = []
 		for gesture, gestureChildren in sorted(
 			list(gestures.items()),
-			key=lambda kvp: kvp[0]
+			key=lambda kvp: kvp[0],
 		):
-			scopeChildren.append(TreeItemData(
-				label=gesture,
-				obj=None,
-				children=sorted(gestureChildren, key=lambda tid: tid.label)
-			))
+			scopeChildren.append(
+				TreeItemData(
+					label=gesture,
+					obj=None,
+					children=sorted(gestureChildren, key=lambda tid: tid.label),
+				),
+			)
 		if normalScopeOnly:
 			yield from scopeChildren
 		else:
 			yield TreeItemData(
 				label=SCOPE_LABELS[scope],
 				obj=None,
-				children=scopeChildren
+				children=scopeChildren,
 			)
 	if noGesture:
 		yield TreeItemData(
 			# Translator: TreeItem label on the RulesManager dialog.
 			label=pgettext("webAccess.ruleGesture", "<None>"),
 			obj=None,
-			children=sorted(noGesture, key=lambda tid: tid.label)
+			children=sorted(noGesture, key=lambda tid: tid.label),
 		)
 
 
@@ -219,21 +222,25 @@ def getRulesByContext(ruleManager, filter=None, active=False):
 		else:
 			alternatives = (criteria for criteria in rule.criteria)
 		for selector in (
-			s for c in alternatives for s in ( c.nodeSelector, c.startSelector, c.endSelector)
-			if s is not None
+			s for c in alternatives for s in (c.nodeSelector, c.startSelector, c.endSelector) if s is not None
 		):
-			contexts.setdefault((
-				selector.contextPageTitle or "",  # Avoiding None eases later sorting
-				selector.contextPageType or "",
-				selector.contextParent or "",
-			), []).append(TreeItemData(
-				label=getCriteriaOrSelectorLabel(selector),
-				obj=rule,
-				children=[]
-			))
+			contexts.setdefault(
+				(
+					selector.contextPageTitle or "",  # Avoiding None eases later sorting
+					selector.contextPageType or "",
+					selector.contextParent or "",
+				),
+				[],
+			).append(
+				TreeItemData(
+					label=getCriteriaOrSelectorLabel(selector),
+					obj=rule,
+					children=[],
+				),
+			)
 	for context, tids in sorted(
 		contexts.items(),
-		key=lambda item: (item[0] == ("", "", ""), item[0])  # Move "General" to the end
+		key=lambda item: (item[0] == ("", "", ""), item[0]),  # Move "General" to the end
 	):
 		parts = []
 		if context[0]:
@@ -260,7 +267,7 @@ def getRulesByContext(ruleManager, filter=None, active=False):
 				(1, _(" (end)")),
 			):
 				if label.endswith(suffix):
-					label = label[:-len(suffix)] + str(index)
+					label = label[: -len(suffix)] + str(index)
 			return label
 
 		yield TreeItemData(label=label, obj=None, children=sorted(tids, key=sortKey))
@@ -272,15 +279,12 @@ def getRulesByName(ruleManager, filter=None, active=False):
 			TreeItemData(
 				label=getRuleLabel(rule),
 				obj=rule,
-				children=[]
+				children=[],
 			)
 			for rule in getRules(ruleManager)
-			if (
-				(not filter or filter in rule.name.casefold())
-				and (not active or rule_getResults_safe(rule))
-			)
+			if ((not filter or filter in rule.name.casefold()) and (not active or rule_getResults_safe(rule)))
 		),
-		key=lambda tid: tid.label.casefold()
+		key=lambda tid: tid.label.casefold(),
 	)
 
 
@@ -307,7 +311,7 @@ def getRulesByPosition(ruleManager, filter=None, active=True):
 		tid = TreeItemData(
 			label=getCriteriaOrSelectorLabel(result.criteria),
 			obj=result,
-			children=[]
+			children=[],
 		)
 		while ancestors:
 			candidate = ancestors[-1]
@@ -330,16 +334,15 @@ def getRulesByPosition(ruleManager, filter=None, active=True):
 def getRulesByType(ruleManager, filter=None, active=False):
 	types = {}
 	for rule in getRules(ruleManager):
-		if (
-			(filter and filter not in rule.name.casefold())
-			or (active and not rule_getResults_safe(rule))
-		):
+		if (filter and filter not in rule.name.casefold()) or (active and not rule_getResults_safe(rule)):
 			continue
-		types.setdefault(rule.type, []).append(TreeItemData(
-			label=getRuleLabel(rule),
-			obj=rule,
-			children=[]
-		))
+		types.setdefault(rule.type, []).append(
+			TreeItemData(
+				label=getRuleLabel(rule),
+				obj=rule,
+				children=[],
+			),
+		)
 	for ruleType, label in ruleTypes.ruleTypeLabels.items():
 		try:
 			tids = types[ruleType]
@@ -348,7 +351,7 @@ def getRulesByType(ruleManager, filter=None, active=False):
 		yield TreeItemData(
 			label=label,
 			obj=None,
-			children=sorted(tids, key=lambda tid: tid.label)
+			children=sorted(tids, key=lambda tid: tid.label),
 		)
 
 
@@ -358,41 +361,40 @@ GROUP_BY = (
 		id="position",
 		# Translator: Grouping option on the RulesManager dialog.
 		label=pgettext("webAccess.rulesGroupBy", "&Position"),
-		func=getRulesByPosition
+		func=getRulesByPosition,
 	),
 	GroupBy(
 		id="type",
 		# Translator: Grouping option on the RulesManager dialog.
 		label=pgettext("webAccess.rulesGroupBy", "&Type"),
-		func=getRulesByType
+		func=getRulesByType,
 	),
 	GroupBy(
 		id="type",
 		# Translator: Grouping option on the RulesManager dialog.
 		label=pgettext("webAccess.rulesGroupBy", "&Context"),
-		func=getRulesByContext
+		func=getRulesByContext,
 	),
 	GroupBy(
 		id="gestures",
 		# Translator: Grouping option on the RulesManager dialog.
 		label=pgettext("webAccess.rulesGroupBy", "&Gestures"),
-		func=iterRulesByGesture
+		func=iterRulesByGesture,
 	),
 	GroupBy(
 		id="name",
 		# Translator: Grouping option on the RulesManager dialog.
 		label=pgettext("webAccess.rulesGroupBy", "Nam&e"),
-		func=getRulesByName
+		func=getRulesByName,
 	),
 )
 
 
 class Dialog(ContextualDialog):
-
 	def __init__(self, parent):
 		super().__init__(
 			parent,
-			style=wx.DEFAULT_DIALOG_STYLE | wx.MAXIMIZE_BOX
+			style=wx.DEFAULT_DIALOG_STYLE | wx.MAXIMIZE_BOX,
 		)
 
 		scale = self.scale
@@ -434,7 +436,7 @@ class Dialog(ContextualDialog):
 		item = self.activeOnlyCheckBox = wx.CheckBox(
 			self,
 			# Translator: A label on the RulesManager dialog.
-			label=_("Include only rules &active on the current page")
+			label=_("Include only rules &active on the current page"),
 		)
 		item.Bind(wx.EVT_CHECKBOX, self.onActiveOnlyCheckBox)
 		filtersSizer.Add(item, (row, col))
@@ -445,7 +447,7 @@ class Dialog(ContextualDialog):
 		item = self.tree = wx.TreeCtrl(
 			self,
 			size=scale(700, 300),
-			style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT | wx.TR_LINES_AT_ROOT
+			style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT | wx.TR_LINES_AT_ROOT,
 		)
 		item.Bind(wx.EVT_TREE_ITEM_ACTIVATED, self.onTreeItemActivated)
 		item.Bind(wx.EVT_TREE_KEY_DOWN, self.onTreeKeyDown)
@@ -457,14 +459,15 @@ class Dialog(ContextualDialog):
 		descSizer = wx.GridBagSizer()
 		descSizer.EmptyCellSize = (0, 0)
 		contentsSizer.Add(descSizer, flag=wx.EXPAND, proportion=1)
-		#contentsSizer.Add(descSizer, flag=wx.EXPAND)
+		# contentsSizer.Add(descSizer, flag=wx.EXPAND)
 
 		# Translator: The label for a field on the Rules manager
 		item = wx.StaticText(self, label=_("Summary"))
 		descSizer.Add(item, pos=(0, 0), flag=wx.EXPAND)
 		descSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(1, 0))
 		item = self.ruleSummary = wx.TextCtrl(
-			self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP | wx.TE_RICH
+			self,
+			style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP | wx.TE_RICH,
 		)
 		descSizer.Add(item, pos=(2, 0), flag=wx.EXPAND)
 
@@ -487,7 +490,7 @@ class Dialog(ContextualDialog):
 		item = self.resultMoveToButton = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
-			label=_("Move to")
+			label=_("Move to"),
 		)
 		item.Bind(wx.EVT_BUTTON, self.onResultMoveTo)
 		self.AffirmativeId = item.Id
@@ -496,14 +499,14 @@ class Dialog(ContextualDialog):
 		item = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
-			label=_("&New rule...")
+			label=_("&New rule..."),
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleNew)
 
 		item = self.ruleEditButton = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
-			label=_("&Edit...")
+			label=_("&Edit..."),
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleEdit)
 		item.Enabled = False
@@ -511,7 +514,7 @@ class Dialog(ContextualDialog):
 		item = self.ruleDeleteButton = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
-			label=_("&Delete")
+			label=_("&Delete"),
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleDelete)
 		item.Enabled = False
@@ -526,7 +529,7 @@ class Dialog(ContextualDialog):
 		mainSizer.Add(
 			self.CreateSeparatedButtonSizer(wx.CLOSE),
 			flag=wx.EXPAND | wx.BOTTOM,
-			border=guiHelper.BORDER_FOR_DIALOGS
+			border=guiHelper.BORDER_FOR_DIALOGS,
 		)
 		mainSizer.Fit(self)
 		self.Sizer = mainSizer
@@ -568,9 +571,11 @@ class Dialog(ContextualDialog):
 			safeGuard += 1
 		radioBox.SetSelection(index)
 		if report:
-			# Translators: Reported when cycling through rules grouping on the Rules Manager dialog
-			ui.message(_("Group by: {}").format(
-				stripAccel(GROUP_BY[self.groupByRadio.GetSelection()].label).lower())
+			ui.message(
+				# Translators: Reported when cycling through rules grouping on the Rules Manager dialog
+				_("Group by: {}").format(
+					stripAccel(GROUP_BY[self.groupByRadio.GetSelection()].label).lower(),
+				),
 			)
 		self.onGroupByRadio(None)
 
@@ -585,10 +590,12 @@ class Dialog(ContextualDialog):
 			rule = obj.rule
 		elif isinstance(obj, Rule):
 			rule = obj
-		data = {"webAccess.rule" : rule.dump()}
+		data = {"webAccess.rule": rule.dump()}
 		import json
+
 		data = json.dumps(data, indent=4)
 		import api
+
 		if api.copyToClip(data):
 			# Translators: A message from the Rules Manager dialog
 			ui.message(_("Rule data copied to clipboard"))
@@ -596,8 +603,7 @@ class Dialog(ContextualDialog):
 		wx.Bell()
 
 	def disableGroupByPosition(self) -> bool:
-		"""Returns `True` if the tree was refreshed as of this call.
-		"""
+		"""Returns `True` if the tree was refreshed as of this call."""
 		radioBox = self.groupByRadio
 		index = next(i for i, g in enumerate(GROUP_BY) if g.id == "position")
 		if radioBox.IsItemEnabled(index):
@@ -609,11 +615,13 @@ class Dialog(ContextualDialog):
 
 	def pasteRule(self):
 		import api
+
 		data = api.getClipData()
 		if not data:
 			wx.Bell()
 			return
 		import json
+
 		try:
 			data = json.loads(data)
 		except Exception:
@@ -635,10 +643,13 @@ class Dialog(ContextualDialog):
 		# Eg. a rule copied from another WebModule
 		mgr = self.context["webModule"].ruleManager
 		try:
-			missing = sorted({
-				ref.name for ref in iterReferences(data)
-				if ref.name != data.get("name") and mgr.resolveRule(ref.name) is None
-			})
+			missing = sorted(
+				{
+					ref.name
+					for ref in iterReferences(data)
+					if ref.name != data.get("name") and mgr.resolveRule(ref.name) is None
+				},
+			)
 		except Exception:
 			log.exception()
 			missing = None
@@ -647,12 +658,12 @@ class Dialog(ContextualDialog):
 				message=_(
 					# Translators: A warning on the Rules Manager upon pasting a rule referring to missing rules
 					"The pasted rule refers to rules not found in this WebModule:\n{rules}\n\n"
-					"These references will be considered as not matched, unless such rules are created."
+					"These references will be considered as not matched, unless such rules are created.",
 				).format(rules="\n".join(f"  - {name}" for name in missing)),
 				# Translators: The title of a message dialog
 				caption=_("Warning"),
 				style=wx.OK | wx.ICON_WARNING,
-				parent=self
+				parent=self,
 			)
 		self.onRuleNew(pastedData=data)
 
@@ -672,11 +683,15 @@ class Dialog(ContextualDialog):
 		root = self.treeRoot
 		tree.DeleteChildren(root)
 
-		tids = groupBy.func(
-			self.context["webModule"].ruleManager,
-			filter,
-			active
-		) if groupBy.func else []
+		tids = (
+			groupBy.func(
+				self.context["webModule"].ruleManager,
+				filter,
+				active,
+			)
+			if groupBy.func
+			else []
+		)
 
 		selectTreeItem = None
 
@@ -760,12 +775,11 @@ class Dialog(ContextualDialog):
 		elif keyCode == wx.WXK_RETURN and mods == wx.MOD_NONE:
 			# filterEdit is handled separately (TE_PROCESS_ENTER)
 			for ctrl in (self.groupByRadio, self.activeOnlyCheckBox):
-			 	if ctrl.HasFocus():
-			 		self.tree.SetFocus()
-			 		return
-		elif (
-			keyCode == wx.WXK_TAB
-			and ((mods | wx.MOD_SHIFT) & wx.MOD_CONTROL) == (wx.MOD_CONTROL | wx.MOD_SHIFT)
+				if ctrl.HasFocus():
+					self.tree.SetFocus()
+					return
+		elif keyCode == wx.WXK_TAB and ((mods | wx.MOD_SHIFT) & wx.MOD_CONTROL) == (
+			wx.MOD_CONTROL | wx.MOD_SHIFT
 		):
 			self.cycleGroupBy(previous=evt.ShiftDown())
 			return
@@ -778,15 +792,14 @@ class Dialog(ContextualDialog):
 			elif char == "/":
 				self.tree.CollapseAll()
 				return
-			elif (
-				keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
-				and mods == wx.MOD_CONTROL
-			):
+			elif keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_CONTROL:
 				self.copyRule()
 				return
-			elif(
-				keyCode == ord("V") and mods == wx.MOD_CONTROL
-				or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_SHIFT
+			elif (
+				keyCode == ord("V")
+				and mods == wx.MOD_CONTROL
+				or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
+				and mods == wx.MOD_SHIFT
 			):
 				self.pasteRule()
 				return
@@ -824,7 +837,7 @@ class Dialog(ContextualDialog):
 		queueHandler.queueFunction(
 			queueHandler.eventQueue,
 			result.script_moveto,
-			None
+			None,
 		)
 		self.Close()
 
@@ -837,34 +850,36 @@ class Dialog(ContextualDialog):
 		mgr = rule.ruleManager
 		message = (
 			# Translator: A confirmation prompt on the RulesManager dialog.
-			_("Are you sure you want to delete this rule?")
-			+ "\n\n"
-			+ rule.name
+			_("Are you sure you want to delete this rule?") + "\n\n" + rule.name
 		)
 		style = wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
 		# References remain satisfied if a homonym remains in another layer
 		if not any(other is not rule for other in mgr._rules.get(rule.name, {}).values()):
 			dependents = sorted(
 				(dependent for dependent in mgr.getDependents(rule.name) if dependent is not rule),
-				key=lambda dependent: (dependent.layer, dependent.name)
+				key=lambda dependent: (dependent.layer, dependent.name),
 			)
 			if dependents:
 				# Translator: A mention in the confirmation prompt upon deleting a rule
 				# referred to by other rules on the RulesManager dialog.
 				message += "\n\n" + _(
 					"This rule is referred to by the following rules:\n{rules}\n"
-					"These references will be considered as not matched."
-				).format(rules="\n".join(
-					f"  - {dependent.name} ({dependent.layer})" for dependent in dependents
-				))
+					"These references will be considered as not matched.",
+				).format(
+					rules="\n".join(f"  - {dependent.name} ({dependent.layer})" for dependent in dependents),
+				)
 				style = wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT | wx.ICON_WARNING
-		if messageBox(
-			message,
-			# Translator: The title for a confirmation prompt on the
-			# RulesManager dialog.
-			_("Confirm Deletion"),
-			style, self
-		) == wx.YES:
+		if (
+			messageBox(
+				message,
+				# Translator: The title for a confirmation prompt on the
+				# RulesManager dialog.
+				_("Confirm Deletion"),
+				style,
+				self,
+			)
+			== wx.YES
+		):
 			# The rule might belong to a sub-module, listed by position
 			webModule = getEditableWebModule(mgr.webModule, layerName=rule.layer)
 			if not webModule:
@@ -934,10 +949,7 @@ class Dialog(ContextualDialog):
 
 	@guarded
 	def onTreeSelChanged(self, evt):
-		if (
-			evt is not None
-			and (evt.EventObject is None or evt.EventObject.IsBeingDeleted())
-		):
+		if evt is not None and (evt.EventObject is None or evt.EventObject.IsBeingDeleted()):
 			return
 		rule = self.getSelectedRule()
 		if not rule:

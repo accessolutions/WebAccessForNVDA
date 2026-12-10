@@ -20,7 +20,6 @@
 
 """Web Access GUI."""
 
-
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
@@ -82,6 +81,7 @@ class _PresentationOnlyAccessible(wx.Accessible):
 def initialize():
 	gui.NVDASettingsDialog.categoryClasses.append(WebAccessSettingsPanel)
 
+
 def terminate():
 	try:
 		gui.NVDASettingsDialog.categoryClasses.remove(WebAccessSettingsPanel)
@@ -90,7 +90,6 @@ def terminate():
 
 
 class WebAccessSettingsDialog(SettingsDialog):
-
 	panel = None
 	# Translators: The title of a dialog
 	title = _("WebAccess Preferences")
@@ -101,7 +100,7 @@ class WebAccessSettingsDialog(SettingsDialog):
 			panel,
 			flag=wx.EXPAND | wx.ALL,
 			proportion=1,
-			border=guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL
+			border=guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL,
 		)
 
 	def postInit(self):
@@ -114,7 +113,7 @@ class WebAccessSettingsDialog(SettingsDialog):
 		self.panel.onSave()
 		self.panel.postSave()
 
-	def onOk(self,evt):
+	def onOk(self, evt):
 		try:
 			self._doSave()
 		except ValueError:
@@ -123,7 +122,7 @@ class WebAccessSettingsDialog(SettingsDialog):
 		self.panel.Destroy()
 		super().onOk(evt)
 
-	def onCancel(self,evt):
+	def onCancel(self, evt):
 		self.panel.onDiscard()
 		self.panel.Destroy()
 		super().onCancel(evt)
@@ -137,31 +136,31 @@ class WebAccessSettingsPanel(SettingsPanel):
 		sHelper = guiHelper.BoxSizerHelper(self, sizer=settingsSizer)
 		item = self.devMode = sHelper.addItem(
 			# Translators: The label for a settings in the WebAccess settings panel
-			wx.CheckBox(self, label=_("&Developer mode"))
+			wx.CheckBox(self, label=_("&Developer mode")),
 		)
 		item.SetValue(config.conf["webAccess"]["devMode"])
 		item = self.disableUserConfig = sHelper.addItem(
 			# Translators: The label for a settings in the WebAccess settings panel
-			wx.CheckBox(self, label=_("Disable all &user WebModules (activate only scratchpad and addons)"))
+			wx.CheckBox(self, label=_("Disable all &user WebModules (activate only scratchpad and addons)")),
 		)
 		item.SetValue(config.conf["webAccess"]["disableUserConfig"])
 		item = self.writeInAddons = sHelper.addItem(
 			# Translators: The label for a settings in the WebAccess settings panel
-			wx.CheckBox(self, label=_("Write into add-ons' \"webModules\" folder (not recommended)"))
+			wx.CheckBox(self, label=_('Write into add-ons\' "webModules" folder (not recommended)')),
 		)
 		item.SetValue(config.conf["webAccess"]["writeInAddons"])
 
 		groupBox = wx.StaticBox(
 			self,
 			# Translators: The title of a group of settings in the WebAccess settings panel
-			label=_("Default UI modes")
+			label=_("Default UI modes"),
 		)
 		# Translators: A note in the WebAccess settings panel
 		uiModesHint = _("In these dialogs, press F12 to switch mode.")
 		groupBox.SetAccessible(_GroupingNameAccessible(groupBox, uiModesHint))
 		group = guiHelper.BoxSizerHelper(
 			groupBox,
-			sizer=wx.StaticBoxSizer(groupBox, wx.VERTICAL)
+			sizer=wx.StaticBoxSizer(groupBox, wx.VERTICAL),
 		)
 		sHelper.addItem(group.sizer, flag=wx.EXPAND)
 		hint = wx.StaticText(groupBox, label=uiModesHint)
@@ -220,17 +219,17 @@ class WebAccessSettingsPanel(SettingsPanel):
 			self._modeChoices.append((name, ctrl, keys))
 
 	def _addModeChoice(
-			self,
-			sHelper: guiHelper.BoxSizerHelper,
-			label: str,
-			current: UiModePrefValue,
-			choices: tuple[tuple[UiModePrefValue, str], ...],
-		) -> tuple[wx.Choice, tuple[UiModePrefValue, ...]]:
+		self,
+		sHelper: guiHelper.BoxSizerHelper,
+		label: str,
+		current: UiModePrefValue,
+		choices: tuple[tuple[UiModePrefValue, str], ...],
+	) -> tuple[wx.Choice, tuple[UiModePrefValue, ...]]:
 		keys = tuple(key for key, _lbl in choices)
 		item = sHelper.addLabeledControl(
 			label,
 			wx.Choice,
-			choices=[lbl for _key, lbl in choices]
+			choices=[lbl for _key, lbl in choices],
 		)
 		try:
 			item.SetSelection(keys.index(current))
@@ -239,10 +238,10 @@ class WebAccessSettingsPanel(SettingsPanel):
 		return item, keys
 
 	def _getModeChoiceValue(
-			self,
-			ctrl: wx.Choice,
-			keys: tuple[UiModePrefValue, ...],
-		) -> UiModePrefValue:
+		self,
+		ctrl: wx.Choice,
+		keys: tuple[UiModePrefValue, ...],
+	) -> UiModePrefValue:
 		index = ctrl.GetSelection()
 		if index < 0 or index >= len(keys):
 			return keys[0]

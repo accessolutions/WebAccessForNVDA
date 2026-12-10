@@ -33,6 +33,7 @@ from . import webModuleHandler
 
 class UiMode(StrEnum):
 	"""Configurable UI surfaces stored under conf["webAccess"]["uiModes"]."""
+
 	RULE_WIZARD = auto()
 	RULE_EDITOR = auto()
 	CRITERIA_EDITOR = auto()
@@ -41,11 +42,13 @@ class UiMode(StrEnum):
 
 class UiModePref(StrEnum):
 	"""Prefixed choice used only by the inspector (F12 toggles both ways)."""
+
 	LAST_USED = auto()
 
 
 class UiModeSetting(StrEnum):
 	"""Keys of each per-surface subsection."""
+
 	MODE = auto()
 	LAST_USED = auto()
 
@@ -199,7 +202,7 @@ def handleConfigChange():
 			webModuleHandler.initialize()
 			webModuleHandler.getWebModules(refresh=True)
 			webModuleHandler.resetRunningModules()
-	_cache = {"webAccess" : config.conf["webAccess"].dict()}
+	_cache = {"webAccess": config.conf["webAccess"].dict()}
 	_cache["development"] = config.conf["development"].dict()
 
 

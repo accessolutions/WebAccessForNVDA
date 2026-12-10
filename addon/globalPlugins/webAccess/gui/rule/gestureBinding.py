@@ -66,8 +66,7 @@ DISABLE_ACTION_LABEL = pgettext("webAccess.action", "Disable (let the key reach 
 
 
 class GestureBindingDialog(wx.Dialog, ScalingMixin):
-
-	MIN_SIZE = (500, 150) # Min height required to show the OK, Cancel, Apply buttons
+	MIN_SIZE = (500, 150)  # Min height required to show the OK, Cancel, Apply buttons
 	INITIAL_SIZE = MIN_SIZE
 
 	def __init__(self, parent: wx.Window):
@@ -123,7 +122,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		vSizer.Add(
 			self.CreateSeparatedButtonSizer(wx.OK | wx.CANCEL),
 			flag=wx.EXPAND | wx.TOP | wx.DOWN | wx.RIGHT,
-			border=scale(guiHelper.BORDER_FOR_DIALOGS)
+			border=scale(guiHelper.BORDER_FOR_DIALOGS),
 		)
 
 		# Bind late as the CreateSeparatedButtonSizer makes focus flicker
@@ -199,7 +198,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 				_("You must define a shortcut"),
 				self.Title,
 				wx.OK | wx.ICON_ERROR,
-				self
+				self,
 			)
 			self.gestureInput.SetFocus()
 			return
@@ -209,7 +208,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 				_("You must choose an action"),
 				self.Title,
 				wx.OK | wx.ICON_ERROR,
-				self
+				self,
 			)
 			self.actionChoice.SetFocus()
 			return
@@ -217,10 +216,10 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		oldId = data["oldId"]
 		newId = data["newId"]
 		normalize = inputCore.normalizeGestureIdentifier
-		conflict = next((
-			id for id in gestures
-			if id != oldId and normalize(id) == normalize(newId)
-		), None)
+		conflict = next(
+			(id for id in gestures if id != oldId and normalize(id) == normalize(newId)),
+			None,
+		)
 		if conflict is not None:
 			binding = gestures[conflict]
 			if binding is None:
@@ -229,14 +228,17 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			else:
 				# Translators: A prompt for confirmation on the Input Gesture dialog
 				msg = _('This shortcut is already bound to "{action}". Do you want to replace it?').format(
-					action=getActionLabel(data["actions"], binding[1])
+					action=getActionLabel(data["actions"], binding[1]),
 				)
-			if messageBox(
-				msg,
-				self.Title,
-				wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
-				self
-			) != wx.YES:
+			if (
+				messageBox(
+					msg,
+					self.Title,
+					wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+					self,
+				)
+				!= wx.YES
+			):
 				self.gestureInput.SetFocus()
 				return
 		del data["oldId"]
@@ -251,7 +253,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			del tmp[conflict]
 		tmp[newId] = None if action == DISABLE_ACTION else (scope, action)
 		gestures.clear()
-		gestures.update({k : tmp[k] for k in sorted(tmp)})
+		gestures.update({k: tmp[k] for k in sorted(tmp)})
 		data["index"] = tuple(gestures.keys()).index(newId)
 		self.EndModal(wx.ID_OK)
 

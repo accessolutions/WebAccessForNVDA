@@ -20,7 +20,6 @@
 
 """Web Access GUI."""
 
-
 __authors__ = (
 	"Julien Cochuyt <j.cochuyt@accessolutions.fr>",
 	"André-Abush Clause <a.clause@accessolutions.fr>",
@@ -43,8 +42,8 @@ addonHandler.initTranslation()
 def show(context):
 	Menu(context).show()
 
-class Menu(wx.Menu):
 
+class Menu(wx.Menu):
 	def __init__(self, context):
 		super().__init__()
 
@@ -57,13 +56,13 @@ class Menu(wx.Menu):
 				item = self.Append(
 					wx.ID_ANY,
 					# Translators: Web Access menu item label.
-					_("&New rule...")
+					_("&New rule..."),
 				)
 				self.Bind(wx.EVT_MENU, self.onRuleCreate, item)
 				item = self.Append(
 					wx.ID_ANY,
 					# Translators: Web Access menu item label.
-					_("Manage &rules...")
+					_("Manage &rules..."),
 				)
 				self.Bind(wx.EVT_MENU, self.onRulesManager, item)
 				stack = context.get("webModuleStackAtCaret", [])
@@ -76,13 +75,13 @@ class Menu(wx.Menu):
 					self.AppendSubMenu(
 						subMenu,
 						# Translators: Web Access menu item label.
-						_("Manage embedded &profiles")
+						_("Manage embedded &profiles"),
 					)
 				else:
 					item = self.Append(
 						wx.ID_ANY,
 						# Translators: Web Access menu item label.
-						_("Manage embedded &profiles...")
+						_("Manage embedded &profiles..."),
 					)
 					self.Bind(wx.EVT_MENU, self.onProfilesManager, item)
 				self.AppendSeparator()
@@ -91,7 +90,8 @@ class Menu(wx.Menu):
 				item = self.Append(
 					wx.ID_ANY,
 					# Translators: Web Access menu item label.
-					_("&New web module..."))
+					_("&New web module..."),
+				)
 				self.Bind(wx.EVT_MENU, self.onWebModuleCreate, item)
 
 			stack = context.get("webModuleStackAtCaret", []).copy()
@@ -105,20 +105,20 @@ class Menu(wx.Menu):
 				self.AppendSubMenu(
 					subMenu,
 					# Translators: Web Access menu item label.
-					_("Edit &web module")
+					_("Edit &web module"),
 				)
 			elif webModule:
 				item = self.Append(
 					wx.ID_ANY,
 					# Translators: Web Access menu item label.
-					_("Edit &web module %s...") % webModule.name
+					_("Edit &web module %s...") % webModule.name,
 				)
 				self.Bind(wx.EVT_MENU, self.onWebModuleEdit, item)
 
 			item = self.Append(
 				wx.ID_ANY,
 				# Translators: Web Access menu item label.
-				_("Manage web &modules...")
+				_("Manage web &modules..."),
 			)
 			self.Bind(wx.EVT_MENU, self.onWebModulesManager, item)
 
@@ -128,7 +128,7 @@ class Menu(wx.Menu):
 			item = self.Append(
 				wx.ID_ANY,
 				# Translators: Web Access menu item label.
-				_("Inspect &element...")
+				_("Inspect &element..."),
 			)
 			self.Bind(wx.EVT_MENU, self.onInspect, item)
 
@@ -150,11 +150,13 @@ class Menu(wx.Menu):
 	@guarded
 	def onInspect(self, evt):
 		from . import inspector
+
 		inspector.show()
 
 	@guarded
 	def onRuleCreate(self, evt):
 		from .rule import showRuleWizardOrEditor
+
 		context = self.context.copy()
 		context["new"] = True
 		if "data" in context:
@@ -168,17 +170,20 @@ class Menu(wx.Menu):
 		if webModule is not None:
 			context["webModule"] = webModule
 		from .webModule.profiles import show
+
 		show(context)
 
 	@guarded
 	def onRulesManager(self, evt):
 		from .rule.manager import show
+
 		show(self.context)
 
 	@guarded
 	def onWebModuleCreate(self, evt, webModule=None):
 		self.context["new"] = True
 		from .webModule.editor import show
+
 		show(self.context)
 
 	@guarded
@@ -186,11 +191,13 @@ class Menu(wx.Menu):
 		if webModule is not None:
 			self.context["webModule"] = webModule
 		from .webModule.editor import show
+
 		show(self.context)
 
 	@guarded
 	def onWebModulesManager(self, evt):
 		from .webModule.manager import show
+
 		show(self.context)
 
 	@guarded

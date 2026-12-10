@@ -47,7 +47,6 @@ addonHandler.initTranslation()
 
 
 class Property:
-
 	__slots__ = ("_container", "name")
 
 	def __init__(self, container: "Properties", name: str):
@@ -70,32 +69,43 @@ class Property:
 		name = self.name
 		if name in cache:
 			return cache[name]
-		undefined = {
-			None: self.displayValueIfUndefined
-		} if self.displayValueIfUndefined is not None else {}
+		undefined = (
+			{
+				None: self.displayValueIfUndefined,
+			}
+			if self.displayValueIfUndefined is not None
+			else {}
+		)
 		# The `match` statement was added only in Python 3.10
 		# Mapping union was added only in Python 3.9
 		if name == "autoAction":
-			choices = dict(ChainMap(
-				context["webModule"].ruleManager.getActions(),
-				undefined  # Inserted as first item
-			))
+			choices = dict(
+				ChainMap(
+					context["webModule"].ruleManager.getActions(),
+					undefined,  # Inserted as first item
+				),
+			)
 		elif name == "mutation":
-			choices = dict(ChainMap(
-				{
-					value: mutationLabels[value]
-					for ruleType, values in MUTATIONS_BY_RULE_TYPE.items()
-					for value in values
-					if ruleType in self.ruleTypes
-				},
-				undefined  # Inserted as first item
-			))
+			choices = dict(
+				ChainMap(
+					{
+						value: mutationLabels[value]
+						for ruleType, values in MUTATIONS_BY_RULE_TYPE.items()
+						for value in values
+						if ruleType in self.ruleTypes
+					},
+					undefined,  # Inserted as first item
+				),
+			)
 		elif name == "profile":
 			from ...profiles import getProfileChoices
-			choices = dict(ChainMap(
-				getProfileChoices(context["webModule"].getProfileKeys()),
-				undefined  # Inserted as first item
-			))
+
+			choices = dict(
+				ChainMap(
+					getProfileChoices(context["webModule"].getProfileKeys()),
+					undefined,  # Inserted as first item
+				),
+			)
 		else:
 			raise ValueError(f"prop.name: {name!r}")
 		cache[name] = choices
@@ -153,6 +163,7 @@ class Property:
 			return cache[name]
 		if name == "subModule":
 			from ...webModuleHandler import getCatalog
+
 			suggestions = tuple(sorted({meta["name"] for ref, meta in getCatalog()}))
 		else:
 			raise ValueError(f"prop.name: {name!r}")
@@ -192,17 +203,21 @@ class Property:
 
 
 class Properties(PropertiesBase):
-
-	def __init__(self, context: Mapping[str, Any], *maps: Mapping[str, PropertyValue], iterOnlyFirstMap=False):
+	def __init__(
+		self,
+		context: Mapping[str, Any],
+		*maps: Mapping[str, PropertyValue],
+		iterOnlyFirstMap=False,
+	):
 		"""iterOnlyFirstMap:
-			True: When iterating, include only the properties defined in the first map.
-			False: When iterating, include all the properties supported for the rule type.
+		True: When iterating, include only the properties defined in the first map.
+		False: When iterating, include all the properties supported for the rule type.
 		"""
 		super().__init__(*maps)
 		self._context = context
 		self._iterOnlyFirstMap = iterOnlyFirstMap
 
-	def __getitem__(self, item: int|str) -> Property:
+	def __getitem__(self, item: int | str) -> Property:
 		if isinstance(item, int):
 			return tuple(iter(self))[item]
 		elif isinstance(item, str):
@@ -283,8 +298,7 @@ class SinglePropertyEditorPanelBase(SingleFieldEditorMixin, ContextualSettingsPa
 
 	@abstractmethod
 	def initData_properties(self, context):
-		"""Initialize `self.props`
-		"""
+		"""Initialize `self.props`"""
 
 	def updateData(self):
 		data = self.getData()

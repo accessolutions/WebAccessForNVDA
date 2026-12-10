@@ -46,7 +46,6 @@ This module operates on serialized data (as stored in WebModule files) and does 
 depend on NVDA, so that it can be unit tested.
 """
 
-
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
@@ -110,18 +109,23 @@ def parseContextExpression(expr: str | None) -> tuple[ContextTerm, ...]:
 			terms.append(ContextTerm((clause[0][1].text,), negated=True))
 		else:
 			raise ContextNotSupported(
-				"Only a conjunction (AND) of positive terms (A | B) and negated names (!A) "
-				"is supported"
+				"Only a conjunction (AND) of positive terms (A | B) and negated names (!A) is supported",
 			)
 	return tuple(terms)
 
 
 def formatContextExpression(terms: Iterable[ContextTerm]) -> str:
 	"""The canonical form of a conjunction of terms, eg. "(A | B) & !C"."""
-	return formatExpression(makeAnd(
-		Not(Value(term.names[0])) if term.negated else makeOr(Value(name) for name in term.names)
-		for term in terms
-	)) if terms else ""
+	return (
+		formatExpression(
+			makeAnd(
+				Not(Value(term.names[0])) if term.negated else makeOr(Value(name) for name in term.names)
+				for term in terms
+			),
+		)
+		if terms
+		else ""
+	)
 
 
 def iterContextNames(expr: str | None) -> Iterator[str]:
@@ -150,10 +154,12 @@ def renameInContextExpression(expr: str | None, oldName: str, newName: str) -> s
 		return expr
 	if not any(value.text == oldName for value in iterValues(node)):
 		return expr
-	return formatExpression(mapValues(
-		node,
-		lambda value: Value(newName) if value.text == oldName else value
-	))
+	return formatExpression(
+		mapValues(
+			node,
+			lambda value: Value(newName) if value.text == oldName else value,
+		),
+	)
 
 
 @dataclass(frozen=True)
@@ -212,10 +218,7 @@ def buildDependencyGraph(rulesData: Mapping[str, Mapping[str, Any]]) -> dict[str
 	`rulesData` maps rule names to serialized rule data, eg. the rules of a layer.
 	Names referred to but absent from `rulesData` are included as targets.
 	"""
-	return {
-		name: {ref.name for ref in iterReferences(ruleData)}
-		for name, ruleData in rulesData.items()
-	}
+	return {name: {ref.name for ref in iterReferences(ruleData)} for name, ruleData in rulesData.items()}
 
 
 def getDependents(
@@ -365,8 +368,7 @@ def findSubModuleDependents(
 ) -> list[str]:
 	"""The names of the rules loading the given WebModule as a sub-module, sorted."""
 	return sorted(
-		name for name, ruleData in rulesData.items()
-		if webModuleName in iterSubModuleReferences(ruleData)
+		name for name, ruleData in rulesData.items() if webModuleName in iterSubModuleReferences(ruleData)
 	)
 
 

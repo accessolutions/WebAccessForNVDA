@@ -20,7 +20,6 @@
 
 """Tests for `RuleManager.getScript` while an update is pending."""
 
-
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -29,7 +28,6 @@ from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 
 class TestRuleGestureNotReady(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.rh, cls._cleanup = _loadRuleHandlerModule()
@@ -41,12 +39,15 @@ class TestRuleGestureNotReady(unittest.TestCase):
 	def setUp(self):
 		self.webModule = _DummyObj(name="TestModule", layers=[])
 		self.mgr = mgr = self.rh.RuleManager(self.webModule)
-		self.rule = rule = self.rh.Rule(mgr, {
-			"name": "R",
-			"type": "marker",
-			"gestures": {"kb:a": ("normal", "moveto")},
-			"criteria": [{"selector": {}}],
-		})
+		self.rule = rule = self.rh.Rule(
+			mgr,
+			{
+				"name": "R",
+				"type": "marker",
+				"gestures": {"kb:a": ("normal", "moveto")},
+				"criteria": [{"selector": {}}],
+			},
+		)
 		mgr.getActiveRules = lambda: [rule]
 		self.gesture = SimpleNamespace(normalizedIdentifiers=["kb:a"])
 		self.unbound = SimpleNamespace(normalizedIdentifiers=["kb:z"])

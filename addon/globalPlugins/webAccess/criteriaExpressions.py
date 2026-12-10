@@ -39,7 +39,6 @@ converted upon loading (see `migrateLegacyExpression`).
 This module does not depend on NVDA, so that it can be unit tested.
 """
 
-
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
@@ -132,7 +131,6 @@ def makeOr(operands) -> Node:
 
 
 class _Parser:
-
 	def __init__(self, text: str, spaceIsAnd: bool, partial: bool):
 		self.text = text
 		self.pos = 0
@@ -350,8 +348,7 @@ def toCnf(node: Node | None, maxClauses: int = 64) -> list[list[Literal]]:
 			if count > maxClauses:
 				raise ExpressionTooComplex(f"More than {maxClauses} clauses")
 			clauses = [
-				[literal for clause in combination for literal in clause]
-				for combination in product(*parts)
+				[literal for clause in combination for literal in clause] for combination in product(*parts)
 			]
 		if len(clauses) > maxClauses:
 			raise ExpressionTooComplex(f"More than {maxClauses} clauses")
@@ -368,9 +365,7 @@ def toCnf(node: Node | None, maxClauses: int = 64) -> list[list[Literal]]:
 		if any(existingSet <= litSet for _, existingSet in candidates):
 			continue
 		candidates = [
-			(existing, existingSet)
-			for existing, existingSet in candidates
-			if not (litSet < existingSet)
+			(existing, existingSet) for existing, existingSet in candidates if not (litSet < existingSet)
 		]
 		candidates.append((deduped, litSet))
 	return [clause for clause, _ in candidates]
@@ -497,8 +492,7 @@ def parseLegacyContextExpression(text: str | None) -> Node | None:
 		if negated:
 			part = part[1:]
 		names = [
-			Value(name.strip(), False, escapeValue(name.strip()))
-			for name in part.split("|") if name.strip()
+			Value(name.strip(), False, escapeValue(name.strip())) for name in part.split("|") if name.strip()
 		]
 		if not names:
 			continue
@@ -604,6 +598,7 @@ def migrateLegacyRules(rules: dict) -> list[str]:
 	all the alternatives. Returns a message describing each rewrite.
 	"""
 	from .ruleHandler.references import CONTEXT_REFERENCE_FIELDS, iterSelectorsData
+
 	messages = []
 	for ruleName, rule in rules.items():
 		for index, crit in enumerate(rule.get("criteria") or ()):
@@ -631,6 +626,6 @@ def migrateLegacyRules(rules: dict) -> list[str]:
 				for field, old, new in changes:
 					messages.append(
 						f"{location}, {field}: {old!r} rewritten as {new!r}, "
-						"with the same meaning, in standard boolean logic (format 0.18)"
+						"with the same meaning, in standard boolean logic (format 0.18)",
 					)
 	return messages

@@ -41,7 +41,6 @@ Monkey-patched NVDA functions:
 * gui.mainFrame.postPopup
 """
 
-
 __authors__ = (
 	"Yannick Plassiard <yan@mistigri.org>",
 	"Frédéric Brugnot <f.brugnot@accessolutions.fr>",
@@ -81,9 +80,9 @@ addonHandler.initTranslation()
 
 SCRIPT_CATEGORY = "WebAccess"
 SOUND_DIRECTORY = os.path.join(os.path.abspath(os.path.dirname(__file__)), "..", "..", "sounds")
-SUPPORTED_HOSTS = ['brave', 'firefox', 'chrome', 'java', 'iexplore', 'microsoftedgecp', 'msedge']
+SUPPORTED_HOSTS = ["brave", "firefox", "chrome", "java", "iexplore", "microsoftedgecp", "msedge"]
 TRACE = lambda *args, **kwargs: None  # @UnusedVariable
-#TRACE = log.info
+# TRACE = log.info
 
 
 # Never set, kept for backward compatibility.
@@ -104,13 +103,14 @@ def getVersion():
 
 
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
-
 	def __init__(self):
 		super().__init__()
 
 		from .config import initialize as config_initialize
+
 		config_initialize()
 		from .gui.settings import initialize as settings_initialize
+
 		settings_initialize()
 
 		global scheduler
@@ -128,6 +128,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		mainFrame_postPopup.super = nvdaGui.mainFrame.postPopup
 		nvdaGui.mainFrame.postPopup = mainFrame_postPopup.__get__(nvdaGui.mainFrame, nvdaGui.MainFrame)
 		from appModules.nvda import AppModule as NvdaAppModule
+
 		appModule_nvda_event_NVDAObject_init.super = NvdaAppModule.event_NVDAObject_init
 		# The NVDA AppModule should not yet have been instanciated at this stage
 		NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init
@@ -135,7 +136,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.restorePackage()
 		self._terminated = False
 		treeInterceptorHandler.post_browseModeStateChange.register(
-			self._onBrowseModeStateChange
+			self._onBrowseModeStateChange,
 		)
 		app = wx.GetApp()
 		if app is not None and app.IsMainLoopRunning():
@@ -164,12 +165,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			ti.webAccess.flushIfDirty()
 
 	def restorePackage(self):
-		"""Temporary remediation for the end of the webModulesMC transition phase
-		"""
+		"""Temporary remediation for the end of the webModulesMC transition phase"""
 		import os
 		import os.path
 
 		import globalVars
+
 		mcPath = os.path.join(globalVars.appArgs.configPath, "webModulesMC")
 		wmPath = os.path.join(globalVars.appArgs.configPath, "webModules")
 		if not os.path.exists(mcPath) or not os.path.isdir(mcPath):
@@ -204,6 +205,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		mcBackupPath = getUniquePath(os.path.join(wmBackupPath, "MC"))
 		os.mkdir(wmPath)
 		import shutil
+
 		notifyDuplicate = notifyOther = False
 		for src1, src2 in (
 			(wmBackupPath, mcPath),
@@ -217,10 +219,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				fp2 = os.path.join(src2, filename)
 				if not os.path.exists(fp2):
 					continue
-				if (
-					os.path.isfile(fp2)
-					and os.path.getmtime(fp2) > os.path.getmtime(fp1)
-				):
+				if os.path.isfile(fp2) and os.path.getmtime(fp2) > os.path.getmtime(fp1):
 					notifyDuplicate = True
 					continue
 				shutil.copy(fp1, wmPath)
@@ -232,28 +231,29 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		mcBackupPath = os.path.join(wmBackupPath, "MC")
 		if not (notifyDuplicate or notifyOther):
 			return
-		# Translators: A message shown after the webModulesMC transition phase
 		msg = _(
+			# Translators: A message shown after the webModulesMC transition phase
 			"""webModulesMC transition period is over.
 
 In your user configuration folder:
  - {wmPath} has been renamed to {wmBackupPath} for backup.
  - {mcPath} has been moved to {mcBackupPath} for backup.
- - The newer webModule found in each of these has been copied into your new {wmPath} folder."""
- 		)
+ - The newer webModule found in each of these has been copied into your new {wmPath} folder.""",
+		)
 		if notifyOther:
 			msg += "\n"
 			# Translators: The complement to a message shown after the webModulesMC transition phase
 			msg += _(" - All other content in these folders has been ignored.")
 		msg = msg.format(**locals())
 		from .utils import messageBox
+
 		wx.CallAfter(
 			messageBox,
 			message=msg,
 			# Translators: The title of a message dialog
 			caption=_("Web Access for NVDA"),
 			style=wx.ICON_INFORMATION,
-			parent=nvdaGui.mainFrame
+			parent=nvdaGui.mainFrame,
 		)
 
 	def terminate(self):
@@ -274,6 +274,7 @@ In your user configuration folder:
 				log.exception()
 		from .config import terminate as config_terminate
 		from .gui.settings import terminate as settings_terminate
+
 		for step in (config_terminate, settings_terminate):
 			try:
 				step()
@@ -282,6 +283,7 @@ In your user configuration folder:
 
 	def _restorePatches(self):
 		from appModules.nvda import AppModule as NvdaAppModule
+
 		if eventHandler._EventExecuter.gen is eventExecuter_gen:
 			eventHandler._EventExecuter.gen = eventExecuter_gen.super
 		if nvdaGui.mainFrame is not None:
@@ -295,7 +297,7 @@ In your user configuration folder:
 	def _unregisterHandlers(self):
 		core.postNvdaStartup.unregister(self.loadWebModules)
 		treeInterceptorHandler.post_browseModeStateChange.unregister(
-			self._onBrowseModeStateChange
+			self._onBrowseModeStateChange,
 		)
 
 	def _terminateTreeInterceptors(self):
@@ -334,11 +336,7 @@ In your user configuration folder:
 		nextHandler()
 
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
-		if any(
-			True
-			for cls in (Ia2Web, Mozilla, MSHTML)
-			if cls in clsList
-		):
+		if any(True for cls in (Ia2Web, Mozilla, MSHTML) if cls in clsList):
 			if obj.role in (
 				controlTypes.Role.APPLICATION,
 				controlTypes.Role.DIALOG,
@@ -349,6 +347,7 @@ In your user configuration folder:
 			clsList.insert(0, overlay.WebAccessObject)
 		else:
 			from .gui import inspector
+
 			if (
 				inspector.outputWindowHandle is not None
 				and obj.role == controlTypes.Role.EDITABLETEXT
@@ -356,11 +355,12 @@ In your user configuration folder:
 				and obj.appModule.appName == "nvda"
 			):
 				clsList.insert(0, inspector.InspectorOutputOverlay)
+
 	@script(
 		# Translators: Input help mode message for show Web Access menu command.
 		description=_("Show the Web Access menu."),
 		category=SCRIPT_CATEGORY,
-		gesture="kb:nvda+w"
+		gesture="kb:nvda+w",
 	)
 	def script_showWebAccessGui(self, gesture):  # @UnusedVariable
 		wx.CallAfter(self.showWebAccessGui)
@@ -376,6 +376,7 @@ In your user configuration folder:
 			ui.message(_("You must be on the web page to use Web Access."))
 			return
 		from .gui import menu
+
 		context = {
 			"webAccess": self,
 			"focusObject": obj,
@@ -403,17 +404,18 @@ In your user configuration folder:
 		# Translators: Input help mode message for open Web Access settings command.
 		description=_("Open the Web Access Settings."),
 		category=SCRIPT_CATEGORY,
-		gesture="kb:nvda+control+w"
+		gesture="kb:nvda+control+w",
 	)
 	def script_showWebAccessSettings(self, gesture):  # @UnusedVariable
 		from .gui.settings import WebAccessSettingsDialog
+
 		nvdaGui.mainFrame.popupSettingsDialog(WebAccessSettingsDialog)
 
 	@script(
 		# Translators: Input help mode message for a WebAccess command
 		description=_("Inspect the element at caret"),
 		category=SCRIPT_CATEGORY,
-		gesture="kb:nvda+control+e"
+		gesture="kb:nvda+control+e",
 	)
 	def script_inspect(self, gesture):  # @UnusedVariable
 		obj = api.getFocusObject()
@@ -426,13 +428,13 @@ In your user configuration folder:
 			ui.message(_("You must be on the web page to use Web Access."))
 			return
 		from .gui import inspector
-		inspector.show()
 
+		inspector.show()
 
 	@script(
 		description=_("""Toggle Web Access support."""),
 		category=SCRIPT_CATEGORY,
-		gesture="kb:nvda+shift+w"
+		gesture="kb:nvda+shift+w",
 	)
 	def script_toggleWebAccessSupport(self, gesture):  # @UnusedVariable
 		global webAccessEnabled
@@ -495,7 +497,7 @@ def eventExecuter_gen(self, eventName, obj):
 	treeInterceptor = obj.treeInterceptor
 	if treeInterceptor:
 		func = getattr(treeInterceptor, funcName, None)
-		if func and (getattr(func,'ignoreIsReady',False) or treeInterceptor.isReady):
+		if func and (getattr(func, "ignoreIsReady", False) or treeInterceptor.isReady):
 			yield func, (obj, self.next)
 
 	# NVDAObject level.
@@ -541,6 +543,7 @@ def showWebModulesLoadErrors():
 
 	class Case:
 		__slots__ = ("excType", "msgPlural", "msgSingular", "refs")
+
 		def __init__(self, *args):
 			self.excType, self.msgSingular, self.msgPlural = args
 			self.refs = []
@@ -550,35 +553,33 @@ def showWebModulesLoadErrors():
 			webModuleHandler.NewerFormatVersion,
 			_(
 				"This web module has been created by a newer version of "
-				"Web Access for NVDA and could not be loaded:"
+				"Web Access for NVDA and could not be loaded:",
 			),
 			_(
 				"These web modules have been created by a newer version of "
-				"Web Access for NVDA and could not be loaded:"
-			)
+				"Web Access for NVDA and could not be loaded:",
+			),
 		),
 		Case(
 			webModuleHandler.InvalidApiVersion,
 			_(
 				"This Python web module uses a different API version of "
-				"Web Access for NVDA and could not be loaded:"
+				"Web Access for NVDA and could not be loaded:",
 			),
 			_(
 				"These Python web modules use a different API version of "
-				"Web Access for NVDA and could not be loaded:"
-			)
+				"Web Access for NVDA and could not be loaded:",
+			),
 		),
 		Case(
 			None,
 			_(
-				"An unexpected error occurred while attempting to load this "
-				"web module:"
+				"An unexpected error occurred while attempting to load this web module:",
 			),
 			_(
-				"An unexpected error occurred while attempting to load these "
-				"web modules:"
-			)
-		)
+				"An unexpected error occurred while attempting to load these web modules:",
+			),
+		),
 	)
 	for ref, exc_info in errors:
 		if isinstance(ref, tuple):
@@ -596,18 +597,20 @@ def showWebModulesLoadErrors():
 	parts = []
 	for case in cases:
 		if case.refs:
-			parts.append("\n".join(
-				[case.msgSingular if len(case.refs) == 1 else case.msgPlural]
-				+ case.refs
-			))
+			parts.append(
+				"\n".join(
+					[case.msgSingular if len(case.refs) == 1 else case.msgPlural] + case.refs,
+				),
+			)
 	if parts:
 		msg = "\n\n".join(parts)
 		from .utils import messageBox
+
 		wx.CallAfter(
 			messageBox,
 			message=msg,
 			# Translators: The title of an error message dialog
 			caption=_("Web Access for NVDA"),
 			style=wx.ICON_WARNING,
-			parent=nvdaGui.mainFrame
+			parent=nvdaGui.mainFrame,
 		)

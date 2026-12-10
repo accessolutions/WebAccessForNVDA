@@ -19,7 +19,6 @@
 # See the file COPYING.txt at the root of this distribution for more details.
 
 
-
 __authors__ = (
 	"Shirley Noël <shirley.noel@pole-emploi.fr>",
 	"Julien Cochuyt <j.cochuyt@accessolutions.fr>",
@@ -121,6 +120,7 @@ def translateRoleIdToLbl(expr):
 			return controlTypes.Role(int(value)).displayString
 		except (KeyError, ValueError):
 			return value
+
 	return translateExprValues(expr, translate)
 
 
@@ -132,6 +132,7 @@ def translateRoleLblToId(expr, raiseOnError=True):
 		if raiseOnError:
 			raise ValidationError(value)
 		return value
+
 	return translateExprValues(expr, translate, raiseOnSyntaxError=raiseOnError)
 
 
@@ -141,6 +142,7 @@ def translateStatesIdToLbl(expr):
 			return controlTypes.State(int(value)).displayString
 		except (KeyError, ValueError):
 			return value
+
 	return translateExprValues(expr, translate)
 
 
@@ -152,18 +154,15 @@ def translateStatesLblToId(expr, raiseOnError=True):
 		if raiseOnError:
 			raise ValidationError(value)
 		return value
+
 	return translateExprValues(expr, translate, raiseOnSyntaxError=raiseOnError)
 
 
 def getSummary_context(data) -> Sequence[str]:
 	parts = []
 	for key, label in list(CriteriaPanel.FIELDS.items()):
-		if (
-			key not in CriteriaPanel.CONTEXT_FIELDS
-			or (
-				key not in data
-				and key not in data.get("properties", {})
-			)
+		if key not in CriteriaPanel.CONTEXT_FIELDS or (
+			key not in data and key not in data.get("properties", {})
 		):
 			continue
 		value = data[key]
@@ -181,10 +180,7 @@ def getSummary_selector_full(data, condensed=False) -> Sequence[str]:
 			"start": _("Start:"),
 			"end": _("End:"),
 		}
-		contexts = {
-			key: getSummary_context(data[key])
-			for key in ("start", "end")
-		}
+		contexts = {key: getSummary_context(data[key]) for key in ("start", "end")}
 		sameContext = contexts["start"] == contexts["end"]
 		if sameContext:
 			subParts = next(iter(contexts.values()))
@@ -205,7 +201,7 @@ def getSummary_selector_full(data, condensed=False) -> Sequence[str]:
 			subParts = getSummary_selector_unit(data[key])
 			if condensed:
 				if sameContext:
-					parts.append(f'{sections[key]} {" ".join(subParts)}')
+					parts.append(f"{sections[key]} {' '.join(subParts)}")
 				else:
 					parts.append(indent + ", ".join(subParts))
 			else:
@@ -250,9 +246,12 @@ def getSummary_selector_unit(data) -> Sequence[str]:
 def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 	parts = []
 
-	parts.extend(getSummary_selector_full(
-		data.get("selector", {}), condensed=condensed
-	))
+	parts.extend(
+		getSummary_selector_full(
+			data.get("selector", {}),
+			condensed=condensed,
+		),
+	)
 
 	# Gestures: Only those specific to this alternative, not those inherited from the rule
 	if ruleData is None:
@@ -277,7 +276,9 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 		subParts = [
 			("  " if not condensed else "") + label
 			for label in getGesturesSummary(
-				context, data.get("gestures", {}), ruleGestures
+				context,
+				data.get("gestures", {}),
+				ruleGestures,
 			)
 		]
 		if subParts:
@@ -309,7 +310,7 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 				indent="  " if not condensed else "",
 				field=prop.displayName,
 				value=value,
-			)
+			),
 		)
 	if subParts:
 		# Translators: The label for a section on the Criteria Summary report
@@ -344,7 +345,7 @@ def _getSelectorValidationError(selectorData: Mapping[str, Any]) -> str | None:
 	for field in ("role", "states"):
 		if isinstance(selectorData.get(field), InvalidValue):
 			return _('Unknown identifier in the field "{field}"').format(
-				field=stripAccelAndColon(CriteriaPanel.FIELDS[field])
+				field=stripAccelAndColon(CriteriaPanel.FIELDS[field]),
 			)
 	index = selectorData.get("index")
 	if isinstance(index, InvalidValue) or (isinstance(index, int) and index == 0):
@@ -362,11 +363,13 @@ def _getSelectorValidationError(selectorData: Mapping[str, Any]) -> str | None:
 				if field == "contextParent":
 					parseContextExpression(value)
 			else:
-				toCnf(parseExpression(
-					value,
-					spaceIsAnd=(field == "className"),
-					partial=field not in ("role", "states"),
-				))
+				toCnf(
+					parseExpression(
+						value,
+						spaceIsAnd=(field == "className"),
+						partial=field not in ("role", "states"),
+					),
+				)
 		except ExpressionSyntaxError as e:
 			return _('Syntax error in the field "{field}": {error}').format(field=fieldLabel, error=e)
 		except ExpressionTooComplex:
@@ -374,7 +377,7 @@ def _getSelectorValidationError(selectorData: Mapping[str, Any]) -> str | None:
 		except ContextNotSupported:
 			return _(
 				'The field "{field}" only supports names combined with "|", '
-				'negated names ("!A"), and their combination with "&", eg. "(A | B) & !C".'
+				'negated names ("!A"), and their combination with "&", eg. "(A | B) & !C".',
 			).format(field=fieldLabel)
 	return None
 
@@ -384,9 +387,9 @@ def testCriteria(context, restrictDualNodeTo=None, parent=None):
 	ruleData["name"] = "__tmp__"
 	if restrictDualNodeTo:
 		critData = {
-			"selector": deepcopy(context["data"]["criteria"]["selector"][
-				restrictDualNodeTo
-			]),
+			"selector": deepcopy(
+				context["data"]["criteria"]["selector"][restrictDualNodeTo],
+			),
 		}
 		caption = {
 			# Translators: The title of a dialog in the Criteria Set editor
@@ -410,7 +413,7 @@ def testCriteria(context, restrictDualNodeTo=None, parent=None):
 				message=error,
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=parent
+				parent=parent,
 			)
 			return
 	critData.pop("new", None)
@@ -426,8 +429,10 @@ def testCriteria(context, restrictDualNodeTo=None, parent=None):
 	critData["properties"] = {"multiple": True}
 	mgr = context["webModule"].ruleManager
 	from ...ruleHandler import Rule
+
 	rule = Rule(mgr, ruleData)
 	import time
+
 	start = time.time()
 	results = rule.getResults()
 	duration = time.time() - start
@@ -470,7 +475,6 @@ def convertToSingleNode(data):
 
 
 class CriteriaEditorPanel(RuleAwarePanelBase):
-
 	def getData(self):
 		# Should always be initialized, as the Rule Editor populates it with at least
 		# the index of this Alternative Criteria Set ("criteriaIndex").
@@ -654,36 +658,38 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 	# The semi-column is part of the labels because some localizations
 	# (ie. French) require it to be prepended with one space.
-	FIELDS = OrderedDict((
-		# Translator: The label for a Rule Criteria field
-		("contextPageTitle", pgettext("webAccess.ruleCriteria", "Page &title:")),
-		# Translator: The label for a Rule Criteria field
-		("contextPageType", pgettext("webAccess.ruleCriteria", "Page t&ype")),
-		# Translator: The label for a Rule Criteria field
-		("contextParent", pgettext("webAccess.ruleCriteria", "&Parent element")),
-		# Translator: The label for a Rule Criteria field
-		("text", pgettext("webAccess.ruleCriteria", "&Text:")),
-		# Translator: The label for a Rule Criteria field
-		("role", pgettext("webAccess.ruleCriteria", "&Role:")),
-		# Translator: The label for a Rule Criteria field
-		("css", pgettext("webAccess.ruleCriteria", "CSS se&lector:")),
-		# Translator: The label for a Rule Criteria field
-		("tag", pgettext("webAccess.ruleCriteria", "T&ag:")),
-		# Translator: The label for a Rule Criteria field
-		("id", pgettext("webAccess.ruleCriteria", "&ID:")),
-		# Translator: The label for a Rule Criteria field
-		("className", pgettext("webAccess.ruleCriteria", "&Class:")),
-		# Translator: The label for a Rule Criteria field
-		("states", pgettext("webAccess.ruleCriteria", "&States:")),
-		# Translator: The label for a Rule Criteria field
-		("src", pgettext("webAccess.ruleCriteria", "Ima&ge source:")),
-		# Translator: The label for a Rule Criteria field
-		("url", pgettext("webAccess.ruleCriteria", "Document &URL:")),
-		# Translator: The label for a Rule Criteria field
-		("relativePath", pgettext("webAccess.ruleCriteria", "R&elative path:")),
-		# Translator: The label for a Rule Criteria field
-		("index", pgettext("webAccess.ruleCriteria", "Inde&x:")),
-	))
+	FIELDS = OrderedDict(
+		(
+			# Translator: The label for a Rule Criteria field
+			("contextPageTitle", pgettext("webAccess.ruleCriteria", "Page &title:")),
+			# Translator: The label for a Rule Criteria field
+			("contextPageType", pgettext("webAccess.ruleCriteria", "Page t&ype")),
+			# Translator: The label for a Rule Criteria field
+			("contextParent", pgettext("webAccess.ruleCriteria", "&Parent element")),
+			# Translator: The label for a Rule Criteria field
+			("text", pgettext("webAccess.ruleCriteria", "&Text:")),
+			# Translator: The label for a Rule Criteria field
+			("role", pgettext("webAccess.ruleCriteria", "&Role:")),
+			# Translator: The label for a Rule Criteria field
+			("css", pgettext("webAccess.ruleCriteria", "CSS se&lector:")),
+			# Translator: The label for a Rule Criteria field
+			("tag", pgettext("webAccess.ruleCriteria", "T&ag:")),
+			# Translator: The label for a Rule Criteria field
+			("id", pgettext("webAccess.ruleCriteria", "&ID:")),
+			# Translator: The label for a Rule Criteria field
+			("className", pgettext("webAccess.ruleCriteria", "&Class:")),
+			# Translator: The label for a Rule Criteria field
+			("states", pgettext("webAccess.ruleCriteria", "&States:")),
+			# Translator: The label for a Rule Criteria field
+			("src", pgettext("webAccess.ruleCriteria", "Ima&ge source:")),
+			# Translator: The label for a Rule Criteria field
+			("url", pgettext("webAccess.ruleCriteria", "Document &URL:")),
+			# Translator: The label for a Rule Criteria field
+			("relativePath", pgettext("webAccess.ruleCriteria", "R&elative path:")),
+			# Translator: The label for a Rule Criteria field
+			("index", pgettext("webAccess.ruleCriteria", "Inde&x:")),
+		),
+	)
 
 	CONTEXT_FIELDS = ["contextPageTitle", "contextPageType", "contextParent"]
 
@@ -718,18 +724,20 @@ class CriteriaPanel(CriteriaEditorPanel):
 		gbSizer.Add(item, pos=(row, 0))
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, 1))
 		item = self.contextMacroDropDown = DropDownWithHideableChoices(self)
-		item.setChoices((
-			# Translator: A selection value for the Context field on the Criteria editor
-			("general", _("General - Applies to the whole web module")),
-			# Translator: A selection value for the Context field on the Criteria editor
-			("contextPageTitle", _("Page title - Applies only to pages with the given title")),
-			# Translator: A selection value for the Context field on the Criteria editor
-			("contextPageType", _("Page type - Applies only to pages with the given type")),
-			# Translator: A selection value for the Context field on the Criteria editor
-			("contextParent", _("Parent element - Applies only within the results of another rule")),
-			# Translator: A selection value for the Context field on the Criteria editor
-			("advanced", _("Advanced")),
-		))
+		item.setChoices(
+			(
+				# Translator: A selection value for the Context field on the Criteria editor
+				("general", _("General - Applies to the whole web module")),
+				# Translator: A selection value for the Context field on the Criteria editor
+				("contextPageTitle", _("Page title - Applies only to pages with the given title")),
+				# Translator: A selection value for the Context field on the Criteria editor
+				("contextPageType", _("Page type - Applies only to pages with the given type")),
+				# Translator: A selection value for the Context field on the Criteria editor
+				("contextParent", _("Parent element - Applies only within the results of another rule")),
+				# Translator: A selection value for the Context field on the Criteria editor
+				("advanced", _("Advanced")),
+			),
+		)
 		item.Bind(wx.EVT_COMBOBOX, self.onContextMacroChoice)
 		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
 
@@ -916,9 +924,9 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 		row += 1
 		## Translators: The label for a button in the Criteria Editor dialog
-		#item = wx.Button(self, label=_("Test these criteria (F5)"))
-		#item.Bind(wx.EVT_BUTTON, self.onTestCriteria)
-		#gbSizer.Add(item, pos=(row, 0), span=(1, 3), flag=wx.EXPAND)
+		# item = wx.Button(self, label=_("Test these criteria (F5)"))
+		# item.Bind(wx.EVT_BUTTON, self.onTestCriteria)
+		# gbSizer.Add(item, pos=(row, 0), span=(1, 3), flag=wx.EXPAND)
 		vBoxSizer = wx.BoxSizer(wx.VERTICAL)
 		self.makeSettings_buttons(vBoxSizer)
 		gbSizer.Add(vBoxSizer, pos=(row, 0), span=(1, 3), flag=wx.EXPAND)
@@ -983,10 +991,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			parents = []
 			for result in mgr.getResults():
 				rule = result.rule
-				if (
-					rule.type in (ruleTypes.PARENT, ruleTypes.ZONE)
-					and result.containsNode(node)
-				):
+				if rule.type in (ruleTypes.PARENT, ruleTypes.ZONE) and result.containsNode(node):
 					parents.insert(0, escapeValue(rule.name))
 			self.contextParentCombo.Set(parents)
 		self.refreshContextMacroChoices(initial=True)
@@ -1022,7 +1027,8 @@ class CriteriaPanel(CriteriaEditorPanel):
 				idChoices.append(escapeValue(node.id, escapeWildcards=True) if node.id else "")
 				classChoices.append(
 					" ".join(escapeValue(cls, escapeWildcards=True) for cls in node.className.split())
-					if node.className else ""
+					if node.className
+					else "",
 				)
 				statesChoices.append(getStatesLblExprForSet(node.states) or "")
 				srcChoices.append(escapeValue(node.src, escapeWildcards=True) if node.src else "")
@@ -1072,8 +1078,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		self.searchModeRadio.Selection = tuple(SearchMode).index(mode)
 		# Determined once, so that the group does not vanish while choosing a mode
 		self.searchModeShown = mode is not SearchMode.SIMPLE or (
-			self.searchModeAvailable
-			and not getattr(self.Parent.Parent, "simpleMode", False)
+			self.searchModeAvailable and not getattr(self.Parent.Parent, "simpleMode", False)
 		)
 		self.updateSearchModeVisibility()
 
@@ -1127,8 +1132,10 @@ class CriteriaPanel(CriteriaEditorPanel):
 		normalizeSelectorData(selectorData)
 		data = {"webAccess.selector": selectorData}
 		import json
+
 		data = json.dumps(data, indent=4)
 		import api
+
 		if api.copyToClip(data):
 			# Translators: A message from the Rule Editor dialog
 			ui.message(_("Criteria data copied to clipboard"))
@@ -1138,11 +1145,13 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def pasteSelector(self):
 		self.updateData()
 		import api
+
 		data = api.getClipData()
 		if not data:
 			wx.Bell()
 			return
 		import json
+
 		try:
 			data = json.loads(data)
 		except Exception:
@@ -1173,14 +1182,17 @@ class CriteriaPanel(CriteriaEditorPanel):
 			wx.Bell()
 			return
 		if self.getData():
-			if messageBox(
-				# Translators: A prompt for confirmation on the Criteria Editor
-				message=_("Replace editor content with data from the clipboard?"),
-				# Translators: The title of a prompt for confirmation on the Criteria Editor
-				caption=_("Paste"),
-				style=wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
-				parent=self
-			) != wx.YES:
+			if (
+				messageBox(
+					# Translators: A prompt for confirmation on the Criteria Editor
+					message=_("Replace editor content with data from the clipboard?"),
+					# Translators: The title of a prompt for confirmation on the Criteria Editor
+					caption=_("Paste"),
+					style=wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
+					parent=self,
+				)
+				!= wx.YES
+			):
 				return
 		self.getData().clear()
 		self.getData().update(data)
@@ -1196,7 +1208,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			self.contextMacroDropDown.setChoiceEnabled(
 				"contextPageTitle",
 				ruleType not in (ruleTypes.PAGE_TITLE_1, ruleTypes.PAGE_TITLE_2),
-				default="advanced"
+				default="advanced",
 			)
 			if initial:
 				data = self.getData()
@@ -1217,7 +1229,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		choice = self.contextMacroDropDown.getSelectedChoiceKey()
 		fields = dict.fromkeys(
 			("contextPageTitle", "contextPageType", "contextParent"),
-			False
+			False,
 		)
 		if choice in fields:
 			fields[choice] = True
@@ -1265,11 +1277,13 @@ class CriteriaPanel(CriteriaEditorPanel):
 				if field == "contextParent":
 					parseContextExpression(text)
 			else:
-				toCnf(parseExpression(
-					text,
-					spaceIsAnd=spaceIsAnd,
-					partial=field not in ("role", "states"),
-				))
+				toCnf(
+					parseExpression(
+						text,
+						spaceIsAnd=spaceIsAnd,
+						partial=field not in ("role", "states"),
+					),
+				)
 		except ExpressionSyntaxError as e:
 			position = e.position
 			# Translators: Error message when the field doesn't meet the required syntax
@@ -1281,7 +1295,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			message = _(
 				# Translators: Error message when the "Parent element" expression is not supported
 				'The field "{field}" only supports names combined with "|", '
-				'negated names ("!A"), and their combination with "&", eg. "(A | B) & !C".'
+				'negated names ("!A"), and their combination with "&", eg. "(A | B) & !C".',
 			).format(field=fieldLabel)
 		else:
 			return True
@@ -1289,7 +1303,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			message=message,
 			caption=_("Error"),
 			style=wx.OK | wx.ICON_ERROR,
-			parent=self
+			parent=self,
 		)
 		ctrl.SetFocus()
 		if position is not None:
@@ -1311,9 +1325,9 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def isValid_context(self):
 		"""Check the references to other rules of the context criteria.
 
-		 - A reference to a missing rule is allowed (eg. a rule to be created later),
-		   upon confirmation, suggesting names differing only by case.
-		 - A reference making the rule refer to itself, directly or not, is refused (#13).
+		- A reference to a missing rule is allowed (eg. a rule to be created later),
+		  upon confirmation, suggesting names differing only by case.
+		- A reference making the rule refer to itself, directly or not, is refused (#13).
 		"""
 		if not self.isValid_contextSyntax():
 			return False
@@ -1337,23 +1351,29 @@ class CriteriaPanel(CriteriaEditorPanel):
 			for name in missing:
 				homonyms = findCaseInsensitiveHomonyms(name, knownNames)
 				if homonyms:
-					# Translators: A missing rule referred to in context criteria, with suggestions
-					lines.append(_("  - {name} (did you mean: {suggestions}?)").format(
-						name=name, suggestions=", ".join(homonyms)
-					))
+					lines.append(
+						# Translators: A missing rule referred to in context criteria, with suggestions
+						_("  - {name} (did you mean: {suggestions}?)").format(
+							name=name,
+							suggestions=", ".join(homonyms),
+						),
+					)
 				else:
 					lines.append(f"  - {name}")
-			if messageBox(
-				message=_(
-					# Translators: A prompt on the Criteria Editor when context criteria refer to missing rules
-					'The field "{field}" refers to rules not found in this WebModule:\n{rules}\n\n'
-					"These references will be considered as not matched. Continue anyway?"
-				).format(field=stripAccelAndColon(self.FIELDS[field]), rules="\n".join(lines)),
-				# Translators: The title of a message dialog
-				caption=_("Warning"),
-				style=wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
-				parent=self
-			) != wx.YES:
+			if (
+				messageBox(
+					message=_(
+						# Translators: A prompt on the Criteria Editor when context criteria refer to missing rules
+						'The field "{field}" refers to rules not found in this WebModule:\n{rules}\n\n'
+						"These references will be considered as not matched. Continue anyway?",
+					).format(field=stripAccelAndColon(self.FIELDS[field]), rules="\n".join(lines)),
+					# Translators: The title of a message dialog
+					caption=_("Warning"),
+					style=wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+					parent=self,
+				)
+				!= wx.YES
+			):
 				combo.SetFocus()
 				return False
 		path = self.findReferenceCycle()
@@ -1362,11 +1382,11 @@ class CriteriaPanel(CriteriaEditorPanel):
 				message=_(
 					# Translators: An error on the Criteria Editor when context criteria form a cycle
 					"The context criteria would make this rule refer to itself, "
-					"which is not supported:\n{path}"
+					"which is not supported:\n{path}",
 				).format(path=" → ".join(path)),
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=self
+				parent=self,
 			)
 			self.contextParentCombo.SetFocus()
 			return False
@@ -1422,7 +1442,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 					message=message,
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
-					parent=self
+					parent=self,
 				)
 				self.cssText.SetFocus()
 				self.cssText.SetInsertionPoint(min(e.position, len(css)))
@@ -1434,7 +1454,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				message=_("You must choose at least one criteria."),
 				caption=_("Error"),
 				style=wx.OK | wx.ICON_ERROR,
-				parent=self
+				parent=self,
 			)
 			self.SetFocus()
 			return False
@@ -1464,7 +1484,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 					).format(field=stripAccelAndColon(self.FIELDS["role"])),
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
-					parent=self
+					parent=self,
 				)
 				self.roleCombo.SetFocus()
 				return False
@@ -1483,7 +1503,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 					).format(field=stripAccelAndColon(self.FIELDS["states"])),
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
-					parent=self
+					parent=self,
 				)
 				self.statesCombo.SetFocus()
 				return False
@@ -1500,7 +1520,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 					message=_("Index, if set, must be a non-zero integer."),
 					caption=_("Error"),
 					style=wx.OK | wx.ICON_ERROR,
-					parent=self
+					parent=self,
 				)
 				self.indexText.SetFocus()
 				return False
@@ -1533,14 +1553,12 @@ class EndCriteriaPanel(CriteriaPanel):
 
 
 class GesturesPanel(GesturesPanelBase, CriteriaEditorPanel):
-
 	def getInheritedGestures(self):
 		return self.getRuleData().get("gestures", {})
 
 
 class PropertyOverrideSelectMenu(wx.Menu):
-	"""Menu to select a property to override on the CriteriaPropertiesPanel
-	"""
+	"""Menu to select a property to override on the CriteriaPropertiesPanel"""
 
 	def __init__(self, menuIdProps: Mapping[int, Property]):
 		super().__init__(title=_("Select a property to override"))
@@ -1549,7 +1567,6 @@ class PropertyOverrideSelectMenu(wx.Menu):
 
 
 class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
-
 	def makeSettings(self, settingsSizer):
 		super().makeSettings(settingsSizer)
 		scale = self.scale
@@ -1569,7 +1586,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 
 		col += 1
 		# Translators: The label for a button on the Criteria Editor dialog
-		item = self.addPropBtn = wx.Button(self, label=_("&New")) #FIXME, size=(-1, 30))
+		item = self.addPropBtn = wx.Button(self, label=_("&New"))  # FIXME, size=(-1, 30))
 		item.Enable(False)
 		item.Bind(wx.EVT_BUTTON, self.onAddPropBtn)
 		gbSizer.Add(item, pos=(row, col))
@@ -1579,7 +1596,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 
 		row += 1
 		# Translators: The label for a button on the Criteria Editor dialog
-		item = self.delPropBtn = wx.Button(self, label=_("&Delete")) # FIXME, size=(-1, 30))
+		item = self.delPropBtn = wx.Button(self, label=_("&Delete"))  # FIXME, size=(-1, 30))
 		item.Enable(False)
 		item.Bind(wx.EVT_BUTTON, self.onDelPropBtn)
 		gbSizer.Add(item, pos=(row, col))
@@ -1634,7 +1651,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 		prop.value = suggestOverrideValue(
 			prop.name,
 			prop.default,
-			tuple(prop.choices.keys()) if prop.choices is not None else None
+			tuple(prop.choices.keys()) if prop.choices is not None else None,
 		)
 		self.prop = prop
 		self.listCtrl_update_all()
@@ -1663,7 +1680,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 			_("{property}: Inherited from the rule ({value})").format(
 				property=prop.displayName,
 				value=prop.displayValue,
-			)
+			),
 		)
 
 
@@ -1679,7 +1696,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 		*args,
 		dualNode=False,
 		simpleMode=True,
-		**kwargs
+		**kwargs,
 	):
 		catList = self.categoryClasses = [GeneralPanel]
 		if dualNode:
@@ -1736,6 +1753,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 			testCriteria(self.context, restrictDualNodeTo=restrictDualNodeTo, parent=self)
 		elif keyCode == wx.WXK_F8 and mods == wx.MOD_NONE:
 			from ..inspector import show
+
 			try:
 				node = self.context["webModule"].ruleManager.nodeManager.getCaretNode().parent
 			except Exception:
@@ -1749,15 +1767,14 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 		elif self.catListCtrl.HasFocus():
 			cat = self.currentCategory
 			if isinstance(cat, CriteriaPanel):
-				if (
-					keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
-					and mods == wx.MOD_CONTROL
-				):
+				if keyCode in (ord("C"), wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_CONTROL:
 					cat.copySelector()
 					return
 				elif (
-					keyCode == ord("V") and mods == wx.MOD_CONTROL
-					or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT) and mods == wx.MOD_SHIFT
+					keyCode == ord("V")
+					and mods == wx.MOD_CONTROL
+					or keyCode in (wx.WXK_INSERT, wx.WXK_NUMPAD_INSERT)
+					and mods == wx.MOD_SHIFT
 				):
 					cat.pasteSelector()
 					return
@@ -1768,18 +1785,21 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 		self.EndModal(wx.ID_CONVERT)
 
 	def onConvertToSingleNode(self, evt):
-		if messageBox(
-			_(
-				#Translators: A prompt for confirmation on the Criteria Set editor
-				"""This will delete your End Criteria choices.
+		if (
+			messageBox(
+				_(
+					# Translators: A prompt for confirmation on the Criteria Set editor
+					"""This will delete your End Criteria choices.
 
-Do you want to proceed?"""
-			),
-			# Translators: The title of prompt for confirmation on the Criteria Set editor
-			caption=_("Convert to simple zone (one set of criteria)"),
-			style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
-			parent=self,
-		) != wx.YES:
+Do you want to proceed?""",
+				),
+				# Translators: The title of prompt for confirmation on the Criteria Set editor
+				caption=_("Convert to simple zone (one set of criteria)"),
+				style=wx.ICON_WARNING | wx.YES_NO | wx.NO_DEFAULT,
+				parent=self,
+			)
+			!= wx.YES
+		):
 			return
 		convertToSingleNode(self.getData())
 		self.EndModal(wx.ID_CONVERT)
@@ -1809,27 +1829,25 @@ Do you want to proceed?"""
 		ruleData = self.context["data"]["rule"]
 
 		if set(critData.get("selector", {}).keys()) == {"start", "end"} and (
-			any(
-				key == "mutation" and value
-				for key, value in critData.get("properties", {}).items()
-			) or any(
-				key == "mutation" and value
-				for key, value in ruleData.get("properties", {}).items()
-			)
+			any(key == "mutation" and value for key, value in critData.get("properties", {}).items())
+			or any(key == "mutation" and value for key, value in ruleData.get("properties", {}).items())
 		):
-			if messageBox(
-				# Translators: A warning message on the Criteria editor
-				_(
-					'''The "Transform" property is not supported with free zones (two sets of criteria).
+			if (
+				messageBox(
+					_(
+						# Translators: A warning message on the Criteria editor
+						"""The "Transform" property is not supported with free zones (two sets of criteria).
 
 Do you want to proceed anyway?
-'''
-				),
-				# Translators: The title of a message dialog
-				caption=_("Warning"),
-				style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
-				parent=self,
-			) != wx.YES:
+""",
+					),
+					# Translators: The title of a message dialog
+					caption=_("Warning"),
+					style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
+					parent=self,
+				)
+				!= wx.YES
+			):
 				raise ValidationError()  # Cancels closing of the dialog
 
 		if createMissingSubModule(self.context, self.getData(), self) is False:
@@ -1847,7 +1865,7 @@ def show(context, parent=None):
 			context,
 			parent,
 			dualNode=isDualNode(data),
-			simpleMode=simpleMode
+			simpleMode=simpleMode,
 		)
 		if res == wx.ID_MORE:
 			simpleMode = False

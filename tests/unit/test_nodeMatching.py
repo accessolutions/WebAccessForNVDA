@@ -20,7 +20,6 @@
 
 """Tests for `nodeMatching` (the "same node" search mode)."""
 
-
 import unittest
 from types import SimpleNamespace
 
@@ -47,7 +46,6 @@ def match(n, **criteria):
 
 
 class TestSameNode(unittest.TestCase):
-
 	def test_allOnTheNode(self):
 		li = node(tag="li", id=None, className="toto active")
 		self.assertTrue(match(li, eq_tag=["li"], eq_className=["toto"]))
@@ -101,7 +99,6 @@ class TestSameNode(unittest.TestCase):
 
 
 class TestAnyClauses(unittest.TestCase):
-
 	def test_mixedPositiveNegative(self):
 		clause = [("eq", "a"), ("notEq", "b")]  # a | !b
 		self.assertTrue(match(node(className="a b"), **{"any_className#0": clause}))
@@ -120,6 +117,7 @@ class TestAnyClauses(unittest.TestCase):
 
 	def test_fromExpression(self):
 		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
+
 		criteria = buildSearchKwargs("className", parseExpression("(a & b) | (c & !d)", spaceIsAnd=True))
 		self.assertTrue(match(node(className="a b"), **criteria))
 		self.assertTrue(match(node(className="c"), **criteria))
@@ -157,7 +155,7 @@ class TestAnyClauses(unittest.TestCase):
 			'<control IAccessible2::attribute_tag="div" IAccessible2::attribute_class="a">'
 			'<control IAccessible2::attribute_tag="li" IAccessible2::attribute_id="goodAB" '
 			'IAccessible2::attribute_class="b"><text>3</text></control>'
-			'</control></control></control>'
+			"</control></control></control>",
 		)
 		criteria = {
 			"eq_tag#0": ["li"],
@@ -175,7 +173,7 @@ class TestAnyClauses(unittest.TestCase):
 			'IAccessible2::attribute_class="b"><text>2</text></control>'
 			'<control IAccessible2::attribute_tag="span" IAccessible2::attribute_id="onlyOne" '
 			'IAccessible2::attribute_class="a"><text>3</text></control>'
-			'</control></control>'
+			"</control></control>",
 		)
 		negBoth = {
 			"eq_tag#0": ["span"],

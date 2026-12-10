@@ -20,7 +20,6 @@
 
 """Tests for the CSS selectors generation of `cssSelectors`."""
 
-
 import unittest
 
 from webAccess.cssSelectors import (
@@ -55,17 +54,25 @@ def build():
 		return node
 
 	root = e(
-		"body", "body",
-		e("header", "header", e(
-			"ul1", "ul",
-			e("li1", "li", e("a1", "a", Text("A")), cls="item"),
-			e("li2", "li", e("a2", "a", Text("B")), cls="item"),
-			cls="menu",
-		)),
+		"body",
+		"body",
 		e(
-			"main", "main",
+			"header",
+			"header",
 			e(
-				"ul2", "ul",
+				"ul1",
+				"ul",
+				e("li1", "li", e("a1", "a", Text("A")), cls="item"),
+				e("li2", "li", e("a2", "a", Text("B")), cls="item"),
+				cls="menu",
+			),
+		),
+		e(
+			"main",
+			"main",
+			e(
+				"ul2",
+				"ul",
 				e("li3", "li", e("a3", "a", Text("C")), cls="item"),
 				Format(e("li4", "li", e("a4", "a", Text("D")), cls="item active")),
 				cls="menu",
@@ -82,7 +89,6 @@ def build():
 
 
 class TestEscape(unittest.TestCase):
-
 	def test_identifiers(self):
 		self.assertEqual(escapeIdentifier("item"), "item")
 		self.assertEqual(escapeIdentifier("md:flex"), r"md\:flex")
@@ -108,7 +114,6 @@ class TestEscape(unittest.TestCase):
 
 
 class TestGenerate(unittest.TestCase):
-
 	@classmethod
 	def setUpClass(cls):
 		cls.root, cls.nodes = build()

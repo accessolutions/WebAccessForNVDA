@@ -20,7 +20,6 @@
 
 """Tests for `ruleHandler.properties.normalizeRuleData`, used when saving a Rule."""
 
-
 import unittest
 
 from webAccess.ruleHandler import ruleTypes
@@ -86,7 +85,9 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
 		normalizeRuleData(data)
 		rule, crit = makeRuleAndCriteria(
-			ruleTypes.MARKER, data["properties"], data["criteria"][0]["properties"]
+			ruleTypes.MARKER,
+			data["properties"],
+			data["criteria"][0]["properties"],
 		)
 		for name, value in self.CANCELLING_OVERRIDES.items():
 			self.assertEqual(getattr(crit, name), value, name)
@@ -99,7 +100,6 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 
 
 class TestRedundantValuesAreDropped(unittest.TestCase):
-
 	def test_ruleDefaultsDropped(self):
 		data = makeData(ruleTypes.MARKER, {"autoAction": None, "sayName": False, "customName": ""})
 		normalizeRuleData(data)
@@ -129,7 +129,6 @@ class TestRedundantValuesAreDropped(unittest.TestCase):
 
 
 class TestUnsupportedAreDropped(unittest.TestCase):
-
 	def test_unsupportedPropertiesDropped(self):
 		data = makeData(
 			ruleTypes.PAGE_TITLE_1,
@@ -165,7 +164,6 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 
 
 class TestDisabledGestures(unittest.TestCase):
-
 	def test_disabledKeptAtCriteriaLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
 		data["criteria"][0]["gestures"] = {"kb:a": None}
@@ -179,7 +177,6 @@ class TestDisabledGestures(unittest.TestCase):
 
 
 class TestUnavailableGestures(unittest.TestCase):
-
 	def test_keptAtCriteriaLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
 		data["criteria"][0]["gestures"] = {"kb:a": ["normal", "unavailable"]}
@@ -188,7 +185,9 @@ class TestUnavailableGestures(unittest.TestCase):
 
 	def test_keptAtRuleLevel(self):
 		data = makeData(
-			ruleTypes.MARKER, None, None,
+			ruleTypes.MARKER,
+			None,
+			None,
 			gestures={"kb:a": ["normal", "unavailable"], "kb:b": ["normal", "moveto"]},
 		)
 		normalizeRuleData(data)
@@ -199,10 +198,11 @@ class TestUnavailableGestures(unittest.TestCase):
 
 
 class TestLoadTolerance(unittest.TestCase):
-
 	def test_nullTextPropertyLoadsAsEmpty(self):
 		rule, crit = makeRuleAndCriteria(
-			ruleTypes.MARKER, {"customName": "Foo"}, {"customName": None}
+			ruleTypes.MARKER,
+			{"customName": "Foo"},
+			{"customName": None},
 		)
 		self.assertEqual(crit.customName, "")
 

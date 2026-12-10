@@ -50,5 +50,5 @@ ruleTypeLabels = {
 	# Translators: The label for a rule type.
 	PAGE_TITLE_1: _("Page main title"),
 	# Translators: The label for a rule type.
-	PAGE_TITLE_2: _("Page secondary title")
+	PAGE_TITLE_2: _("Page secondary title"),
 }
