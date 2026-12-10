@@ -46,6 +46,7 @@ import api
 from baseObject import AutoPropertyObject, ScriptableObject
 import browseMode
 import controlTypes
+import core
 import inputCore
 from logHandler import log
 import mouseHandler
@@ -104,6 +105,24 @@ builtinActions = {
 	# Translators: Action name
 	"mouseMove": pgettext("webAccess.action", "Mouse move"),
 }
+
+
+class _CancellableCall:
+	"""A callable that does nothing once cancelled.
+
+	Allows to cancel a call scheduled with `core.callLater` from any thread.
+	"""
+
+	def __init__(self, func):
+		self.func = func
+		self.cancelled = False
+
+	def cancel(self):
+		self.cancelled = True
+
+	def __call__(self, *args, **kwargs):
+		if not self.cancelled:
+			return self.func(*args, **kwargs)
 
 
 class GestureScope(Enum):
@@ -722,11 +741,8 @@ class RuleManager(ScriptableObject):
 			#logTime("update marker", t)
 			if self.isReady:
 				webAppScheduler.scheduler.send(eventName="ruleManagerUpdated", ruleManager=self)
-				self.timerCheckAutoAction = threading.Timer(
-					1,  # Accepts floating point number for sub-second precision
-					self.checkAutoAction
-				)
-				self.timerCheckAutoAction.start()
+				self.timerCheckAutoAction = _CancellableCall(self.checkAutoAction)
+				core.callLater(1000, self.timerCheckAutoAction)
 				return True
 			else:
 				log.error("Not yet")
@@ -750,8 +766,11 @@ class RuleManager(ScriptableObject):
 		return False
 
 	def checkAutoAction(self):
-		self.timerCheckAutoAction = None
-		with self.lock:
+		# Runs on the main thread: Do not wait for an ongoing update, which
+		# schedules a new check anyway.
+		if not self.lock.acquire(blocking=False):
+			return
+		try:
 			if self.webModule is None:
 				# This instance has been terminated
 				return
@@ -764,7 +783,10 @@ class RuleManager(ScriptableObject):
 				if result.properties.autoAction:
 					controlIdentifier = result.node.controlIdentifier
 					# check only 100 first characters
-					text = result.getText()[:100]
+					start = result.startOffset
+					text = result.ti.makeTextInfo(textInfos.offsets.Offsets(
+						start, min(result.endOffset, start + 100)
+					)).text
 					autoActionName = result.properties.autoAction
 					func = getattr(result, "script_%s" % autoActionName, None)
 					if func is None:
@@ -819,6 +841,8 @@ class RuleManager(ScriptableObject):
 					funcMoveto,
 					None
 				)
+		finally:
+			self.lock.release()
 
 	def getPageTitle(self):
 		with self.lock:
