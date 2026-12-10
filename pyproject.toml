@@ -70,12 +70,23 @@ logger-objects = ["logHandler.log"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.coverage.run]
+source = ["addon/globalPlugins/webAccess"]
+# Vendored third-party code
+omit = ["addon/globalPlugins/webAccess/lib/*"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+sort = "Cover"
+
 [dependency-groups]
 dev = [
     "configobj",
     "markdown==3.8.1",
     "prek>=0.6.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff==0.16.3",
     "scons==4.5.2",
 ]
