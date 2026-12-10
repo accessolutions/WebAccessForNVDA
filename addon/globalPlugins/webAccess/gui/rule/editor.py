@@ -1445,11 +1445,14 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 		self.EndModal(wx.ID_MORE)
 	
 	def _validateAllPanels(self):
-		# Ensure all first level panels are loaded, hence validated
+		# Ensure all first level panels are loaded, hence validated.
+		# Panels already loaded must not be re-initialized, as this would discard
+		# the pending changes of the current one.
 		tree = self.catListCtrl
 		for node in tree.getChildren(tree.RootItem):
 			info = tree.getTreeNodeInfo(node)
-			panel = self._getCategoryPanel(info)
+			if info.title not in self.catIdToInstanceMap:
+				self._getCategoryPanel(info)
 		super()._validateAllPanels()
 	
 	def _saveAllPanels(self):
