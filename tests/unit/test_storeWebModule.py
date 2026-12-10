@@ -580,6 +580,24 @@ def test_store_createUserLayerOverAddon(store, env):
 	assert store.catalog() == [(("userConfig", "Mod"), {"name": "Mod"})]
 
 
+@pytest.mark.parametrize(
+	("layerName", "settings"),
+	[
+		pytest.param("user", {"disableUserConfig": True}, id="userDisabled"),
+		pytest.param("scratchpad", {}, id="scratchpadWithoutDevMode"),
+		pytest.param("addon", {"devMode": True, "writeInAddons": True}, id="addon"),
+	],
+)
+def test_store_createRefusedWithoutSupportingStore(store, env, layerName, settings):
+	env.conf.update(settings)
+	module = newModule("Mod", layerName=layerName)
+	with pytest.raises(PermissionError):
+		store.create(module)
+	assert module.layers[0].storeRef is None
+	assert not env.userDir.exists()
+	assert not env.scratchpadDir.exists()
+
+
 def test_store_createRequiresSingleNewLayer(store, env):
 	module = newModule("Mod")
 	module.load("scratchpad", data=makeData("Mod"))

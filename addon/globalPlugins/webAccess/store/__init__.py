@@ -96,6 +96,7 @@ class DispatchStore(Store):
 		for store in self.getSupportingStores("create", item=item, **kwargs):
 			ref = store.create(item, **kwargs)
 			return self.track(store, ref=ref)["ref"]
+		raise PermissionError(f"No store supports the creation of {item!r}")
 
 	def delete(self, item, ref=None, **kwargs):
 		store, kwargs = self.route(ref, item, **kwargs)

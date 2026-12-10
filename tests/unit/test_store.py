@@ -205,6 +205,15 @@ def test_dispatch_createUsesFirstSupportingStore():
 	assert readOnly.calls == w2.calls == []
 
 
+def test_dispatch_createRefusedWithoutSupportingStore():
+	dispatch = DispatchStore(stores=[MemoryStore("readOnly", writable=False)])
+	item = SimpleNamespace(name="new", storeRef=None)
+	with pytest.raises(PermissionError):
+		dispatch.create(item)
+	assert item.storeRef is None
+	assert dispatch.stores[0].calls == []
+
+
 def test_dispatch_supports(dispatch):
 	dispatch.stores[1].writable = False
 	assert dispatch.supports("create")
