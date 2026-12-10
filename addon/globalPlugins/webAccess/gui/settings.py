@@ -88,7 +88,10 @@ def initialize():
 	gui.NVDASettingsDialog.categoryClasses.append(WebAccessSettingsPanel)
 
 def terminate():
-	gui.NVDASettingsDialog.categoryClasses.remove(WebAccessSettingsPanel)
+	try:
+		gui.NVDASettingsDialog.categoryClasses.remove(WebAccessSettingsPanel)
+	except ValueError:
+		pass
 
 
 class WebAccessSettingsDialog(SettingsDialog):

@@ -103,10 +103,22 @@ class WebAppScheduler(threading.Thread):
 			func(obj, self.fakeNext)
 
 	def event_updateNodeManager(self, treeInterceptor, generation=None):
-		if not isinstance(treeInterceptor, WebAccessBmdti):
-			return
 		helper = getattr(treeInterceptor, "webAccess", None)
 		if helper is None:
+			return
+		if not isinstance(treeInterceptor, WebAccessBmdti):
+			# Eg. a TreeInterceptor created by a previous instance of this add-on,
+			# before it was reloaded: Release its pending update so it is neither stuck
+			# nor retried.
+			if generation is not None:
+				try:
+					helper.onScheduledUpdateCompleted(
+						generation=generation,
+						duration=0.,
+						succeeded=True,
+					)
+				except Exception:
+					log.exception()
 			return
 		if generation is None:
 			if helper.nodeManager:

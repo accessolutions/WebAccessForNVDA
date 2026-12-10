@@ -260,20 +260,29 @@ In your user configuration folder:
 
 	def terminate(self):
 		self._terminated = True
-		core.postNvdaStartup.unregister(self.loadWebModules)
-		treeInterceptorHandler.post_browseModeStateChange.unregister(
-			self._onBrowseModeStateChange
-		)
-		try:
-			profiles.terminate()
-		except Exception:
-			log.exception()
-		scheduler.send(eventName="stop")
-		webModuleHandler.terminate()
+		# Restore the patches first, so that a failure below cannot leave them chained
+		# to this instance after the add-ons are reloaded.
+		for step in (
+			self._restorePatches,
+			self._unregisterHandlers,
+			self._terminateTreeInterceptors,
+			profiles.terminate,
+			lambda: scheduler.send(eventName="stop"),
+			webModuleHandler.terminate,
+		):
+			try:
+				step()
+			except Exception:
+				log.exception()
 		from .config import terminate as config_terminate
-		config_terminate()
 		from .gui.settings import terminate as settings_terminate
-		settings_terminate()
+		for step in (config_terminate, settings_terminate):
+			try:
+				step()
+			except Exception:
+				log.exception()
+
+	def _restorePatches(self):
 		import gui
 		from appModules.nvda import AppModule as NvdaAppModule
 		if eventHandler._EventExecuter.gen is eventExecuter_gen:
@@ -285,6 +294,25 @@ In your user configuration folder:
 				gui.mainFrame.postPopup = mainFrame_postPopup.super
 		if NvdaAppModule.event_NVDAObject_init is appModule_nvda_event_NVDAObject_init:
 			NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init.super
+
+	def _unregisterHandlers(self):
+		core.postNvdaStartup.unregister(self.loadWebModules)
+		treeInterceptorHandler.post_browseModeStateChange.unregister(
+			self._onBrowseModeStateChange
+		)
+
+	def _terminateTreeInterceptors(self):
+		"""Detach WebAccess from the running TreeInterceptors.
+
+		They outlive this instance, but their classes and helpers belong to this
+		version of the add-on, which must not keep analyzing documents.
+		"""
+		for ti in list(treeInterceptorHandler.runningTable):
+			if isinstance(ti, overlay.WebAccessBmdti):
+				try:
+					ti.webAccess.terminate()
+				except Exception:
+					log.exception()
 
 	# Apply profiles before the new focus is reported, as NVDA does for the application
 	# profile. See `profiles.ProfileManager.onFocusChanging`.
