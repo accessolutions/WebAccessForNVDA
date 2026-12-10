@@ -317,14 +317,12 @@ def test_escapes(selector, value):
 	assert compileSelector(selector)(Elem("div", id=value))
 
 
-@pytest.mark.xfail(strict=True, reason="Identifier starting with a non-ASCII digit rejected")
 @pytest.mark.parametrize("selector", [".\u0663", ".\u00b2x"], ids=["arabic-indic-digit", "superscript-two"])
 def test_nonAsciiDigitStartsIdentifier(selector):
 	# Per CSS Syntax, only ASCII digits cannot start an identifier
 	assert compileSelector(selector)(Elem("div", cls=selector[1:]))
 
 
-@pytest.mark.xfail(strict=True, reason="An escaped hyphen alone is rejected as identifier")
 @pytest.mark.parametrize("selector", [r"#\-", r".\-"], ids=["id", "class"])
 def test_escapedHyphenIdentifier(selector):
 	# As escaped by `CSS.escape("-")` and `escapeIdentifier("-")`

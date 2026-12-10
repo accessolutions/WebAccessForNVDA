@@ -417,7 +417,8 @@ class _Parser:
 			else:
 				break
 		ident = "".join(chars)
-		if not ident or ident == "-" or (ident[0].isdigit() and self.text[start] != "\\"):
+		# A leading digit or a lone hyphen is only allowed escaped
+		if not ident or (self.text[start] != "\\" and (ident == "-" or ident[0] in "0123456789")):
 			self.error("Expected an identifier", start)
 		return ident
 

@@ -149,10 +149,6 @@ class TestEscape:
 				"-",
 				True,
 				id="hyphen-only",
-				marks=pytest.mark.xfail(
-					strict=True,
-					reason="An escaped hyphen alone is rejected as identifier",
-				),
 			),
 		],
 	)
@@ -282,7 +278,6 @@ class TestGenerateEdgeCases:
 		root = Elem("ul", first, second, Elem("li", cls="j"))
 		assert generated(root, first, unique=False) == ("li.i", [first, second])
 
-	@pytest.mark.xfail(strict=True, reason="An escaped hyphen alone is rejected as identifier")
 	@pytest.mark.parametrize("attrs", [{"id": "-"}, {"cls": "-"}], ids=["id", "class"])
 	def test_hyphenIdentifier(self, attrs):
 		target = Elem("p", **attrs)
