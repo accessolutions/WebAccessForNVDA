@@ -380,5 +380,40 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 			["Not available here", "TestRule: Not available here"],
 		)
 
+	def test_customActionsDoNotLeakToOtherWebModules(self):
+		class WithAction:
+			name = "WithAction"
+
+			def action_foo(self, result, gesture, script=None):
+				"""Foo action"""
+				self.calls.append(result)
+
+		class WithoutAction:
+			name = "WithoutAction"
+
+		def makeResult(webModule):
+			mgr = _DummyObj(webModule=webModule, reportRuleError=lambda *a, **kw: None)
+			rule = self.rh.Rule(mgr, {"name": "R", "type": "marker", "criteria": [{"selector": {}}]})
+			node = _DummyObj(offset=10, size=5)
+			return rule.createResult(rule.criteria[0], node, None, 0), (mgr, rule, node)
+
+		withAction = WithAction()
+		withAction.calls = []
+		withoutAction = WithoutAction()
+		resultWith, keepAliveWith = makeResult(withAction)
+		resultWithout, keepAliveWithout = makeResult(withoutAction)
+
+		self.assertIsInstance(resultWith, self.rh.SingleNodeResult)
+		self.assertIsNotNone(getattr(type(resultWith), "script_foo", None))
+		# Unbound dispatcher attributes are readable (eg. by `scriptHandler`)
+		self.assertIsInstance(type(resultWith).script_foo.__doc__, str)
+		self.assertEqual(resultWith.script_foo.__doc__, "Foo action")
+		self.assertIsNone(getattr(type(resultWithout), "script_foo", None))
+		self.assertIsNone(getattr(resultWithout, "script_foo", None))
+
+		resultWith.script_foo(None)
+		self.assertEqual(withAction.calls, [resultWith])
+
+
 if __name__ == "__main__":
 	unittest.main()

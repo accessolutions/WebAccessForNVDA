@@ -1252,7 +1252,6 @@ class CustomActionDispatcher(object):
 	def __init__(self, actionId, standardFunc):
 		self.actionId = actionId
 		self.standardFunc = standardFunc
-		self.webModules = weakref.WeakSet()
 		self.instance = None
 
 	def __get__(self, obj, type=None):
@@ -1275,22 +1274,17 @@ class CustomActionDispatcher(object):
 			"getCustomFunc",
 			"instance",
 			"standardFunc",
-			"webModules",
 		):
+			funcs = []
 			if self.instance is not None:
 				instance = self.instance()
 				if instance is None:
 					# The bound instance has been terminated.
 					return object.__getattribute__(self, name)
-
-			def funcs():
 				if instance:
-					yield self.getCustomFunc()
-				else:
-					for webModule in self.webModules:
-						yield self.getCustomFunc(webModule)
-				yield self.standardFunc
-			for func in funcs():
+					funcs.append(self.getCustomFunc())
+			funcs.append(self.standardFunc)
+			for func in funcs:
 				if not func:
 					continue
 				try:
@@ -1318,19 +1312,44 @@ class CustomActionDispatcher(object):
 			raise NotImplementedError
 		func(*args, **kwargs)
 
-	def getCustomFunc(self, webModule=None):
-		if webModule is None:
-			if self.instance is not None:
-				instance = self.instance()
-				if instance is None:
-					# The bound instance has been terminated
-					return None
-				webModule = instance.rule.ruleManager.webModule
-		return getattr(
-			webModule,
-			"action_{self.actionId}".format(**locals()),
-			None
-		)
+	def getCustomFunc(self):
+		if self.instance is None:
+			return None
+		instance = self.instance()
+		if instance is None:
+			# The bound instance has been terminated
+			return None
+		webModule = instance.rule.ruleManager.webModule
+		return getattr(webModule, f"action_{self.actionId}", None)
+
+
+_customActionsClasses = weakref.WeakKeyDictionary()
+
+
+def getCustomActionsClass(resultClass, webModuleClass):
+	"""The subclass of `resultClass` dispatching the custom actions of `webModuleClass`.
+
+	The dispatchers must be class attributes, as `ScriptableObject.bindGesture` looks
+	up scripts on the class, but they must not leak to the Results of other WebModules.
+	"""
+	classes = _customActionsClasses.setdefault(webModuleClass, {})
+	cls = classes.get(resultClass)
+	if cls is None:
+		prefix = "action_"
+		attrs = {}
+		for key in dir(webModuleClass):
+			if key.startswith(prefix):
+				actionId = key[len(prefix):]
+				scriptAttrName = f"script_{actionId}"
+				attrs[scriptAttrName] = CustomActionDispatcher(
+					actionId, getattr(resultClass, scriptAttrName, None)
+				)
+		if attrs:
+			cls = type(resultClass)(resultClass.__name__, (resultClass,), attrs)
+		else:
+			cls = resultClass
+		classes[resultClass] = cls
+	return cls
 
 
 class Result(ScriptableObject):
@@ -1346,19 +1365,7 @@ class Result(ScriptableObject):
 		self.zone = Zone(self) if rule.type == ruleTypes.ZONE else None
 		self._specialGestureMap = {}
 		webModule = rule.ruleManager.webModule
-		prefix = "action_"
-		for key in dir(webModule):
-			if key.startswith(prefix):
-				actionId = key[len(prefix):]
-				scriptAttrName = "script_%s" % actionId
-				scriptFunc = getattr(self.__class__, scriptAttrName, None)
-				if isinstance(scriptFunc, CustomActionDispatcher):
-					scriptFunc.webModules.add(webModule)
-					continue
-				dispatcher = CustomActionDispatcher(actionId, scriptFunc)
-				dispatcher.webModules.add(webModule)
-				setattr(self.__class__, scriptAttrName, dispatcher)
-				setattr(self, scriptAttrName, dispatcher.__get__(self))
+		self.__class__ = getCustomActionsClass(type(self), type(webModule))
 		
 		for gestureId, (scope, action) in criteria.getEffectiveGestures().items():
 			if scope is GestureScope.NORMAL:
