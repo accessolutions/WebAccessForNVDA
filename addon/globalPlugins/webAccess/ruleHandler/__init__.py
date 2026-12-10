@@ -338,13 +338,24 @@ class RuleManager(ScriptableObject):
 		return tuple(rule for rule in (self.resolveRule(name) for name in self._rules) if rule is not None)
 
 	def getRule(self, name, layer=None):
+		"""The rule of this name in the given layer.
+
+		With no layer (`None`), preferably the rule of the first layer other than "user",
+		otherwise the rule of the topmost layer defining it (see `resolveRule`).
+		With `False`, the rule of the last loaded layer defining it.
+		"""
+		ruleLayers = self._rules[name]
 		if layer is None:
 			for candidate in list(self._layers.keys()):
-				layer = candidate
 				if candidate != "user" or len(self._layers) == 1:
+					if candidate in ruleLayers:
+						return ruleLayers[candidate]
 					break
-		ruleLayers = self._rules[name]
-		if layer not in (None, False):
+			rule = self.resolveRule(name)
+			if rule is None:
+				raise LookupError({"name": name, "layer": layer})
+			return rule
+		if layer is not False:
 			return ruleLayers[layer]
 		try:
 			return next(iter(reversed(ruleLayers.values())))

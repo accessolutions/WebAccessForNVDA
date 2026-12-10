@@ -284,6 +284,23 @@ def test_higherLayerOverridesHomonym(layered):
 	assert sorted(names(mgr.getResults())) == [("A", "b2"), ("B", "b3")]
 
 
+def test_getRuleWithoutLayer(layered):
+	mgr = layered.mgr
+	mgr.loadRule("user", "UserOnly", ruleData("UserOnly", "#b3"))
+	# The rule of the first layer other than "user" is preferred, as before
+	assert mgr.getRule("A") is mgr.getRule("A", layer="addon")
+	assert mgr.getRule("B") is mgr.getRule("B", layer="addon")
+	# Otherwise, the rule of the topmost layer defining it
+	assert mgr.getRule("UserOnly") is mgr.getRule("UserOnly", layer="user")
+	mgr.load("top", None, {"TopOnly": ruleData("TopOnly", "#b3")})
+	assert mgr.getRule("TopOnly").layer == "top"
+	with pytest.raises(LookupError):
+		mgr.getRule("Missing")
+	mgr.unload("top")
+	with pytest.raises(LookupError):
+		mgr.getRule("TopOnly")
+
+
 def test_layerInsertedAtIndexTakesPrecedenceAccordingly(layered):
 	mgr = layered.mgr
 	mgr.load("low", 0, {"A": ruleData("A", "#b3")})
