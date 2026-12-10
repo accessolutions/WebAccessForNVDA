@@ -20,7 +20,7 @@ testpaths = ["tests"]
 dev = [
     "configobj",
     "markdown==3.8.1",
-    "pre-commit>=4.7.0",
+    "prek>=0.6.1",
     "pytest>=9.2.0",
     "scons==4.5.2",
 ]

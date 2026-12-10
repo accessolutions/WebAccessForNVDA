@@ -54,7 +54,7 @@ In both cases, ensure the folder containing the binaries is in your `PATH` envir
 ### Virtual environment
 
 Create the virtual environment in the `.venv` folder and install the development dependencies
-(SCons, Markdown, pytest, pre-commit, and the version of ConfigObj used by NVDA):
+(SCons, Markdown, pytest, prek, and the version of ConfigObj used by NVDA):
 
 ```sh
 uv sync
@@ -63,6 +63,22 @@ uv sync
 
 Any command can then be run in this environment by prefixing it with `uv run`.
 Most IDEs can also use `.venv` as the interpreter for the project.
+
+
+#### Code checks
+
+The checks of `.pre-commit-config.yaml` are run with [prek](https://prek.j178.dev/).
+Install them as a Git hook, so that they run on each commit:
+
+```sh
+uv run prek install
+```
+
+To run them on all files:
+
+```sh
+uv run prek run --all-files
+```
 
 
 #### (Optional) Inject references

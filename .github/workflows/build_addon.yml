@@ -31,7 +31,8 @@ jobs:
         sudo apt-get install -y gettext
 
     - name: Code checks
-      run: export SKIP=no-commit-to-branch; uv run pre-commit run --all
+      # Unit tests are run in the next step
+      run: export SKIP=no-commit-to-branch,unitTest; uv run prek run --all-files
 
     - name: Unit tests
       run: uv run pytest -v

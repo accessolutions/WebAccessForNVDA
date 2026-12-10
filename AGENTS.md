@@ -44,6 +44,8 @@ uv sync            # Create .venv and install the dependencies
 uv run pytest      # Unit tests
 uv run scons       # Build the .nvda-addon package
 uv run scons pot   # Update the translation template
+uv run prek install            # Run the checks of .pre-commit-config.yaml on each commit
+uv run prek run --all-files    # Run them on all files
 ```
 
 Use `uv add --dev` to add a dependency, never `pip install`. Keep `requires-python` aligned with the
