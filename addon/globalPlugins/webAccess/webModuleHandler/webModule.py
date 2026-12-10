@@ -346,11 +346,8 @@ class WebModule(baseObject.ScriptableObject):
 			return True
 
 	def load(self, layerName, index=None, data=None, storeRef=None, readOnly=None):
-		for candidateIndex, layer in enumerate(self.layers):
-			if layer.name == layerName:
-				self.unload(layerName)
-				if index is None:
-					index = candidateIndex
+		# Build the new layer before unloading the existing one, which is kept if this fails.
+		layer = None
 		if data is not None:
 			from .dataRecovery import recover
 
@@ -365,7 +362,12 @@ class WebModule(baseObject.ScriptableObject):
 			from .dataRecovery import recover
 
 			recover(data)
-		else:
+		for candidateIndex, candidate in enumerate(self.layers):
+			if candidate.name == layerName:
+				self.unload(layerName)
+				if index is None:
+					index = candidateIndex
+		if layer is None:
 			data = OrderedDict({"WebModule": OrderedDict()})
 			data["WebModule"] = OrderedDict()
 			data["WebModule"]["name"] = self.name

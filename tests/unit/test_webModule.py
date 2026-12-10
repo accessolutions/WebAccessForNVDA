@@ -348,6 +348,15 @@ class TestLoadAndDump:
 			webModule.load("user", data=makeData(formatVersion="99.0"), storeRef=USER_REF)
 		assert webModule.layers == []
 
+	def test_newerFormatKeepsTheLoadedLayer(self, WebModule, dataRecovery):
+		webModule = WebModule()
+		webModule.load("user", data=makeData(rules={"Home": deepcopy(RULE)}), storeRef=USER_REF)
+		layer = webModule.getLayer("user")
+		with pytest.raises(dataRecovery.NewerFormatVersion):
+			webModule.load("user", data=makeData(formatVersion="99.0"), storeRef=USER_REF)
+		assert webModule.layers == [layer]
+		assert [rule.name for rule in webModule.ruleManager.getRules()] == ["Home"]
+
 	def test_loadFromStore(self, WebModule, webModuleMod, monkeypatch):
 		data = makeData(name="Stored", formatVersion="0.17-dev", rules={"Home": deepcopy(RULE)})
 		requested = []
