@@ -100,5 +100,88 @@ class TestSameNode(unittest.TestCase):
 		self.assertTrue(match(node(tag="li")))
 
 
+class TestAnyClauses(unittest.TestCase):
+	
+	def test_mixedPositiveNegative(self):
+		clause = [("eq", "a"), ("notEq", "b")]  # a | !b
+		self.assertTrue(match(node(className="a b"), **{"any_className#0": clause}))
+		self.assertTrue(match(node(className="c"), **{"any_className#0": clause}))
+		self.assertFalse(match(node(className="b"), **{"any_className#0": clause}))
+	
+	def test_exactOrPartial(self):
+		clause = [("eq", "a"), ("in", "xy")]  # a | *xy*
+		self.assertTrue(match(node(className="axyz"), **{"any_className#0": clause}))
+		self.assertTrue(match(node(className="a"), **{"any_className#0": clause}))
+		self.assertFalse(match(node(className="b"), **{"any_className#0": clause}))
+	
+	def test_missingProperty(self):
+		self.assertTrue(match(node(), **{"any_src#0": [("notEq", "x"), ("eq", "y")]}))
+		self.assertFalse(match(node(), **{"any_src#0": [("eq", "x")]}))
+	
+	def test_fromExpression(self):
+		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
+		criteria = buildSearchKwargs("className", parseExpression("(a & b) | (c & !d)", spaceIsAnd=True))
+		self.assertTrue(match(node(className="a b"), **criteria))
+		self.assertTrue(match(node(className="c"), **criteria))
+		self.assertFalse(match(node(className="c d"), **criteria))
+		self.assertFalse(match(node(className="a"), **criteria))
+
+	def test_stepClauseOnPathViaSearchNode(self):
+		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
+		from .test_updateThrottle import _loadNodeHandlerModule
+
+		nh, cleanup = _loadNodeHandlerModule()
+		self.addCleanup(cleanup)
+
+		def parseTree(xml):
+			info = SimpleNamespace(
+				_normalizeControlField=lambda attrs: {**attrs, "role": 1, "states": set()},
+				_normalizeFormatField=lambda attrs: dict(attrs),
+			)
+			mgr = nh.NodeManager(None, initialUpdate=False)
+			mgr.info = info
+			try:
+				return mgr.parseXML(xml)
+			finally:
+				mgr.info = None
+
+		# A root node without className must not prematurely satisfy `!d` or `!b`
+		root = parseTree(
+			'<control IAccessible2::attribute_tag="body">'
+			'<control IAccessible2::attribute_tag="li" IAccessible2::attribute_id="bad" '
+			'IAccessible2::attribute_class="c d"><text>1</text></control>'
+			'<control IAccessible2::attribute_tag="li" IAccessible2::attribute_id="goodC" '
+			'IAccessible2::attribute_class="c"><text>2</text></control>'
+			'<control IAccessible2::attribute_tag="div" IAccessible2::attribute_class="d">'
+			'<control IAccessible2::attribute_tag="div" IAccessible2::attribute_class="a">'
+			'<control IAccessible2::attribute_tag="li" IAccessible2::attribute_id="goodAB" '
+			'IAccessible2::attribute_class="b"><text>3</text></control>'
+			'</control></control></control>'
+		)
+		criteria = {
+			"eq_tag#0": ["li"],
+			**buildSearchKwargs("className", parseExpression("(a & b) | (c & !d)", spaceIsAnd=True)),
+		}
+		self.assertEqual([n.id for n in root.searchNode(**criteria)], ["goodC", "goodAB"])
+
+		# Purely negated conjunction `!(a & b)` -> `!a | !b`: prunes once both `a` and `b` appear
+		root2 = parseTree(
+			'<control IAccessible2::attribute_tag="body">'
+			'<control IAccessible2::attribute_tag="span" IAccessible2::attribute_id="bothSame" '
+			'IAccessible2::attribute_class="a b"><text>1</text></control>'
+			'<control IAccessible2::attribute_tag="div" IAccessible2::attribute_class="a">'
+			'<control IAccessible2::attribute_tag="span" IAccessible2::attribute_id="splitBoth" '
+			'IAccessible2::attribute_class="b"><text>2</text></control>'
+			'<control IAccessible2::attribute_tag="span" IAccessible2::attribute_id="onlyOne" '
+			'IAccessible2::attribute_class="a"><text>3</text></control>'
+			'</control></control>'
+		)
+		negBoth = {
+			"eq_tag#0": ["span"],
+			**buildSearchKwargs("className", parseExpression("!(a & b)", spaceIsAnd=True)),
+		}
+		self.assertEqual([n.id for n in root2.searchNode(**negBoth)], ["onlyOne"])
+
+
 if __name__ == "__main__":
 	unittest.main()

@@ -33,6 +33,8 @@ import threading
 import time
 import weakref
 from ast import literal_eval
+from functools import lru_cache
+from typing import Any
 from xml.parsers import expat
 
 import baseObject
@@ -53,7 +55,7 @@ import ui
 import winUser
 from garbageHandler import TrackedObject
 
-from .nodeMatching import matchesOnSameNode
+from .nodeMatching import matchesOnSameNode, stepClauseOnPath
 from .utils import tryInt
 from .webAppLib import *
 
@@ -63,6 +65,15 @@ from collections.abc import Mapping
 
 TRACE = lambda *args, **kwargs: None  # noqa: E731
 # TRACE = log.info  # noqa: E731
+
+
+@lru_cache(maxsize=128)
+def _compileRelativePathCriteria(rawExpr: str) -> tuple[tuple[str, Any], ...]:
+	from .ruleHandler import getSimpleSearchKwargs
+	critData = literal_eval(rawExpr)
+	if not isinstance(critData, Mapping):
+		raise ValueError("Expected a mapping of criteria")
+	return tuple(getSimpleSearchKwargs(critData, raiseOnUnsupported=True).items())
 # TRACE = lambda *args, **kwargs: trace.append((args, kwargs))  # noqa: E731
 # trace = []
 
@@ -733,6 +744,20 @@ class NodeField(TrackedObject):
 			prop = prop.rsplit("#", 1)[0]
 			if prop in ("text", "prevText"):
 				continue
+			if test == "any":
+				# A disjunction of positive and/or negative literals (see
+				# `criteriaExpressions.buildSearchKwargs` and `nodeMatching.stepClauseOnPath`).
+				holdsNow, remaining = stepClauseOnPath(self, prop, searchedValues)
+				if remaining is None:
+					del kwargs[key]
+				elif not remaining:
+					return []
+				else:
+					if remaining is not searchedValues:
+						kwargs[key] = remaining
+					if not holdsNow:
+						found = False
+				continue
 			if not hasattr(self, prop):
 				if test in ("eq", "in"):
 					found = False
@@ -963,10 +988,14 @@ class NodeField(TrackedObject):
 							"at position {index}: {path}"
 						).format(**locals()))
 						return None
-					# TODO: Refactor to break this coupling
-					from .ruleHandler import getSimpleSearchKwargs
-					critData = literal_eval(match.group())
-					searchKwargs = getSimpleSearchKwargs(critData, raiseOnUnsupported=True)
+					try:
+						searchKwargs = dict(_compileRelativePathCriteria(match.group()))
+					except (ValueError, SyntaxError) as e:
+						log.error((
+							"Invalid criteria in relative path expression "
+							"at position {index} ({error}): {path}"
+						).format(index=index, error=e, path=path))
+						return None
 					skipUntil = index + match.end()
 					continue
 				else:

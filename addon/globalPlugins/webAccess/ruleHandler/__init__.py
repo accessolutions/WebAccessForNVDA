@@ -31,7 +31,7 @@ __authors__ = (
 
 from collections import ChainMap
 from enum import Enum
-from functools import partial
+from functools import lru_cache, partial
 from itertools import chain
 from pprint import pformat
 import threading
@@ -69,6 +69,7 @@ from .. import webAppScheduler
 from . import ruleTypes
 from .alternatives import AlternativesMode, mergeResults
 from .gestureBindings import getEffectiveGestures, joinGestures, splitGestures
+from ..criteriaExpressions import getCompiledSearchKwargs
 from .searchMode import SearchMode
 from .references import (
 	Reference,
@@ -76,6 +77,7 @@ from .references import (
 	findCyclePath,
 	findCycles,
 	getDependents,
+	evaluateContext,
 	parseContextExpression,
 )
 from .controlMutation import MUTATIONS, MutatedControl, getMutationId
@@ -1729,25 +1731,25 @@ class Selector(AutoPropertyObject):
 		"""
 		Check whether the current page satisfies `contextPageType`.
 
-		'|', '!' and '&' are supported, in this order of precedence
-		(see `references.parseContextExpression`).
-		A reference to a missing rule is considered as not matched.
+		A boolean expression of rule names (see `references`), each satisfied if the
+		rule has Results. A reference to a missing rule is considered as not matched.
 		"""
 		rule = self.criteria.rule
 		mgr = rule.ruleManager
-		for term in parseContextExpression(self.contextPageType):
-			found = False
-			for name in term.names:
-				cptRule = mgr.resolveRule(name)
-				if cptRule is None:
-					mgr.reportMissingReference(rule, "contextPageType", name)
-					continue
-				if cptRule.getResults():
-					found = True
-					break
-			if found == term.negated:
+		
+		def isSatisfied(name):
+			cptRule = mgr.resolveRule(name)
+			if cptRule is None:
+				mgr.reportMissingReference(rule, "contextPageType", name)
 				return False
-		return True
+			return bool(cptRule.getResults())
+		
+		try:
+			return evaluateContext(self.contextPageType, isSatisfied)
+		except ValueError as e:
+			# Eg. a syntax error in an expression saved by hand
+			mgr.reportRuleError(rule, f"Invalid contextPageType: {e}")
+			return False
 	
 	def iterMatches(self) -> Tuple["Node", textInfos.offsets.Offsets]:
 		
@@ -1774,7 +1776,13 @@ class Selector(AutoPropertyObject):
 		excludedNodes = set()  # Set of excluded parent nodes
 		multipleContext = None  # Will be later set to either `True` or `False`
 		# A reference to a missing rule is considered as not matched
-		for term in parseContextExpression(self.contextParent):
+		try:
+			terms = parseContextExpression(self.contextParent)
+		except ValueError as e:
+			# Eg. a syntax error in an expression saved by hand, or `ContextNotSupported`
+			mgr.reportRuleError(rule, f"Invalid contextParent: {e}")
+			return
+		for term in terms:
 			exclude = term.negated
 			altRootNodes = set()
 			for name in term.names:
@@ -1810,7 +1818,22 @@ class Selector(AutoPropertyObject):
 			if not newRootNodes:
 				return
 			rootNodes = newRootNodes
-		kwargs = getSimpleSearchKwargs(self.dump())
+		try:
+			kwargs = dict(_compileSelectorSearchKwargs(
+				self.text,
+				self.role,
+				self.tag,
+				self.id,
+				self.className,
+				self.states,
+				self.src,
+				self.url,
+				self.relativePath,
+			))
+		except ValueError as e:
+			# Eg. a syntax error in an expression saved by hand
+			mgr.reportRuleError(rule, f"Invalid criteria: {e}")
+			return
 		if self.mode is SearchMode.SAME_NODE:
 			kwargs["sameNode"] = True
 		elif self.mode is SearchMode.CSS:
@@ -2176,6 +2199,85 @@ class Rule(ScriptableObject):
 		return []
 
 
+@lru_cache(maxsize=128)
+def _compileUrlSearchKwargs(expr: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
+	items = []
+	for andIndex, part in enumerate(expr.split(" ")):
+		part = part.strip()
+		eq = []
+		notEq = []
+		in_ = []
+		notIn = []
+		for item in part.split("|"):
+			item = item.strip()
+			if not item:
+				continue
+			if item[0] == "!":
+				item = item[1:].strip()
+				if not item:
+					continue
+				if item[0] == "=":
+					notEq.append(item[1:].strip())
+				else:
+					notIn.append(item)
+			else:
+				if item[0] == "=":
+					eq.append(item[1:].strip())
+				else:
+					in_.append(item)
+		for test, values in (
+			("eq", eq),
+			("notEq", notEq),
+			("in", in_),
+			("notIn", notIn),
+		):
+			if values:
+				items.append((f"{test}_url#{andIndex}", tuple(values)))
+	return tuple(items)
+
+
+@lru_cache(maxsize=512)
+def _compileSelectorSearchKwargs(
+	text: str | None,
+	role: int | str | None,
+	tag: str | None,
+	id_: str | None,
+	className: str | None,
+	states: str | None,
+	src: str | None,
+	url: str | None,
+	relativePath: str | None,
+) -> tuple[tuple[str, Any], ...]:
+	items: list[tuple[str, Any]] = []
+	if relativePath and relativePath.strip():
+		items.append(("relativePath", relativePath))
+	if text and text.strip():
+		if text[0] == "<":
+			items.append(("in_prevText", text[1:]))
+		else:
+			items.append(("in_text", text))
+	for prop, val in (
+		("role", role),
+		("tag", tag),
+		("id", id_),
+		("className", className),
+		("states", states),
+		("src", src),
+	):
+		if val is None:
+			continue
+		if isinstance(val, int):
+			if not val:
+				continue
+			val = str(val)
+		elif not val or not val.strip():
+			continue
+		items.extend(getCompiledSearchKwargs(prop, val))
+	if url and url.strip():
+		items.extend(_compileUrlSearchKwargs(url))
+	return tuple(items)
+
+
 def getSimpleSearchKwargs(
 		critData: Mapping[str, Any],
 		raiseOnUnsupported: bool = False
@@ -2184,7 +2286,7 @@ def getSimpleSearchKwargs(
 	for prop, expr in critData.items():
 		if prop in ("contextPageTitle", "contextPageType", "contextParent", "mode", "css"):
 			continue
-		if prop not in [
+		if prop not in (
 			"className",
 			"id",
 			"relativePath",
@@ -2194,7 +2296,7 @@ def getSimpleSearchKwargs(
 			"tag",
 			"text",
 			"url",
-		]:
+		):
 			if raiseOnUnsupported:
 				raise ValueError(
 					"Unsupported criteria: {prop}={expr!r}".format(**locals())
@@ -2213,62 +2315,16 @@ def getSimpleSearchKwargs(
 				continue
 			kwargs["in_text"] = expr
 			continue
-		if prop == "className":
-			# For "className", both space and ampersand are treated as "and" operator
-			expr = expr.replace(" ", "&")
-		# For "url", only space is treated as "and" operator
-		for andIndex, expr in enumerate(expr.split("&" if prop != "url" else " ")):
-			expr = expr.strip()
-			eq = []
-			notEq = []
-			in_ = []
-			notIn = []
-			for expr in expr.split("|"):
-				expr = expr.strip()
-				if not expr:
-					continue
-				if expr[0] == "!":
-					expr = expr[1:].strip()
-					if prop == "url":
-						if expr[0] == "=":
-							notEq.append(expr[1:].strip())
-						else:
-							notIn.append(expr)
-					else:
-						if "*" in (expr[0], expr[-1]):
-							notIn.append(expr.strip("*").strip())
-						else:
-							notEq.append(expr)
-				else:
-					if prop == "url":
-						if expr[0] == "=":
-							eq.append(expr[1:].strip())
-						else:
-							in_.append(expr)
-					else:
-						if "*" in (expr[0], expr[-1]):
-							in_.append(expr.strip("*").strip())
-						else:
-							eq.append(expr)
-			for test, values in (
-				("eq", eq),
-				("notEq", notEq),
-				("in", in_),
-				("notIn", notIn),
-			):
-				if not values:
-					continue
-				if prop in ("role", "states"):
-					try:
-						values = [int(value) for value in values]
-					except ValueError:
-						log.error(f"Invalid search criterion: {prop} {test} {values}")
-				key = "{test}_{prop}#{index}".format(
-					test=test,
-					prop=prop,
-					index=andIndex
-				)
-				kwargs[key] = values
+		if prop != "url":
+			# A boolean expression (see `criteriaExpressions`). For "className", spaces
+			# separate class names, as an implicit "and" operator. Role and states are
+			# integer identifiers and only support exact/negated matches.
+			# Raises `ValueError` (eg. `ExpressionSyntaxError`) if invalid.
+			kwargs.update(getCompiledSearchKwargs(prop, expr))
+			continue
+		# For "url", only space is treated as "and" operator, as URLs may contain
+		# "&" or parentheses: The historical parsing is kept.
+		kwargs.update(_compileUrlSearchKwargs(expr))
 	return kwargs
 
 
