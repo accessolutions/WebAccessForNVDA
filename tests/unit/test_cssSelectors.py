@@ -484,3 +484,9 @@ def test_deeplyNestedLists():
 	selector = ":is(" * 50 + "li" + ")" * 50
 	assert compileSelector(selector)(Elem("li"))
 	assert not compileSelector(":not(" * 51 + "li" + ")" * 51)(Elem("li"))
+
+
+@pytest.mark.parametrize("pseudo", [":not(", ":is(", ":has("])
+def test_tooDeeplyNestedIsASyntaxError(pseudo):
+	with pytest.raises(CssSyntaxError, match="Too deeply nested"):
+		compileSelector(pseudo * 1000 + "li" + ")" * 1000)

@@ -45,6 +45,9 @@ from functools import lru_cache
 from itertools import product
 from typing import Any
 
+MAX_NESTING = 50
+"""Maximum nesting of negations and parentheses in an expression."""
+
 
 class ExpressionSyntaxError(ValueError):
 	"""Raised when parsing an invalid expression."""
@@ -136,6 +139,7 @@ class _Parser:
 		self.pos = 0
 		self.spaceIsAnd = spaceIsAnd
 		self.partial = partial
+		self.depth = 0
 
 	def error(self, message: str, position: int | None = None):
 		raise ExpressionSyntaxError(message, self.pos if position is None else position)
@@ -187,23 +191,33 @@ class _Parser:
 	def parseUnary(self) -> Node:
 		self.skipSpaces()
 		char = self.peek()
-		if char == "!":
-			self.pos += 1
-			return Not(self.parseUnary())
-		if char == "(":
-			start = self.pos
-			self.pos += 1
-			node = self.parseOr()
-			self.skipSpaces()
-			if self.peek() != ")":
-				self.error("Missing ')'", start)
-			self.pos += 1
-			return node
+		if char and char in "!(":
+			if self.depth >= MAX_NESTING:
+				# Rather than exhausting the recursion limit, here and when using the expression
+				self.error("Too deeply nested")
+			self.depth += 1
+			try:
+				return self.parseNested(char)
+			finally:
+				self.depth -= 1
 		if not char:
 			self.error("Expected a value")
 		if char in "&|)":
 			self.error(f"Unexpected {char!r}")
 		return self.parseValue()
+
+	def parseNested(self, char: str) -> Node:
+		if char == "!":
+			self.pos += 1
+			return Not(self.parseUnary())
+		start = self.pos
+		self.pos += 1
+		node = self.parseOr()
+		self.skipSpaces()
+		if self.peek() != ")":
+			self.error("Missing ')'", start)
+		self.pos += 1
+		return node
 
 	def parseValue(self) -> Value:
 		start = self.pos

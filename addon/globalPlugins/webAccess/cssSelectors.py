@@ -63,6 +63,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
+MAX_NESTING = 64
+"""Maximum nesting of functional pseudo-classes (eg. `:not()`) in a selector."""
+
 
 class CssSyntaxError(ValueError):
 	"""Raised when parsing an invalid or unsupported CSS selector."""
@@ -381,6 +384,7 @@ class _Parser:
 	def __init__(self, text: str):
 		self.text = text
 		self.pos = 0
+		self.depth = 0
 
 	# Low level
 
@@ -591,13 +595,20 @@ class _Parser:
 				nth = parseNth(self.text[self.pos : end], argStart)
 				self.pos = end + 1
 				return PseudoClass(name, nth=nth)
-			if name == "has":
-				relative = self.parseRelativeList()
+			if self.depth >= MAX_NESTING:
+				# Rather than exhausting the recursion limit, here and when matching
+				self.error("Too deeply nested", start)
+			self.depth += 1
+			try:
+				if name == "has":
+					relative = self.parseRelativeList()
+					self.expect(")")
+					return PseudoClass(name, relative=relative)
+				selectors = self.parseSelectorList(nested=True)
 				self.expect(")")
-				return PseudoClass(name, relative=relative)
-			selectors = self.parseSelectorList(nested=True)
-			self.expect(")")
-			return PseudoClass(name, selectors=selectors)
+				return PseudoClass(name, selectors=selectors)
+			finally:
+				self.depth -= 1
 		self.error(f"Unsupported pseudo-class ':{name}'", start)
 
 

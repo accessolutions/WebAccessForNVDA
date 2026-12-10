@@ -463,3 +463,17 @@ class TestMigrateRules:
 	)
 	def test_missingParts(self, rule):
 		assert migrateLegacyRules({"R": rule}) == []
+
+
+@pytest.mark.parametrize(
+	"text",
+	["(" * 1000 + "a" + ")" * 1000, "!" * 1000 + "a", "!(" * 500 + "a" + ")" * 500],
+	ids=["parentheses", "negations", "both"],
+)
+def test_tooDeeplyNestedIsASyntaxError(text):
+	with pytest.raises(ExpressionSyntaxError, match="Too deeply nested"):
+		parseExpression(text)
+
+
+def test_reasonablyNestedIsAccepted():
+	assert parseExpression("(" * 49 + "!a" + ")" * 49) == Not(Value("a"))
