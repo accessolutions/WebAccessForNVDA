@@ -201,8 +201,10 @@ class WebModuleJsonFileDataStore(Store):
 		path = self.getCheckedPath(ref)
 		newRef = self.getNewRef(item)
 		if ref != newRef:
-			newPath = self.getCheckedPath(newRef, new=True, force=force)
-			os.rename(path, newPath)
+			# Changing only the case designates the same file on Windows.
+			sameFile = os.path.normcase(self.getPath(newRef)) == os.path.normcase(path)
+			newPath = self.getCheckedPath(newRef, new=True, force=force or sameFile)
+			os.replace(path, newPath)
 			self.setRef(item, newRef)
 			path = newPath
 		self.write(path, item.data)
