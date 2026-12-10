@@ -1178,51 +1178,36 @@ class NodeField(TrackedObject):
 
 	def getNodeSpan(self, other):
 		"""Shortest sequence of nodes covering exactly the given range
-		
+
+		The range spans from the start of this node to the end of `other`.
 		This is used to compute root nodes and excluded nodes when
 		contextParent mentions a free zone.
 		"""
 		start = self.offset
 		end = other.offset + other.size
 		assert start < end
-		
-		seq = []
-		parent = self.parent
-		while True:
-			parentStart = parent.offset
-			parentEnd = parentStart + parent.size
-			if parentStart <= start and end <= parentEnd:
-				break
-			else:
-				parent = parent.parent
-		
-		head, tail = parent._addContainedNodes(seq, start, end)
-		while head is not None:
-			headEnd = head.offset + head.size
-			head, none = head._addContainedNodes(seq, start, headEnd)
-			assert none is None
-		while tail is not None:
-			tailStart = tail.offset
-			none, tail = tail._addContainedNodes(seq, tailStart, end)
-			assert none is None
-		return seq
 
-	def _addContainedNodes(self, seq, start: int, end: int):
-		"""Helper for getNodeSpan
-		
-		Returns the first and last children partially covering the
-		specified range, and add all children in between to seq.
-		"""
-		head = tail = None
-		for child in self.children:
-			childStart = child.offset
-			childEnd = childStart + child.size
-			atLeastHead = start <= childStart <= end
-			atLeastTail = start <= childEnd <= end
-			if atLeastHead and atLeastTail:
-				seq.append(child)
-			elif atLeastHead:
-				head = child
-			elif atLeastTail:
-				tail = child
-		return head, tail
+		container = self
+		while not (container.offset <= start and end <= container.offset + container.size):
+			parent = container.parent
+			if parent is None:
+				break
+			container = parent
+		if container.offset == start and container.size == end - start:
+			return [container]
+
+		seq = []
+
+		def collect(node):
+			for child in node.children:
+				childStart = child.offset
+				childEnd = childStart + child.size
+				if childStart >= end or (childEnd <= start and child.size):
+					continue
+				if start <= childStart and childEnd <= end:
+					seq.append(child)
+				else:
+					collect(child)
+
+		collect(container)
+		return seq
