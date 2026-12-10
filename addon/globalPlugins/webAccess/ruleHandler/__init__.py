@@ -534,6 +534,20 @@ class RuleManager(ScriptableObject):
 			scripts.sort(key=sortKey)
 			return scripts[0][1]
 	
+	def _makeScriptOnceReady(self):
+		"""Script resolving the gesture again once this RuleManager is up to date.
+
+		Rather than reporting a rule as not found while an update is pending.
+		"""
+		def script(gesture):
+			if not self.checkReady(catchUp=True):
+				return
+			func = self.getScript(gesture)
+			if func is not None:
+				func(gesture)
+
+		return script
+
 	def getScript(self, gesture):
 		script = super().getScript(gesture)
 		if script:
@@ -548,10 +562,14 @@ class RuleManager(ScriptableObject):
 		script = self.getGlobalScript(gesture)
 		if script:
 			return script
+		if not self.isReady:
+			if any(rule.getScript(gesture) is not None for rule in self.getActiveRules()):
+				return self._makeScriptOnceReady()
+			return None
 		# Handle script_notFound fallback, for the rules actually evaluated
 		# (a rule overridden by a homonym in a higher layer is not)
 		for rule in self.getActiveRules():
-			results = rule.getResults() if self.isReady else ()
+			results = rule.getResults()
 			if results:
 				# The rule is found: Skip `script_notFound` (the gesture is bound only
 				# on unmatched alternatives or disabled on matched ones).
