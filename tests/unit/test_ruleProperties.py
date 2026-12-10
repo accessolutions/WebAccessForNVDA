@@ -22,7 +22,7 @@
 
 import pytest
 from webAccess.ruleHandler import ruleTypes
-from webAccess.ruleHandler.properties import suggestOverrideValue
+from webAccess.ruleHandler.properties import PropertySpec, suggestOverrideValue
 
 from .support import makeRuleAndCriteria
 
@@ -67,6 +67,88 @@ class TestInheritance:
 	def test_unsupportedPropertyRejected(self):
 		with pytest.raises(ValueError):
 			makeRuleAndCriteria(ruleType=ruleTypes.PAGE_TITLE_1, ruleData={"skip": True})
+
+	def test_unsupportedPropertyAtDefaultTolerated(self):
+		rule, _crit = makeRuleAndCriteria(ruleType=ruleTypes.PAGE_TITLE_1, ruleData={"skip": False})
+		assert rule.dump() == {}
+
+	@pytest.mark.parametrize(
+		("data", "error"),
+		[
+			pytest.param({"unknown": True}, "Unexpected property", id="unknown"),
+			pytest.param({"skip": 1}, "only supports", id="int-for-bool"),
+			pytest.param({"skip": None}, "only supports", id="null-for-bool"),
+			pytest.param({"customName": 3}, "only supports", id="int-for-text"),
+			pytest.param({"autoAction": True}, "only supports", id="bool-for-choice"),
+		],
+	)
+	def test_invalidValuesRejected(self, data, error):
+		with pytest.raises(ValueError, match=error):
+			makeRuleAndCriteria(ruleData=data)
+
+	@pytest.mark.parametrize("name", ["customName", "customValue"])
+	def test_nullTextToleratedAsEmpty(self, name):
+		rule, crit = makeRuleAndCriteria(ruleData={name: None}, critData={name: None})
+		assert getattr(rule, name) == ""
+		assert rule.dump() == {}
+		# At Criteria level, an empty text still overrides the inherited value
+		assert crit.dump() == {name: ""}
+
+	def test_nullChoiceKept(self):
+		_rule, crit = makeRuleAndCriteria(ruleData={"autoAction": "moveto"}, critData={"autoAction": None})
+		assert crit.autoAction is None
+		assert crit.dump() == {"autoAction": None}
+
+	def test_loadDoesNotModifyData(self):
+		data = {"customName": None, "skip": True}
+		makeRuleAndCriteria(ruleData=data)
+		assert data == {"customName": None, "skip": True}
+
+	def test_resetOverride(self):
+		rule, crit = makeRuleAndCriteria(ruleData={"skip": True}, critData={"skip": False})
+		del crit.skip
+		assert crit.skip is True
+		assert not crit.isOverridden("skip")
+		assert crit.dump() == {}
+		# Resetting a property that is not set is a no-op
+		del crit.skip
+		del rule.sayName
+		assert rule.dump() == {"skip": True}
+
+	def test_unknownAttribute(self):
+		rule, _crit = makeRuleAndCriteria()
+		# `hasattr` only swallows `AttributeError`
+		assert not hasattr(rule, "unknown")
+		assert getattr(rule, "unknown", "fallback") == "fallback"
+
+	def test_dumpFollowsSpecOrder(self):
+		rule, _crit = makeRuleAndCriteria(ruleData={"customName": "x", "skip": True, "autoAction": "moveto"})
+		assert list(rule.dump()) == ["autoAction", "skip", "customName"]
+
+
+class TestPropertySpec:
+	@pytest.mark.parametrize(
+		("ruleType", "expected"),
+		[
+			(ruleTypes.MARKER, "Custom message"),
+			(ruleTypes.ZONE, "Custom message"),
+			(ruleTypes.PAGE_TITLE_1, "Custom page title"),
+			(ruleTypes.PAGE_TITLE_2, "Custom page title"),
+		],
+	)
+	def test_displayNameByRuleType(self, ruleType, expected):
+		assert PropertySpec.customValue.getDisplayName(ruleType) == expected
+
+	def test_displayName(self):
+		assert PropertySpec.skip.getDisplayName(ruleTypes.MARKER) == "Skip with Page Down"
+
+	def test_everySupportedPropertyHasADisplayName(self):
+		for ruleType in ruleTypes.ruleTypeLabels:
+			for spec in PropertySpec.forRuleType(ruleType):
+				assert spec.getDisplayName(ruleType), (ruleType, spec.name)
+
+	def test_unknownRuleTypeSupportsNothing(self):
+		assert PropertySpec.forRuleType("unknown") == ()
 
 
 ACTIONS = (None, "moveto", "sayall", "speak")

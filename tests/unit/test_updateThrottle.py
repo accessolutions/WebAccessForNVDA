@@ -91,6 +91,74 @@ class TestUpdateThrottle:
 		assert retryDelay is not None
 		assert throttle.isDirty
 
+	def test_nothingToDispatchWhenUpToDate(self):
+		throttle = UpdateThrottle()
+		assert not throttle.isDirty
+		assert throttle.flushDelay(now=0.0) is None
+		assert throttle.tryBeginDispatch() is None
+
+	def test_firstMutationDebouncedWithoutCooldown(self):
+		throttle = UpdateThrottle(debounceSeconds=0.12, minCooldownSeconds=0.30)
+		assert throttle.markChanged(now=100.0) == pytest.approx(0.12)
+
+	def test_flushWhileInFlightDeferredToCompletion(self):
+		throttle = UpdateThrottle(
+			debounceSeconds=0.12,
+			passThroughDebounceSeconds=1.0,
+			minCooldownSeconds=0.30,
+		)
+		throttle.markChanged(now=0.0, immediate=True)
+		gen = throttle.tryBeginDispatch()
+		assert throttle.markChanged(now=0.01, passThrough=True) is None
+		assert throttle.flushDelay(now=0.02) is None
+		# The follow-up uses the pass-through debounce, longer than the cooldown
+		followUp = throttle.onUpdateCompleted(gen, now=0.05, duration=0.01, succeeded=True, passThrough=True)
+		assert followUp == pytest.approx(1.0)
+		assert throttle.flushDelay(now=0.06) == 0.0
+
+	def test_cooldownElapsedOnlyDebounceRemains(self):
+		throttle = UpdateThrottle(debounceSeconds=0.12, minCooldownSeconds=0.30)
+		throttle.markChanged(now=0.0, immediate=True)
+		throttle.onUpdateCompleted(throttle.tryBeginDispatch(), now=0.1, duration=0.1, succeeded=True)
+		assert throttle.markChanged(now=10.0) == pytest.approx(0.12)
+
+	def test_negativeDurationClamped(self):
+		throttle = UpdateThrottle(minCooldownSeconds=0.30, debounceSeconds=0.0)
+		throttle.markChanged(now=0.0, immediate=True)
+		throttle.onUpdateCompleted(throttle.tryBeginDispatch(), now=1.0, duration=-5.0, succeeded=True)
+		assert throttle.lastDuration == 0.0
+		assert throttle.markChanged(now=1.0) == pytest.approx(0.30)
+
+	def test_staleCompletionDoesNotRegressAnalyzedGeneration(self):
+		throttle = UpdateThrottle()
+		throttle.markChanged(now=0.0, immediate=True)
+		throttle.onUpdateCompleted(throttle.tryBeginDispatch(), now=0.1, duration=0.1, succeeded=True)
+		assert throttle.onUpdateCompleted(0, now=0.2, duration=0.1, succeeded=True) is None
+		assert throttle.analyzedGeneration == 1
+		assert not throttle.isDirty
+
+	def test_failureAlwaysSchedulesRetry(self):
+		throttle = UpdateThrottle(debounceSeconds=0.12, minCooldownSeconds=0.30)
+		throttle.markChanged(now=0.0, immediate=True)
+		throttle.onUpdateCompleted(throttle.tryBeginDispatch(), now=0.1, duration=0.1, succeeded=True)
+		# Even a failure reported while up to date leaves the document dirty
+		assert throttle.onUpdateCompleted(1, now=0.2, duration=0.1, succeeded=False) == pytest.approx(0.40)
+		assert throttle.isDirty
+		gen = throttle.tryBeginDispatch()
+		assert gen == 2
+		assert throttle.onUpdateCompleted(gen, now=0.6, duration=0.1, succeeded=True) is None
+
+	def test_repeatedFailuresKeepRetrying(self):
+		throttle = UpdateThrottle()
+		throttle.markChanged(now=0.0, immediate=True)
+		now = 0.0
+		for _ in range(3):
+			gen = throttle.tryBeginDispatch()
+			assert gen is not None
+			now += 1.0
+			assert throttle.onUpdateCompleted(gen, now=now, duration=0.01, succeeded=False) is not None
+		assert throttle.analyzedGeneration == 0
+
 
 @pytest.fixture
 def makeTreeInterceptor(nodeHandler, monkeypatch):

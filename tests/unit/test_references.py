@@ -130,6 +130,14 @@ class TestParse:
 		pytest.param("A|B", "C", "D", "A|B", id="unchanged-keeps-formatting"),
 		pytest.param(None, "C", "D", None, id="none"),
 		pytest.param("!A", "A", "B", "!B", id="negated"),
+		pytest.param("A & (B", "A", "Z", "A & (B", id="invalid-unchanged"),
+		pytest.param("", "A", "Z", "", id="empty"),
+		pytest.param("A | A & !A", "A", "Z", "Z | Z & !Z", id="every-occurrence"),
+		pytest.param(r"Menu \(main\) | B", "Menu (main)", "Nav", "Nav | B", id="escaped-old-name"),
+		pytest.param("A | B", "A", "Nav (main)", r"Nav \(main\) | B", id="new-name-escaped"),
+		pytest.param("A*", "A*", "B", "B", id="wildcard-is-literal"),
+		pytest.param("A", "A", "B*", r"B\*", id="new-name-wildcard-escaped"),
+		pytest.param("Écran", "Écran", "Menü", "Menü", id="unicode"),
 	],
 )
 def test_renameInContextExpression(expr, old, new, expected):

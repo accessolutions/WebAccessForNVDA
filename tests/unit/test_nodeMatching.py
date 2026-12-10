@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
-from webAccess.nodeMatching import matchesOnSameNode
+from webAccess.nodeMatching import literalHolds, matchesOnSameNode, stepClauseOnPath
 
 
 def node(text="", **attrs):
@@ -187,6 +187,47 @@ _AB_OR_C_NOT_D = buildSearchKwargs("className", parseExpression("(a & b) | (c & 
 			id="anyMissingProperty-negative",
 		),
 		pytest.param(node(), {"any_src#0": [("eq", "x")]}, False, id="anyMissingProperty-positive"),
+		# !*ab* | *cd*
+		pytest.param(
+			node(className="xaby"),
+			{"any_className#0": [("notIn", "ab"), ("in", "cd")]},
+			False,
+			id="anyNegatedPartial-violated",
+		),
+		pytest.param(
+			node(className="xaby xcdy"),
+			{"any_className#0": [("notIn", "ab"), ("in", "cd")]},
+			True,
+			id="anyNegatedPartial-positiveHolds",
+		),
+		pytest.param(
+			node(className=None),
+			{"any_className#0": [("notIn", "ab"), ("in", "cd")]},
+			True,
+			id="anyNegatedPartial-noClass",
+		),
+		pytest.param(node(className=None), {"eq_className": ["a"]}, False, id="noClass-positive"),
+		pytest.param(node(className=None), {"notEq_className": ["a"]}, True, id="noClass-negative"),
+		pytest.param(node(className=None), {"in_className": ["a"]}, False, id="noClass-partial"),
+		pytest.param(node(className="   "), {"notIn_className": ["a"]}, True, id="blankClass-negative"),
+		pytest.param(node(className=" a\tb "), {"eq_className#1": ["b"]}, True, id="classWhitespaceVariants"),
+		pytest.param(node(className="ab"), {"eq_className": ["a"]}, False, id="classExactNotPartial"),
+		pytest.param(node(id=""), {"in_id": [""]}, False, id="emptyValueNeverContains"),
+		pytest.param(node(tag="li"), {"in_tag#3": ["l"], "eq_tag#4": ["li"]}, True, id="indexedKeys"),
+		pytest.param(node(tag="li"), {"in_tag": ["L"]}, False, id="caseSensitive"),
+		pytest.param(
+			nodeWithPrevText("Prix : 3 €", tag="li"),
+			{"in_prevText": "€"},
+			True,
+			id="prevText-unicode",
+		),
+		pytest.param(node(role=8), {"any_role#0": [("eq", 8), ("notEq", 9)]}, True, id="anyIntegers"),
+		pytest.param(
+			node(states={16, 32}),
+			{"any_states#0": [("notEq", 16), ("eq", 4)]},
+			False,
+			id="anyStates",
+		),
 	],
 )
 def test_sameNode(n, criteria, expected):
@@ -250,3 +291,69 @@ def test_stepClauseOnPathViaSearchNode(nodeHandler):
 		**buildSearchKwargs("className", parseExpression("!(a & b)", spaceIsAnd=True)),
 	}
 	assert [n.id for n in root2.searchNode(**negBoth)] == ["onlyOne"]
+
+
+@pytest.mark.parametrize(
+	("n", "test", "value", "expected"),
+	[
+		pytest.param(node(className="a b"), "eq", "b", True, id="eq-class"),
+		pytest.param(node(className="a b"), "notEq", "b", False, id="notEq-class"),
+		pytest.param(node(className="xaby"), "in", "ab", True, id="in"),
+		pytest.param(node(className="xaby"), "notIn", "ab", False, id="notIn"),
+		pytest.param(node(), "eq", "a", False, id="eq-missing"),
+		pytest.param(node(), "in", "a", False, id="in-missing"),
+		pytest.param(node(), "notEq", "a", True, id="notEq-missing"),
+		pytest.param(node(), "notIn", "a", True, id="notIn-missing"),
+	],
+)
+def test_literalHolds(n, test, value, expected):
+	assert literalHolds(n, "className", test, value) is expected
+
+
+@pytest.mark.parametrize(
+	"criteria",
+	[{"gt_tag": ["li"]}, {"any_tag#0": [("gt", "li")]}],
+	ids=["simple", "any"],
+)
+def test_unexpectedTestRejected(criteria):
+	with pytest.raises(ValueError):
+		match(node(tag="li"), **criteria)
+
+
+# `a | !b` (eq, notEq) and `*x* | !*y*` (in, notIn)
+_A_OR_NOT_B = (("eq", "a"), ("notEq", "b"))
+
+
+@pytest.mark.parametrize(
+	("n", "literals", "expected"),
+	[
+		pytest.param(node(className="a"), _A_OR_NOT_B, (True, None), id="positiveHolds"),
+		pytest.param(node(className="c"), _A_OR_NOT_B, (True, _A_OR_NOT_B), id="negativeHolds"),
+		pytest.param(node(className="b"), _A_OR_NOT_B, (False, (("eq", "a"),)), id="negativeViolated"),
+		pytest.param(node(className="a b"), _A_OR_NOT_B, (True, None), id="positiveWins"),
+		pytest.param(node(), _A_OR_NOT_B, (True, _A_OR_NOT_B), id="missingProperty"),
+		pytest.param(node(), (("eq", "a"),), (False, (("eq", "a"),)), id="missingProperty-positiveOnly"),
+		pytest.param(node(className="b"), (("notEq", "b"),), (False, ()), id="onlyNegativeViolated"),
+		pytest.param(
+			node(className="b"),
+			(("notEq", "b"), ("notEq", "c")),
+			(True, (("notEq", "c"),)),
+			id="oneOfTwoNegativesViolated",
+		),
+		pytest.param(
+			node(className="xyz"),
+			(("in", "q"), ("notIn", "y")),
+			(False, (("in", "q"),)),
+			id="partials",
+		),
+		pytest.param(node(className="c"), (("eq", "a"),), (False, (("eq", "a"),)), id="positiveNotYet"),
+	],
+)
+def test_stepClauseOnPath(n, literals, expected):
+	assert stepClauseOnPath(n, "className", literals) == expected
+
+
+def test_stepClauseOnPathAcceptsIterables():
+	holds, remaining = stepClauseOnPath(node(className="c"), "className", iter(_A_OR_NOT_B))
+	assert holds
+	assert tuple(remaining) == _A_OR_NOT_B

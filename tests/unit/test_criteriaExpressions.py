@@ -34,6 +34,7 @@ from webAccess.criteriaExpressions import (
 	escapeValue,
 	evaluate,
 	formatExpression,
+	getCompiledSearchKwargs,
 	iterValues,
 	mapValues,
 	migrateLegacyContextExpression,
@@ -134,6 +135,17 @@ class TestParse:
 			pytest.param(r"foo\*", {}, Value("foo*", partial=False), id="escaped-trailing-wildcard"),
 			pytest.param(r"\*", {}, Value("*", partial=False), id="escaped-wildcard-only"),
 			pytest.param(r"*\*", {}, Value("*", partial=True), id="partial-escaped-wildcard"),
+			pytest.param(r"a\ ", {}, Value("a "), id="escaped-trailing-space-kept"),
+			pytest.param(
+				"\ta\n&\r\nb",
+				{},
+				And((Value("a"), Value("b"))),
+				id="whitespace-variants-around-operators",
+			),
+			pytest.param("a\tb", {"spaceIsAnd": True}, And((Value("a"), Value("b"))), id="spaceIsAnd-tab"),
+			pytest.param("日本 | *語*", {}, Or((Value("日本"), Value("語", True))), id="unicode"),
+			pytest.param("!!a", {}, Not(Not(Value("a"))), id="double-negation"),
+			pytest.param("* foo *", {}, Value("foo", True), id="partial-spaces-inside-stars"),
 		],
 	)
 	def test_parse(self, text, kwargs, expected):
@@ -141,7 +153,7 @@ class TestParse:
 
 	@pytest.mark.parametrize(
 		"text",
-		["(", "a)", "(a", "a &", "& a", "a | | b", "!", "a !b", "()", "a\\", "(a))"],
+		["(", "a)", "(a", "a &", "& a", "a | | b", "!", "a !b", "()", "a\\", "(a))", "*", "a & **", "a | )"],
 	)
 	def test_errors(self, text):
 		with pytest.raises(ExpressionSyntaxError):
@@ -174,6 +186,25 @@ class TestFormat:
 			escaped = escapeValue(literal, escapeWildcards=True)
 			assert parseExpression(escaped) == Value(literal, partial=False), literal
 			assert parseExpression(formatExpression(Value(literal))) == Value(literal, partial=False), literal
+
+	def test_emptyExpression(self):
+		assert formatExpression(None) == ""
+		assert mapValues(None, lambda value: value) is None
+		assert list(iterValues(None)) == []
+		assert escapeValue("") == ""
+
+	@pytest.mark.parametrize(
+		("value", "expected"),
+		[
+			pytest.param(Value("foo", True), "*foo*", id="partial"),
+			pytest.param(Value("a(b)", True), r"*a\(b\)*", id="partial-special-chars"),
+			pytest.param(Value("a*b"), "a*b", id="inner-wildcard-not-escaped"),
+			pytest.param(Value("*a*"), r"\*a\*", id="exact-wildcards-escaped"),
+		],
+	)
+	def test_formatWithoutRaw(self, value, expected):
+		assert value.format() == expected
+		assert parseExpression(expected) == value
 
 	def test_mapValues(self):
 		node = mapValues(parseExpression("a | !b"), lambda v: Value(v.text.upper()))
@@ -225,6 +256,12 @@ class TestCnf:
 		assert toCnf(parseExpression("(a & b) | a")) == [[(False, Value("a"))]]
 		assert toCnf(parseExpression("(a | b) & a")) == [[(False, Value("a"))]]
 
+	def test_tooManyConjuncts(self):
+		text = " & ".join(f"a{i}" for i in range(65))
+		with pytest.raises(ExpressionTooComplex):
+			toCnf(parseExpression(text))
+		assert len(toCnf(parseExpression(text), maxClauses=65)) == 65
+
 	def test_tooComplex(self):
 		text = " | ".join(f"(a{i} & b{i})" for i in range(8))  # 2^8 clauses
 		with pytest.raises(ExpressionTooComplex):
@@ -250,6 +287,26 @@ class TestSearchKwargs:
 		}
 		with pytest.raises(ValueError):
 			buildSearchKwargs("role", parseExpression("*8*", partial=False), convert=int)
+
+
+class TestCompiledSearchKwargs:
+	def test_integerFields(self):
+		assert getCompiledSearchKwargs("role", "8 | !9") == (("any_role#0", (("eq", 8), ("notEq", 9))),)
+		# No partial match on integer fields: `*` is part of the value
+		with pytest.raises(ValueError):
+			getCompiledSearchKwargs("states", "*16*")
+
+	def test_classNameSpacesAreAnd(self):
+		assert getCompiledSearchKwargs("className", "a b") == (
+			("eq_className#0", ("a",)),
+			("eq_className#1", ("b",)),
+		)
+		assert getCompiledSearchKwargs("id", "a b") == (("eq_id#0", ("a b",)),)
+
+	def test_syntaxErrorRaisedEachTime(self):
+		for _ in range(2):
+			with pytest.raises(ExpressionSyntaxError):
+				getCompiledSearchKwargs("tag", "a &")
 
 
 class TestLegacy:
@@ -286,6 +343,16 @@ class TestLegacy:
 		assert migrateLegacyContextExpression("A | B & C") == "(A | B) & C"
 		legacy = parseLegacyContextExpression("!A | B & C")
 		assert legacy == And((Not(Or((Value("A"), Value("B")))), Value("C")))
+
+	@pytest.mark.xfail(
+		strict=True,
+		reason="Legacy no-op '*' of an integer field kept, then rejected by int() at search time",
+	)
+	@pytest.mark.parametrize("text", ["*", "! *", "**"])
+	def test_integerFieldWildcardOnlyCleared(self, text):
+		# Ignored by the legacy interpretation (no constraint), the field must be cleared
+		assert parseLegacyExpression(text, partial=False) is None
+		assert migrateLegacyExpression(text, partial=False) == ""
 
 	def test_contextNamesAreNotPartial(self):
 		assert migrateLegacyContextExpression("Menu*") is None
@@ -370,5 +437,33 @@ class TestMigrateRules:
 		assert migrateLegacyRules(rules) == []
 		assert rules["R"]["criteria"][0]["selector"] == {"className": "a b", "tag": "li|ul"}
 
-	def test_relativePathUnchanged(self):
-		assert migrateLegacyRelativePath("u{'tag': 'li'}d") == "u{'tag': 'li'}d"
+	@pytest.mark.parametrize(
+		"path",
+		[
+			pytest.param("u{'tag': 'li'}d", id="nothing-to-migrate"),
+			pytest.param("u{bad}d", id="not-a-literal"),
+			pytest.param("u{1, 2}d", id="not-a-dict"),
+			pytest.param("u{'className': 'a|b'", id="unterminated"),
+			pytest.param("u{'id': " + "(" * 200 + "}d", id="deeply-nested"),
+		],
+	)
+	def test_relativePathUnchanged(self, path):
+		assert migrateLegacyRelativePath(path) == path
+
+	def test_relativePathSeveralCriteria(self):
+		path = "u{'className': 'a|!b'}d{bad}d{'id': 'x|!y'}"
+		assert migrateLegacyRelativePath(path) == "u{'className': 'a & !b'}d{bad}d{'id': 'x & !y'}"
+
+	def test_unchangedRelativePathAndContextNotReported(self):
+		selector = {"relativePath": "u{'tag': 'li'}d", "contextParent": "A | B", "contextPageType": 3}
+		rules = {"R": {"criteria": [{"selector": dict(selector)}]}}
+		assert migrateLegacyRules(rules) == []
+		assert rules["R"]["criteria"][0]["selector"] == selector
+
+	@pytest.mark.parametrize(
+		"rule",
+		[{}, {"criteria": None}, {"criteria": [{}]}, {"criteria": [{"selector": None}]}],
+		ids=["no-criteria", "null-criteria", "no-selector", "null-selector"],
+	)
+	def test_missingParts(self, rule):
+		assert migrateLegacyRules({"R": rule}) == []

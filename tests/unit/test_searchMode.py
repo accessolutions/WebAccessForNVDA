@@ -23,7 +23,12 @@
 import pytest
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import normalizeRuleData
-from webAccess.ruleHandler.searchMode import SearchMode, getSearchMode, normalizeSelectorData
+from webAccess.ruleHandler.searchMode import (
+	SEARCH_MODE_SHORT_LABELS,
+	SearchMode,
+	getSearchMode,
+	normalizeSelectorData,
+)
 
 
 @pytest.mark.parametrize(
@@ -77,3 +82,39 @@ def test_normalizeRuleDataNormalizesAllSelectors():
 	assert data["criteria"][0]["selector"] == {"tag": "li"}
 	assert data["criteria"][1]["selector"]["start"] == {"mode": "css", "css": "h2.title"}
 	assert data["criteria"][1]["selector"]["end"] == {"tag": "h2", "mode": "sameNode"}
+
+
+@pytest.mark.parametrize(
+	("data", "expected"),
+	[
+		({}, SearchMode.SIMPLE),
+		({"mode": None}, SearchMode.SIMPLE),
+		({"mode": ""}, SearchMode.SIMPLE),
+		({"mode": "sameNode"}, SearchMode.SAME_NODE),
+		({"mode": "css"}, SearchMode.CSS),
+	],
+	ids=["missing", "null", "empty", "sameNode", "css"],
+)
+def test_getSearchMode(data, expected):
+	assert getSearchMode(data) is expected
+
+
+@pytest.mark.parametrize("mode", ["SameNode", "CSS", "unknown"])
+def test_unknownModeRejected(mode):
+	# Reported by the caller (the selector is invalid), not silently replaced
+	with pytest.raises(ValueError):
+		getSearchMode({"mode": mode})
+
+
+def test_serializedAsPlainString():
+	data = {"mode": SearchMode.SAME_NODE}
+	normalizeSelectorData(data)
+	assert type(data["mode"]) is str
+	assert data == {"mode": "sameNode"}
+
+
+def test_labels():
+	for mode in SearchMode:
+		assert mode.displayString
+		assert SEARCH_MODE_SHORT_LABELS[mode]
+	assert len({mode.displayString for mode in SearchMode}) == len(SearchMode)

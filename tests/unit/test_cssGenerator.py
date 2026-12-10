@@ -137,6 +137,23 @@ class TestEscape:
 			pytest.param("a\tb", False, id="tab"),
 			pytest.param("a\x01b", False, id="control"),
 			pytest.param("a\x7f", False, id="delete"),
+			pytest.param("\u0663x", True, id="leading-non-ascii-digit"),
+			pytest.param("x\u0663", True, id="non-ascii-digit"),
+			pytest.param("-_", True, id="hyphen-underscore"),
+			pytest.param("--", True, id="double-hyphen"),
+			pytest.param("\U0001f600", True, id="astral"),
+			pytest.param("a\u00a0b", False, id="no-break-space"),
+			pytest.param("a\\b", True, id="backslash"),
+			pytest.param("a'\"b", True, id="quotes"),
+			pytest.param(
+				"-",
+				True,
+				id="hyphen-only",
+				marks=pytest.mark.xfail(
+					strict=True,
+					reason="An escaped hyphen alone is rejected as identifier",
+				),
+			),
 		],
 	)
 	def test_roundTrip(self, value, asClass):
@@ -199,3 +216,94 @@ class TestGenerate:
 	def test_invalidAncestorRejected(self, nodes, ancestor):
 		with pytest.raises(ValueError):
 			generateSelector(nodes["a3"], ancestor=nodes[ancestor])
+
+	def test_nonElementsRejected(self, nodes):
+		with pytest.raises(ValueError):
+			generateSelector(nodes["a3"].children[0])
+		with pytest.raises(ValueError):
+			generateSelector(nodes["a3"], ancestor=Text("x"))
+
+	def test_root(self, nodes):
+		assert generateSelector(nodes["body"]) == "body"
+		assert suggestSelectors(nodes["body"]) == ["body"]
+
+
+def generated(root, node, **kwargs):
+	"""The generated selector, checked to designate exactly the expected elements."""
+	selector = generateSelector(node, **kwargs)
+	return selector, findMatches(selector, root)
+
+
+class TestGenerateEdgeCases:
+	def test_onlyFirstClassesUsed(self):
+		target = Elem("li", cls="a b c x")
+		root = Elem("ul", Elem("li", cls="a b c y"), target)
+		selector, matches = generated(root, target)
+		assert selector == "li.a.b.c:nth-of-type(2)"
+		assert matches == [target]
+
+	def test_differentClassesNeedNoPosition(self):
+		target = Elem("li", cls="b")
+		root = Elem("ul", Elem("li", cls="a"), target)
+		assert generated(root, target) == ("li.b", [target])
+
+	def test_taglessWithoutSimilarSibling(self):
+		target = Elem(None, cls="x")
+		root = Elem("div", Elem("p"), target)
+		assert generated(root, target) == ("*.x", [target])
+
+	@pytest.mark.xfail(
+		strict=True,
+		reason="'*:nth-of-type()' for an element without tag also designates elements of other types",
+	)
+	def test_taglessAmongOtherTypes(self):
+		# Elements without tag exist in the virtual buffer (no tag attribute reported)
+		target = Elem(None)
+		root = Elem("div", Elem("p"), target)
+		assert generated(root, target)[1] == [target]
+
+	def test_nthOfTypeCountsSameTagOnly(self):
+		target = Elem("p", cls="x")
+		root = Elem("div", Elem("h2"), Elem("p", cls="x"), Elem("span"), target)
+		assert generated(root, target) == ("p.x:nth-of-type(2)", [target])
+
+	def test_specialCharactersEscaped(self):
+		target = Elem("p", id="a b#1")
+		root = Elem("body", target)
+		assert generated(root, target) == (r"#a\ b\#1", [target])
+
+	def test_uniqueIdOnTheElementItself(self):
+		target = Elem("li", id="x", cls="item")
+		root = Elem("ul", Elem("li", cls="item"), target)
+		assert generated(root, target) == ("#x", [target])
+
+	def test_similarIgnoresIds(self):
+		first, second = Elem("li", id="x", cls="i"), Elem("li", id="y", cls="i")
+		root = Elem("ul", first, second, Elem("li", cls="j"))
+		assert generated(root, first, unique=False) == ("li.i", [first, second])
+
+	@pytest.mark.xfail(strict=True, reason="An escaped hyphen alone is rejected as identifier")
+	@pytest.mark.parametrize("attrs", [{"id": "-"}, {"cls": "-"}], ids=["id", "class"])
+	def test_hyphenIdentifier(self, attrs):
+		target = Elem("p", **attrs)
+		root = Elem("body", target, Elem("p"))
+		assert suggestSelectors(target)
+		assert generated(root, target)[1] == [target]
+
+
+class TestSuggestions:
+	def test_outsideOfAnyElement(self):
+		assert suggestSelectors(Text("x")) == []
+		assert suggestSelectors(Format(Text("x"))) == []
+
+	@pytest.mark.parametrize("maxAncestors", [0, 1, 2])
+	def test_maxAncestors(self, maxAncestors):
+		leaf = Elem("i")
+		Elem("a", Elem("b", Elem("c", Elem("d", leaf))))
+		# The leaf, similar elements (here the same selector, not repeated), then ancestors
+		assert suggestSelectors(leaf, maxAncestors=maxAncestors) == ["i", "d", "c"][: maxAncestors + 1]
+
+	def test_duplicateIdsNotUsedAsAnchor(self):
+		target = Elem("span")
+		Elem("body", Elem("div", target, id="x"), Elem("div", id="x"))
+		assert all("#x" not in selector for selector in suggestSelectors(target))

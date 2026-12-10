@@ -94,6 +94,18 @@ def test_normalizeAlternativesMode(value, expected):
 	assert data.get("alternativesMode") == expected
 
 
+def test_alternativesModeLabels():
+	labels = {mode.displayString for mode in AlternativesMode}
+	assert len(labels) == len(AlternativesMode)
+	assert all(labels)
+	assert AlternativesMode("all") is AlternativesMode.ALL
+
+
+def test_mergeResults_empty():
+	assert mergeResults([]) == []
+	assert mergeResults(iter(())) == []
+
+
 def _makeDummyRuleManager(webModule=None):
 	return DummyObj(
 		webModule=webModule or DummyObj(name="TestModule"),

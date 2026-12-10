@@ -20,6 +20,9 @@
 
 """Tests for the conversion of WebModules from format 0.6 (same-name rules) to alternatives."""
 
+import json
+from types import SimpleNamespace
+
 import pytest
 
 
@@ -129,3 +132,171 @@ class TestConvertRobustness:
 		)
 		assert data["Rules"]["R"]["gestures"] == {"kb:a": "moveto"}
 		assert "kb:a bound to speak" in data["WebModule"]["comment"]
+
+
+class TestConvertDetails:
+	def test_existingCommentKept(self, convert):
+		data = convert(
+			[{"type": "marker", "text": "nameless"}],
+			WebModule={"name": "Test", "comment": "Mine"},
+		)
+		comment = data["WebModule"]["comment"]
+		assert comment.startswith("Mine\n\nMigration report from 0.6 to 0.8:\n")
+		assert "nameless" in comment
+
+	def test_alreadyConvertedLeftAsIs(self, converter):
+		data = {"formatVersion": "0.6", "WebModule": {"name": "Test"}, "Rules": {"R": {"criteria": []}}}
+		converter.convert(data)
+		assert data == {
+			"formatVersion": "0.6",
+			"WebModule": {"name": "Test"},
+			"Rules": {"R": {"criteria": []}},
+		}
+
+	def test_noAlternatives(self, converter):
+		assert converter.process_alternatives([], []) == {}
+
+	def test_unknownRuleKeyRejected(self, convert):
+		with pytest.raises(ValueError, match="Unknown property"):
+			convert([{"name": "R", "type": "marker", "text": "a", "bogus": 1}])
+
+	def test_abandonedKeysDropped(self, convert):
+		rule = convert(
+			[
+				{
+					"name": "R",
+					"type": "marker",
+					"text": "a",
+					"class": "x",
+					"createWidget": 1,
+					"user": "u",
+					"priority": 2,
+				},
+			],
+		)["Rules"]["R"]
+		assert rule["criteria"] == [{"text": "a"}]
+
+	def test_homonymsAmongOtherRules(self, convert):
+		rules = convert(
+			[
+				{"name": "B", "type": "zone", "text": "c"},
+				{"name": "A", "type": "marker", "text": "a"},
+				{"name": "B", "type": "marker", "text": "b"},
+			],
+		)
+		assert list(rules["Rules"]) == ["A", "B", "B (*zone)"]
+		assert "Duplicate rule name and type: B zone" in rules["WebModule"]["comment"]
+		assert "Missing" not in rules["WebModule"]["comment"]
+
+	def test_alternativesOrderedByPriority(self, convert):
+		rule = convert(
+			[
+				{"name": "R", "type": "marker", "text": "c", "priority": 3},
+				{"name": "R", "type": "marker", "text": "a", "priority": 1},
+				{"name": "R", "type": "marker", "text": "b"},
+			],
+		)["Rules"]["R"]
+		assert [crit["text"] for crit in rule["criteria"]] == ["b", "a", "c"]
+
+	@pytest.mark.parametrize(
+		("ruleType", "expected"),
+		[
+			pytest.param("pageType", {}, id="pageType"),
+			pytest.param("parent", {}, id="parent"),
+			pytest.param("pageTitle1", {"customValue": "T"}, id="pageTitle"),
+			pytest.param(
+				"zone",
+				{"autoAction": "moveto", "customValue": "T", "sayName": True},
+				id="zone",
+			),
+		],
+	)
+	def test_propertiesFilteredByType(self, convert, ruleType, expected):
+		rule = convert(
+			[
+				{
+					"name": "R",
+					"type": ruleType,
+					"text": "a",
+					"autoAction": "moveto",
+					"customValue": "T",
+				},
+			],
+		)["Rules"]["R"]
+		# Before format 0.8, the rule name was spoken by default
+		assert rule.get("properties", {}) == expected
+		assert rule["criteria"] == [{"text": "a"}]
+
+	def test_sayNameDisabledKept(self, convert):
+		rule = convert(
+			[
+				{"name": "R", "type": "marker", "text": "a", "sayName": False},
+				{"name": "R", "type": "marker", "text": "b", "sayName": False},
+				{"name": "R", "type": "marker", "text": "c"},
+			],
+		)["Rules"]["R"]
+		assert "sayName" not in rule.get("properties", {})
+		assert [crit.get("properties") for crit in rule["criteria"]] == [None, None, {"sayName": True}]
+
+	def test_contextAndCommentStayOnAlternatives(self, convert):
+		rule = convert(
+			[
+				{"name": "R", "type": "marker", "text": "a", "comment": "x", "contextPageType": "Home"},
+				{"name": "R", "type": "marker", "text": "b"},
+			],
+		)["Rules"]["R"]
+		assert "comment" not in rule
+		assert rule["criteria"] == [{"text": "a", "comment": "x", "contextPageType": "Home"}, {"text": "b"}]
+
+	def test_unicodeNames(self, convert):
+		rules = convert([{"name": "Écran ✓", "type": "marker", "text": "日本"}])["Rules"]
+		assert rules["Écran ✓"]["name"] == "Écran ✓"
+		assert rules["Écran ✓"]["criteria"] == [{"text": "日本"}]
+
+
+class TestScript:
+	def write(self, path, encoding="utf-8"):
+		path.write_text(
+			json.dumps(
+				{
+					"formatVersion": "0.6",
+					"WebModule": {"name": "T"},
+					"Rules": [{"name": "R", "type": "marker", "text": "a"}],
+				},
+			),
+			encoding=encoding,
+		)
+		return path
+
+	def read(self, path):
+		return json.loads(path.read_text(encoding="utf-8"))
+
+	def test_processFile(self, converter, tmp_path, capsys):
+		path = self.write(tmp_path / "a.json", encoding="utf-8-sig")
+		converter.process_file(str(path))
+		data = self.read(path)
+		assert data["formatVersion"] == "0.9-dev"
+		assert list(data["Rules"]) == ["R"]
+		assert "a.json" in capsys.readouterr().out
+
+	def test_mainOnDirectory(self, converter, tmp_path, monkeypatch, capsys):
+		first, second = self.write(tmp_path / "a.json"), self.write(tmp_path / "b.json")
+		other = tmp_path / "c.txt"
+		other.write_text("x", encoding="utf-8")
+		monkeypatch.setattr(converter, "args", SimpleNamespace(path=str(tmp_path)), raising=False)
+		converter.main()
+		assert self.read(first)["formatVersion"] == self.read(second)["formatVersion"] == "0.9-dev"
+		assert other.read_text(encoding="utf-8") == "x"
+
+	def test_mainOnFile(self, converter, tmp_path, monkeypatch, capsys):
+		path = self.write(tmp_path / "a.json")
+		monkeypatch.setattr(converter, "args", SimpleNamespace(path=str(path)), raising=False)
+		converter.main()
+		assert self.read(path)["formatVersion"] == "0.9-dev"
+
+	@pytest.mark.parametrize("name", ["missing.json", "c.txt"])
+	def test_mainOnInvalidPath(self, converter, tmp_path, monkeypatch, name):
+		(tmp_path / "c.txt").write_text("x", encoding="utf-8")
+		monkeypatch.setattr(converter, "args", SimpleNamespace(path=str(tmp_path / name)), raising=False)
+		with pytest.raises(ValueError):
+			converter.main()
