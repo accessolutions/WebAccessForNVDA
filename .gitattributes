@@ -1,5 +1,6 @@
-# Set default behaviour, in case users don't have core.autocrlf set.
-* text=auto
+# Normalize line endings, and check out text files with LF whatever core.autocrlf:
+# ruff formats with LF line endings, so that CRLF files would always be reported as modified.
+* text=auto eol=lf
 
 # Try to ensure that po files in the repo does not include
 # source code line numbers.
