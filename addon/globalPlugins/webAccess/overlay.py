@@ -793,11 +793,11 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 				elif zone.isTextInfoAtStart(info):
 					self.webAccess.caretHitZoneBorder = True
 			elif (
-				posUnit == textInfos.POSITION_LAST
-				and zone.isTextInfoAtOfAfterEnd(info)
+				posConstant == textInfos.POSITION_FIRST
+				and info._startOffset <= zone.result.startOffset
 			) or (
-				posUnit == textInfos.POSITION_FIRST
-				and zone.isTextInfoAtStart(info)
+				posConstant == textInfos.POSITION_LAST
+				and info._startOffset >= zone.result.endOffset - 1
 			):
 				self.webAccess.caretHitZoneBorder = True
 			if self.webAccess.caretHitZoneBorder:
