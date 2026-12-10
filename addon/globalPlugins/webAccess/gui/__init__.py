@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -27,31 +26,32 @@ __authors__ = (
 )
 
 
+import re
 from abc import abstractmethod
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, auto
-import re
-from typing import Any, Callable
+from typing import Any
+
+import addonHandler
+import gui
+import speech
+import ui
+import winUser
 import wx
 import wx.lib.mixins.listctrl as listmix
-from wx.lib.scrolledpanel import ScrolledPanel
-
-import gui
 from gui import guiHelper, nvdaControls
 from gui.dpiScalingHelper import DpiScalingHelperMixinWithoutInit
 from gui.settingsDialogs import (
+	EVT_RW_LAYOUT_NEEDED,
 	MultiCategorySettingsDialog,
 	SettingsDialog,
 	SettingsPanel,
 	SettingsPanelAccessible,
-	EVT_RW_LAYOUT_NEEDED
 )
 from logHandler import log
-import addonHandler
-import speech
-import ui
-import winUser
+from wx.lib.scrolledpanel import ScrolledPanel
 
 from ..utils import guarded, logException, notifyError, updateOrDrop
 
@@ -60,7 +60,6 @@ from ..utils import guarded, logException, notifyError, updateOrDrop
 _TabbableScrolledPanel = getattr(nvdaControls, "TabbableScrolledPanel", ScrolledPanel)
 
 from collections.abc import Iterable, Mapping, Sequence, Set
-
 
 addonHandler.initTranslation()
 
@@ -223,7 +222,7 @@ class ValidationError(Exception):
 	pass
 
 
-class InvalidValue(object):
+class InvalidValue:
 	"""Represents an invalid value
 	"""
 
@@ -239,10 +238,10 @@ class InvalidValue(object):
 class ScalingMixin(DpiScalingHelperMixinWithoutInit):
 
 	def scale(self, *args):
-		sizes = tuple((
+		sizes = tuple(
 			self.scaleSize(arg) if arg > 0 else arg
 			for arg in args
-		))
+		)
 		if len(sizes) == 2:
 			return sizes
 		elif len(sizes) == 1:
@@ -358,7 +357,7 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 			try:
 				cls = self.categoryClasses[catId]
 			except IndexError:
-				raise ValueError("Unable to create panel for unknown category ID: {}".format(catId))
+				raise ValueError(f"Unable to create panel for unknown category ID: {catId}")
 			panel = cls(parent=self.container)
 			panel.Hide()
 			self.containerSizer.Add(
@@ -703,7 +702,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		try:
 			newPanel = self._getCategoryPanel(newCatInfos)
 		except ValueError as e:
-			log.error("Unable to change to category: {}".format(newCatInfos.title), exc_info=e)
+			log.error(f"Unable to change to category: {newCatInfos.title}", exc_info=e)
 			return
 		self.currentCategory = newPanel
 
@@ -733,7 +732,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 	def onCategoryChange(self, evt):
 		try:
 			newCatInfos = self.catListCtrl.getTreeNodeInfo(evt.GetItem())
-		except RuntimeError as e:
+		except RuntimeError:
 			evt.Skip() # handling the case when the tree is called after panel deletion
 			return
 		self._doCategoryChange(newCatInfos)
@@ -779,7 +778,7 @@ class TreeMultiCategorySettingsDialog(ContextualMultiCategorySettingsDialog):
 		if panel is self.currentCategory:
 			return
 		categoryClass = type(panel)
-		categoryParams = getattr(panel, "categoryParams")
+		categoryParams = panel.categoryParams
 		tree: CustomTreeCtrl = self.catListCtrl
 		for child in tree.iterChildren(self.root):
 			childInfo = tree.getTreeNodeInfo(child)
@@ -801,7 +800,7 @@ class TreeNodeInfo:
 		self.categoryClass = categoryClass
 		self.title = title
 		if not childrenGetter:
-			childrenGetter = lambda: []
+			childrenGetter = list
 		self.childrenGetter = childrenGetter
 		if categoryParams is not None:
 			self.categoryParams = categoryParams
@@ -863,7 +862,7 @@ def showContextualDialog(
 
 
 class HideableChoice:
-	__slots__ = ("key", "label", "enabled")
+	__slots__ = ("enabled", "key", "label")
 
 	def __init__(self, key, label, enabled=True):
 		self.key = key

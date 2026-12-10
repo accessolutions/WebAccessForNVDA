@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/utils.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -29,11 +28,8 @@ __authors__ = (
 
 from functools import wraps
 
-from logHandler import log
-
-
 import addonHandler
-
+from logHandler import log
 
 addonHandler.initTranslation()
 
@@ -122,9 +118,7 @@ def guarded(func):
 			return func(*args, **kwargs)
 		except Exception:
 			notifyError(
-				"Uncaught error while processing {!r}(args={!r}, kwargs={!r}".format(
-					func, args, kwargs
-				),
+				f"Uncaught error while processing {func!r}(args={args!r}, kwargs={kwargs!r}",
 				stack_info=True
 			)
 
@@ -178,6 +172,7 @@ def tryInt(value):
 
 def getCharFromKeyEvent(evt):
 	import ctypes
+
 	import wx
 
 	vkCode = evt.RawKeyCode

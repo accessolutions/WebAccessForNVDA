@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -29,63 +28,59 @@ __authors__ = (
 )
 
 
-from collections import ChainMap
-from enum import Enum
-from functools import lru_cache, partial
-from itertools import chain
-from pprint import pformat
 import threading
 import time
-from typing import Any
 import weakref
-
-import wx
+from collections import ChainMap
+from collections.abc import Iterator, Mapping, Sequence
+from enum import Enum
+from functools import lru_cache, partial
+from typing import TYPE_CHECKING, Any
 
 import addonHandler
 import api
-from baseObject import AutoPropertyObject, ScriptableObject
 import browseMode
 import controlTypes
 import core
 import inputCore
-from logHandler import log
 import mouseHandler
 import queueHandler
 import scriptHandler
 import speech
 import textInfos
-from textInfos.offsets import Offsets, OffsetsTextInfo
 import ui
-from garbageHandler import TrackedObject
 import winUser
+import wx
+from baseObject import AutoPropertyObject, ScriptableObject
+from logHandler import log
 
-from .. import nodeHandler
+from .. import nodeHandler, webAppScheduler
+from ..criteriaExpressions import getCompiledSearchKwargs
 from ..utils import logException
 from ..webAppLib import (
 	html,
 	logTimeStart,
 	playWebAccessSound,
 )
-from .. import webAppScheduler
 from . import ruleTypes
 from .alternatives import AlternativesMode, mergeResults
+from .controlMutation import MUTATIONS, MutatedControl
 from .gestureBindings import getEffectiveGestures, joinGestures, splitGestures
-from ..criteriaExpressions import getCompiledSearchKwargs
-from .searchMode import SearchMode
+from .properties import CriteriaProperties, RuleProperties
 from .references import (
 	Reference,
 	buildDependencyGraph,
+	evaluateContext,
 	findCyclePath,
 	findCycles,
 	getDependents,
-	evaluateContext,
 	parseContextExpression,
 )
-from .controlMutation import MUTATIONS, MutatedControl, getMutationId
-from .properties import RuleProperties, CriteriaProperties
+from .searchMode import SearchMode
 
+if TYPE_CHECKING:
+	from ..webModuleHandler.webModule import WebModule
 
-from collections.abc import Iterator, Mapping, Sequence
 Tuple = tuple
 
 
@@ -165,7 +160,7 @@ class RuleManager(ScriptableObject):
 		self._unknownControlIds: set[tuple[int, int]] = set()
 		"""Control ids already reported missing from `_controlIdToPosition` since the last update
 		"""
-		self._allResults: Sequence["Result"] = []
+		self._allResults: Sequence[Result] = []
 		"""Results for this WebModule and all of its SubModules.
 		"""
 		self.parentZone: Zone = None
@@ -450,7 +445,7 @@ class RuleManager(ScriptableObject):
 						continue
 				else:
 					raise ValueError(
-						"Not supported: direction={}".format(direction)
+						f"Not supported: direction={direction}"
 					)
 			yield entry
 
@@ -706,7 +701,7 @@ class RuleManager(ScriptableObject):
 				pass
 			self.timerCheckAutoAction = None
 			self.nodeManagerIdentifier = nodeManager.identifier
-			t = logTimeStart()
+			logTimeStart()
 			self.clear()
 			# Do not clear the other mappings in subModules to avoid reloading
 			# modules that were already loaded on the last update.
@@ -861,13 +856,10 @@ class RuleManager(ScriptableObject):
 									None
 								)
 							except Exception:
-								log.exception((
-									'Error in rule "{rule}" while executing'
-									' autoAction "{autoAction}"'
-								).format(
-									rule=result.rule.name,
-									autoAction=autoActionName
-								))
+								log.exception(
+									f'Error in rule "{result.rule.name}" while executing'
+									f' autoAction "{autoActionName}"'
+								)
 			if funcMoveto is not None:
 				if firstCancelSpeech:
 					speech.cancelSpeech()
@@ -1033,7 +1025,7 @@ class RuleManager(ScriptableObject):
 		if not results:
 			return
 		if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-			raise ValueError("Not supported {}".format(type(info)))
+			raise ValueError(f"Not supported {type(info)}")
 		offset = info._startOffset
 		for r in reversed(results):
 			if r.startOffset <= offset <= r.endOffset:
@@ -1186,11 +1178,11 @@ class SubModules(AutoPropertyObject):
 
 	def __init__(self, ruleManager: RuleManager):
 		self._ruleManager = weakref.ref(ruleManager)
-		self._webModulesByNameAndIndex: Mapping[tuple[str, int, str], "WebModule"] = {}
+		self._webModulesByNameAndIndex: Mapping[tuple[str, int, str], WebModule] = {}
 		"""Ensure SubModules are not re-instanciated upon update
 		"""
-		self._webModulesByPosition: Mapping[tuple(int, int), "WebModule"] = {}
-		self._results: Sequence["SingleNodeResult"] = []
+		self._webModulesByPosition: Mapping[tuple(int, int), WebModule] = {}
+		self._results: Sequence[SingleNodeResult] = []
 		"""Results for this WebModule that should load a SubModule (ie. `result.properties.subModule` is set)
 
 		Used in `Criteria.iterResults` to not search for nested matches.
@@ -1310,7 +1302,7 @@ class SubModules(AutoPropertyObject):
 		self._webModulesByPosition.clear()
 
 
-class CustomActionDispatcher(object):
+class CustomActionDispatcher:
 	"""
 	Execute a custom action, eventually overriding a standard action.
 	"""
@@ -1491,9 +1483,6 @@ class Result(ScriptableObject):
 		rule = self.rule
 		if not rule.ruleManager.checkReady():
 			return
-		reason = nodeHandler.REASON_FOCUS
-		if not fromQuickNav:
-			reason = nodeHandler.REASON_SHORTCUT
 		if fromSpeak:
 			# Translators: Speak rule name on "Move to" action
 			speech.speakMessage(_("Move to {ruleName}").format(
@@ -1601,7 +1590,6 @@ class Result(ScriptableObject):
 		rule = self.rule
 		if not rule.ruleManager.checkReady():
 			return
-		criteria = self.criteria
 		if self.properties.sayName:
 			speech.speakMessage(self.label)
 		treeInterceptor = self.ti
@@ -1617,11 +1605,7 @@ class Result(ScriptableObject):
 			normalizedId = inputCore.normalizeGestureIdentifier(gestureId)
 			self._specialGestureMap.setdefault(scope, {})[normalizedId] = func
 		except Exception:
-			log.exception("Could not bind to action {action} for {webModule} / {rule}".format(
-				action=action,
-				webModule=self.rule.ruleManager.webModule.name,
-				rule=self.rule.name,
-			))
+			log.exception(f"Could not bind to action {action} for {self.rule.ruleManager.webModule.name} / {self.rule.name}")
 
 	def getSpecialScript(self, gesture, scope, caret: textInfos.offsets.Offsets = None):
 		gestureMap = self._specialGestureMap.get(scope)
@@ -1815,8 +1799,7 @@ class Selector(AutoPropertyObject):
 			expr = expr[1:]
 		else:
 			exclude = False
-		if expr.startswith("\\"):
-			expr = expr[1:]
+		expr = expr.removeprefix("\\")
 		# TODO: contextPageTitle: Handle '1:' and '2:' prefixes
 		# TODO: contextPageTitle: Handle '*' partial match
 		candidate = self.criteria.rule.ruleManager._getPageTitle()
@@ -1848,7 +1831,7 @@ class Selector(AutoPropertyObject):
 			mgr.reportRuleError(rule, f"Invalid contextPageType: {e}")
 			return False
 
-	def iterMatches(self) -> Tuple["Node", textInfos.offsets.Offsets]:
+	def iterMatches(self) -> Tuple["nodeHandler.NodeField", textInfos.offsets.Offsets]:
 
 		def iterResultsNodes(results):
 			for result in results:
@@ -1863,7 +1846,6 @@ class Selector(AutoPropertyObject):
 		properties = criteria.properties
 		rule = criteria.rule
 		mgr = rule.ruleManager
-		text = self.text
 		if not self.checkContextPageTitle():
 			return
 		if not self.checkContextPageType():
@@ -2041,7 +2023,6 @@ class Criteria(ScriptableObject):
 		self.name = data.pop("name", None)
 		self.comment = data.pop("comment", None)
 		selector = data.pop("selector", {})
-		rule = self.rule
 		if len(selector) == 2 and "start" in selector and "end" in selector:
 			self.startSelector = Selector(self, selector["start"])
 			self.endSelector = Selector(self, selector["end"])
@@ -2476,7 +2457,7 @@ class Zone(AutoPropertyObject):
 			return self.containsOffsets(info._startOffset, info._endOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError("Not supported {}".format(type(info)))
+				raise ValueError(f"Not supported {type(info)}")
 			raise
 
 	def equals(self, other):
@@ -2509,7 +2490,7 @@ class Zone(AutoPropertyObject):
 			return self.isOffsetAtStart(info._startOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError("Not supported {}".format(type(info)))
+				raise ValueError(f"Not supported {type(info)}")
 			raise
 
 	def isTextInfoAtEnd(self, info):
@@ -2517,12 +2498,12 @@ class Zone(AutoPropertyObject):
 			return self.isOffsetAtEnd(info._endOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError("Not supported {}".format(type(info)))
+				raise ValueError(f"Not supported {type(info)}")
 			raise
 
 	def restrictTextInfo(self, info):
 		if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-			raise ValueError("Not supported {}".format(type(info)))
+			raise ValueError(f"Not supported {type(info)}")
 		result = self.result
 		if not result:
 			return False

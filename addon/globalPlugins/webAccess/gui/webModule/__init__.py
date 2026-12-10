@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (http://accessolutions.fr)
@@ -24,16 +23,15 @@ __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
 import os
-import wx
 
 import addonHandler
 import config
 import gui
+import wx
 from logHandler import log
 
-from ...webModuleHandler import WebModule
 from ...utils import messageBox
-
+from ...webModuleHandler import WebModule
 
 addonHandler.initTranslation()
 
@@ -46,7 +44,7 @@ def promptDelete(webModule: WebModule):
 		+ str(webModule.name)
 	)
 	if config.conf["webAccess"]["devMode"]:
-		msg += " ({})".format("/".join((layer.name for layer in webModule.layers)))
+		msg += " ({})".format("/".join(layer.name for layer in webModule.layers))
 	# Only one layer is deleted: The WebModule remains if it has others
 	if len(webModule.layers) == 1:
 		dependents = getSubModuleDependents(webModule.name)
@@ -87,15 +85,15 @@ def getSubModuleDependents(name: str) -> list[str]:
 def promptMask(webModule: WebModule):
 	ref = webModule.getLayer("addon", raiseIfMissing=True).storeRef
 	if ref[0] != "addons":
-		raise ValueError("ref={!r}".format(ref))
+		raise ValueError(f"ref={ref!r}")
 	addonName = ref[1]
 	for addon in addonHandler.getRunningAddons():
 		if addon.name == addonName:
 			addonSummary = addon.manifest["summary"]
 			break
 	else:
-		raise LookupError("addonName={!r}".format(addonName))
-	log.info("Proposing to mask {!r} from addon {!r}".format(webModule, addonName))
+		raise LookupError(f"addonName={addonName!r}")
+	log.info(f"Proposing to mask {webModule!r} from addon {addonName!r}")
 	msg = _(
 		"""This web module comes with the add-on {addonSummary}.
 It cannot be modified at its current location.

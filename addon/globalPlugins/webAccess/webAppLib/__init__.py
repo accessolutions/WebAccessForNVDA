@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webAppLib/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -31,6 +30,7 @@ __authors__ = (
 
 import os
 import threading
+import time
 
 import api
 import braille
@@ -38,17 +38,16 @@ import config
 import controlTypes
 import core
 import inputCore
-from keyboardHandler import KeyboardInputGesture, currentModifiers
-from logHandler import log
 import mouseHandler
 import nvwave
 import scriptHandler
 import speech
 import textInfos
-import time
 import tones
 import virtualBuffers
 import winUser
+from keyboardHandler import KeyboardInputGesture, currentModifiers
+from logHandler import log
 
 from . import html
 
@@ -86,7 +85,6 @@ def trace (msg="trace"):
 	speech.speakMessage (msg)
 
 def beep (freq=1000, dur=50):
-	import tones
 	tones.beep (freq, dur)
 
 def reportFocus (obj):

@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/menu.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -29,16 +28,13 @@ __authors__ = (
 )
 
 
-import wx
-
 import addonHandler
 import config
 import gui
+import wx
 
 from ... import webAccess
-from .. import ruleHandler
 from ..utils import guarded
-
 
 addonHandler.initTranslation()
 

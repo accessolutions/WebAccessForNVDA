@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/nodeHandler.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -39,9 +38,10 @@ from xml.parsers import expat
 
 import baseObject
 import controlTypes
-from logHandler import log
 import mouseHandler
 import NVDAObjects.IAccessible
+from logHandler import log
+
 try:
 	# NVDA >= 2026.1 (package layout)
 	from NVDAHelper.localLib import VBuf_getTextInRange
@@ -49,6 +49,8 @@ except Exception:
 	# NVDA <= 2025.x (legacy module layout)
 	import NVDAHelper
 	VBuf_getTextInRange = NVDAHelper.VBuf_getTextInRange
+from collections.abc import Mapping
+
 import textInfos
 import treeInterceptorHandler
 import ui
@@ -59,12 +61,8 @@ from .nodeMatching import matchesOnSameNode, stepClauseOnPath
 from .utils import tryInt
 from .webAppLib import *
 
-
-from collections.abc import Mapping
-
-
-TRACE = lambda *args, **kwargs: None  # noqa: E731
-# TRACE = log.info  # noqa: E731
+TRACE = lambda *args, **kwargs: None
+# TRACE = log.info
 
 
 @lru_cache(maxsize=128)
@@ -74,7 +72,7 @@ def _compileRelativePathCriteria(rawExpr: str) -> tuple[tuple[str, Any], ...]:
 	if not isinstance(critData, Mapping):
 		raise ValueError("Expected a mapping of criteria")
 	return tuple(getSimpleSearchKwargs(critData, raiseOnUnsupported=True).items())
-# TRACE = lambda *args, **kwargs: trace.append((args, kwargs))  # noqa: E731
+# TRACE = lambda *args, **kwargs: trace.append((args, kwargs))
 # trace = []
 
 
@@ -220,8 +218,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 
 	def _startElementHandler(self, tagName, attrs):
 		TRACE(
-			"_startElementHandler(tagName={}, attrs={})".format(
-				tagName, attrs)
+			f"_startElementHandler(tagName={tagName}, attrs={attrs})"
 		)
 		# s = self.formatAttributes(attrs)
 		# log.info (u"start : %s attrs : %s" % (tagName, s))
@@ -271,7 +268,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			self._parsedMainNode = node
 
 	def _EndElementHandler(self, tagName):
-		TRACE("_EndElementHandler(tagName={})".format(tagName))
+		TRACE(f"_EndElementHandler(tagName={tagName})")
 		if tagName == 'unich':
 			pass
 		elif tagName in ("control", "text"):
@@ -290,7 +287,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			raise ValueError("unknown tag name: %s" % tagName)
 
 	def _CharacterDataHandler(self, data):
-		TRACE("_CharacterDataHandler(data={})".format(data))
+		TRACE(f"_CharacterDataHandler(data={data})")
 		p = self.currentParentNode
 		if not hasattr(p, "format"):
 			raise ValueError("Character data outside of a text field")
@@ -330,7 +327,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 		if node is None:
 			return ""
 		indentation = ""
-		for unused in range(0, level):
+		for unused in range(level):
 			indentation += "  "
 		if hasattr(node, "text"):
 			s = node.text
@@ -599,7 +596,7 @@ class NodeField(TrackedObject):
 			self.children = []
 		else:
 			raise ValueError(
-				"Unexpected nodeType: {nodeType}".format(nodeType=nodeType))
+				f"Unexpected nodeType: {nodeType}")
 		self._previousTextNode = \
 			DeepCopyWeakRef(nodeManager.lastTextNode) \
 			if nodeManager.lastTextNode is not None \
@@ -687,7 +684,7 @@ class NodeField(TrackedObject):
 		    If set, only return the specified number of first results.
 
 		Returns a list of the matching nodes.
-		"""  # noqa
+		"""
 		if not isinstance(text, list):
 			text = [text]
 		if hasattr(self, "text"):
@@ -760,7 +757,7 @@ class NodeField(TrackedObject):
 		the `eq` and `notEq` tests.
 
 		Returns a list of the matching nodes.
-		"""  # noqa
+		"""
 		if sameNode or matcher is not None:
 			return self.searchSameNode(
 				exclude=exclude,
@@ -776,7 +773,7 @@ class NodeField(TrackedObject):
 		# Copy kwargs dict to get ready for Python 3:
 		for key, searchedValues in list(kwargs.copy().items()):
 			if "_" not in key:
-				log.warning("Unexpected argument: {arg}".format(arg=key))
+				log.warning(f"Unexpected argument: {key}")
 				continue
 			test, prop = key.split("_", 1)
 			prop = prop.rsplit("#", 1)[0]
@@ -956,7 +953,7 @@ class NodeField(TrackedObject):
 	    Additionally, regular steps can be expressed upper-case, in which case they are
 	    immediately followed by a criteria expression.
 	    They allow to walk in the given direction until the criteria are met.
-		"""  # noqa
+		"""
 		node = self
 		skipUntil = None
 		searchKwargs = None
@@ -1029,22 +1026,18 @@ class NodeField(TrackedObject):
 					try:
 						searchKwargs = dict(_compileRelativePathCriteria(match.group()))
 					except (ValueError, SyntaxError) as e:
-						log.error((
+						log.error(
 							"Invalid criteria in relative path expression "
-							"at position {index} ({error}): {path}"
-						).format(index=index, error=e, path=path))
+							f"at position {index} ({e}): {path}"
+						)
 						return None
 					skipUntil = index + match.end()
 					continue
 				else:
-					log.error((
-						'Invalid step "{step}" at index {index}'
-						' in path expression: "{path}"'
-					).format(
-						step=step,
-						index=index,
-						path=path
-					))
+					log.error(
+						f'Invalid step "{step}" at index {index}'
+						f' in path expression: "{path}"'
+					)
 					return None
 				if node is None:
 					return None

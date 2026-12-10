@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/webModule/manager.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -27,16 +26,20 @@ __authors__ = (
 )
 
 
-import wx
+from typing import TYPE_CHECKING
 
 import addonHandler
+import wx
+
 addonHandler.initTranslation()
 import gui
 from gui import guiHelper
-from logHandler import log
 
 from ...utils import guarded
 from .. import ContextualDialog, ListCtrlAutoWidth, showContextualDialog
+
+if TYPE_CHECKING:
+	from ...webModuleHandler.webModule import WebModule
 
 
 class Dialog(ContextualDialog):
@@ -59,7 +62,7 @@ class Dialog(ContextualDialog):
 		)
 		row = 0
 		col = 0
-		item = modulesListLabel = wx.StaticText(
+		item = wx.StaticText(
 			self,
 			# Translators: The label for the modules list in the
 			# Web Modules dialog.

@@ -1,5 +1,4 @@
 # tests/unit/test_references.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -24,7 +23,6 @@
 
 import unittest
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.criteriaExpressions import ExpressionSyntaxError
 from webAccess.ruleHandler.references import (
 	ContextNotSupported,
@@ -47,6 +45,8 @@ from webAccess.ruleHandler.references import (
 	renameInContextExpression,
 	renameReferences,
 )
+
+from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 def rule(*selectors):

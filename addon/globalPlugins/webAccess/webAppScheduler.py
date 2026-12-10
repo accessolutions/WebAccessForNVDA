@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webAppScheduler.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -30,18 +29,16 @@ __authors__ = (
 )
 
 
+import queue
 import threading
 import time
-import wx
 
 import api
-import textInfos
-import queue
+import wx
 
 from . import profiles
 from .overlay import WebAccessBmdti, WebAccessObject
 from .webAppLib import *
-
 
 TRACE = lambda *args, **kwargs: None  # @UnusedVariable
 #TRACE = log.info
@@ -77,7 +74,7 @@ class WebAppScheduler(threading.Thread):
 					try:
 						func(**event)
 					except Exception:
-						log.exception("Error executing event {}".format(eventName))
+						log.exception(f"Error executing event {eventName}")
 
 				else:
 					log.info("event %s is not found" % eventName)

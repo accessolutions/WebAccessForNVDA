@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/alternatives.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -25,13 +24,11 @@ This module does not depend on NVDA, so that it can be unit tested.
 """
 
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Protocol, TypeVar
 
 import addonHandler
-
-from collections.abc import Iterable
-
 
 addonHandler.initTranslation()
 

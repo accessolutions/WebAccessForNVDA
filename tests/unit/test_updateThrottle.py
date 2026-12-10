@@ -1,5 +1,4 @@
 # tests/unit/test_updateThrottle.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -25,12 +24,13 @@
 import importlib.util
 import os
 import sys
-from types import SimpleNamespace
 import types
 import unittest
+from types import SimpleNamespace
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.updateThrottle import UpdateThrottle
+
+from . import ADDON_PACKAGE_DIR
 
 
 def _loadNodeHandlerModule():

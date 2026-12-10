@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -53,27 +52,29 @@ __authors__ = (
 
 
 import os
-import wx
 
-from NVDAObjects.IAccessible import IAccessible
-from NVDAObjects.IAccessible.MSHTML import MSHTML
-from NVDAObjects.IAccessible.ia2Web import Ia2Web
-from NVDAObjects.IAccessible.mozilla import Mozilla
 import addonHandler
 import api
 import controlTypes
 import core
 import eventHandler
 import globalPluginHandler
-import gui
-from logHandler import log
-from scriptHandler import script
+
+# Importing a submodule of `.gui` binds the `gui` name of this package to it:
+# NVDA's `gui` is used under another name.
+import gui as nvdaGui
 import treeInterceptorHandler
 import ui
+import wx
+from logHandler import log
+from NVDAObjects.IAccessible import IAccessible
+from NVDAObjects.IAccessible.ia2Web import Ia2Web
+from NVDAObjects.IAccessible.mozilla import Mozilla
+from NVDAObjects.IAccessible.MSHTML import MSHTML
+from scriptHandler import script
 
 from . import overlay, profiles, webModuleHandler
 from .webAppScheduler import WebAppScheduler
-
 
 addonHandler.initTranslation()
 
@@ -110,10 +111,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		from .config import initialize as config_initialize
 		config_initialize()
 		from .gui.settings import initialize as settings_initialize
-		# FIXME:
-		# After the above import, it appears that the `gui` name now points to the `.gui` module
-		# rather that NVDA's `gui`… No clue why…
-		import gui
 		settings_initialize()
 
 		global scheduler
@@ -126,10 +123,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		eventHandler._EventExecuter.gen = eventExecuter_gen
 
 		# Used to announce the opening of the Web Access menu
-		mainFrame_prePopup.super = gui.mainFrame.prePopup
-		gui.mainFrame.prePopup = mainFrame_prePopup.__get__(gui.mainFrame, gui.MainFrame)
-		mainFrame_postPopup.super = gui.mainFrame.postPopup
-		gui.mainFrame.postPopup = mainFrame_postPopup.__get__(gui.mainFrame, gui.MainFrame)
+		mainFrame_prePopup.super = nvdaGui.mainFrame.prePopup
+		nvdaGui.mainFrame.prePopup = mainFrame_prePopup.__get__(nvdaGui.mainFrame, nvdaGui.MainFrame)
+		mainFrame_postPopup.super = nvdaGui.mainFrame.postPopup
+		nvdaGui.mainFrame.postPopup = mainFrame_postPopup.__get__(nvdaGui.mainFrame, nvdaGui.MainFrame)
 		from appModules.nvda import AppModule as NvdaAppModule
 		appModule_nvda_event_NVDAObject_init.super = NvdaAppModule.event_NVDAObject_init
 		# The NVDA AppModule should not yet have been instanciated at this stage
@@ -171,6 +168,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		"""
 		import os
 		import os.path
+
 		import globalVars
 		mcPath = os.path.join(globalVars.appArgs.configPath, "webModulesMC")
 		wmPath = os.path.join(globalVars.appArgs.configPath, "webModules")
@@ -248,7 +246,6 @@ In your user configuration folder:
 			# Translators: The complement to a message shown after the webModulesMC transition phase
 			msg += _(" - All other content in these folders has been ignored.")
 		msg = msg.format(**locals())
-		import gui
 		from .utils import messageBox
 		wx.CallAfter(
 			messageBox,
@@ -256,7 +253,7 @@ In your user configuration folder:
 			# Translators: The title of a message dialog
 			caption=_("Web Access for NVDA"),
 			style=wx.ICON_INFORMATION,
-			parent=gui.mainFrame
+			parent=nvdaGui.mainFrame
 		)
 
 	def terminate(self):
@@ -284,15 +281,14 @@ In your user configuration folder:
 				log.exception()
 
 	def _restorePatches(self):
-		import gui
 		from appModules.nvda import AppModule as NvdaAppModule
 		if eventHandler._EventExecuter.gen is eventExecuter_gen:
 			eventHandler._EventExecuter.gen = eventExecuter_gen.super
-		if gui.mainFrame is not None:
-			if getattr(gui.mainFrame.prePopup, "__func__", None) is mainFrame_prePopup:
-				gui.mainFrame.prePopup = mainFrame_prePopup.super
-			if getattr(gui.mainFrame.postPopup, "__func__", None) is mainFrame_postPopup:
-				gui.mainFrame.postPopup = mainFrame_postPopup.super
+		if nvdaGui.mainFrame is not None:
+			if getattr(nvdaGui.mainFrame.prePopup, "__func__", None) is mainFrame_prePopup:
+				nvdaGui.mainFrame.prePopup = mainFrame_prePopup.super
+			if getattr(nvdaGui.mainFrame.postPopup, "__func__", None) is mainFrame_postPopup:
+				nvdaGui.mainFrame.postPopup = mainFrame_postPopup.super
 		if NvdaAppModule.event_NVDAObject_init is appModule_nvda_event_NVDAObject_init:
 			NvdaAppModule.event_NVDAObject_init = appModule_nvda_event_NVDAObject_init.super
 
@@ -411,11 +407,7 @@ In your user configuration folder:
 	)
 	def script_showWebAccessSettings(self, gesture):  # @UnusedVariable
 		from .gui.settings import WebAccessSettingsDialog
-		# FIXME:
-		# After the above import, it appears that the `gui` name now points to the `.gui` module
-		# rather than NVDA's `gui`… No clue why…
-		import gui
-		gui.mainFrame.popupSettingsDialog(WebAccessSettingsDialog)
+		nvdaGui.mainFrame.popupSettingsDialog(WebAccessSettingsDialog)
 
 	@script(
 		# Translators: Input help mode message for a WebAccess command
@@ -547,8 +539,8 @@ def showWebModulesLoadErrors():
 	if not errors:
 		return
 
-	class Case(object):
-		__slots__ = ("excType", "msgSingular", "msgPlural", "refs")
+	class Case:
+		__slots__ = ("excType", "msgPlural", "msgSingular", "refs")
 		def __init__(self, *args):
 			self.excType, self.msgSingular, self.msgPlural = args
 			self.refs = []
@@ -592,10 +584,7 @@ def showWebModulesLoadErrors():
 		if isinstance(ref, tuple):
 			label = ref[-1]
 			if len(ref) > 2 and ref[0] == "addons":
-				label = "{webModuleName} ({addonName})".format(
-					webModuleName=ref[-1],
-					addonName=ref[1]
-				)
+				label = f"{ref[-1]} ({ref[1]})"
 		else:
 			label = ref
 		for case in cases:
@@ -613,7 +602,6 @@ def showWebModulesLoadErrors():
 			))
 	if parts:
 		msg = "\n\n".join(parts)
-		import gui
 		from .utils import messageBox
 		wx.CallAfter(
 			messageBox,
@@ -621,5 +609,5 @@ def showWebModulesLoadErrors():
 			# Translators: The title of an error message dialog
 			caption=_("Web Access for NVDA"),
 			style=wx.ICON_WARNING,
-			parent=gui.mainFrame
+			parent=nvdaGui.mainFrame
 		)

@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/gestures.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -29,24 +28,21 @@ __authors__ = (
 )
 
 
+from collections.abc import Mapping, Sequence
 from enum import Enum, auto
 from typing import Any
-import wx
 
 import addonHandler
 import inputCore
-import gui
+import wx
 from gui import guiHelper
 
 from ...ruleHandler import GestureScope, ruleTypes
 from ...ruleHandler.gestureBindings import getActionLabel
 from ...utils import guarded, translate
-from .. import ContextualSettingsPanel, Change
+from .. import Change
 from . import gestureBinding
 from .abc import RuleAwarePanelBase
-
-from collections.abc import Mapping, Sequence
-
 
 addonHandler.initTranslation()
 

@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/inspector.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -32,27 +31,25 @@ __authors__ = (
 __license__ = "GPL"
 
 
-import wx
-
 import addonHandler
 import api
-from baseObject import ScriptableObject
 import braille
 import controlTypes
 import gui
-from gui import guiHelper
-from logHandler import log
 import queueHandler
-from scriptHandler import script
 import speech
 import ui
 import vision
+import wx
+from baseObject import ScriptableObject
+from gui import guiHelper
+from logHandler import log
+from scriptHandler import script
 
 from ..config import InspectorMode, UiMode, getUiMode, setUiModeLastUsed
 from ..cssSelectors import generateSelector, getElementParent, isElement
-from ..utils import getCharFromKeyEvent, guarded
+from ..utils import getCharFromKeyEvent
 from . import ScalingMixin
-
 
 addonHandler.initTranslation()
 
@@ -60,7 +57,6 @@ addonHandler.initTranslation()
 
 def truncText(text, end=False):
 	LENGTH_LIMIT = 30
-	WORDS_LIMIT = 5
 	if len(text) < LENGTH_LIMIT:
 		return text
 	words = text.split()
@@ -188,10 +184,10 @@ def getNodeDescription(
 				parts.append(f"{labels['id']} {coalesce(node.id, '')}")
 			if not includeAncestors or node.className:
 				parts.append(f"{labels['className']} {coalesce(node.className, '')}")
-			states = ", ".join(sorted((
+			states = ", ".join(sorted(
 				state.displayString if isinstance(state, controlTypes.State) else str(state)
 				for state in node.states
-			)))
+			))
 			if not includeAncestors or states:
 				parts.append(f"{labels['states']} {states}")
 			if not includeAncestors or node.src:
@@ -620,7 +616,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		marked = (self.node, self.root, self.identifier)
 		self.message(
 			# Translators: A message from the Inspector dialog
-			_(f"Node marked. Press F10 while inspecting another one to compute their relative path."),
+			_("Node marked. Press F10 while inspecting another one to compute their relative path."),
 		)
 
 	def message(self, message):
@@ -787,7 +783,6 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 	def onKeyDown(self, evt):
 		keyCode = evt.GetKeyCode()
 		mods = evt.GetModifiers()
-		modsAlt = mods == wx.MOD_ALT
 		if keyCode == wx.WXK_ESCAPE:
 			self.Close()
 			self.Destroy()

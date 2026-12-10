@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/properties.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -28,25 +27,21 @@ __authors__ = (
 )
 
 
-from collections import ChainMap
 from abc import abstractmethod
-from enum import Enum
+from collections import ChainMap
+from collections.abc import Iterator, Mapping
 from typing import Any
-import wx
 
 import addonHandler
-import gui
-from gui import guiHelper
 import speech
 import ui
+import wx
+from gui import guiHelper
 
 from ...ruleHandler.controlMutation import MUTATIONS_BY_RULE_TYPE, mutationLabels
 from ...ruleHandler.properties import PropertiesBase, PropertySpec, PropertySpecValue, PropertyValue
-from ...utils import guarded, logException, updateOrDrop
+from ...utils import guarded, logException
 from .. import ContextualSettingsPanel, EditorType, ListCtrlAutoWidth, SingleFieldEditorMixin
-
-from collections.abc import Iterator, Mapping
-
 
 addonHandler.initTranslation()
 
@@ -56,7 +51,7 @@ class Property:
 	__slots__ = ("_container", "name")
 
 	def __init__(self, container: "Properties", name: str):
-		self._container: "Properties" = container
+		self._container: Properties = container
 		self.name = name
 
 	def __getattr__(self, name):
@@ -359,8 +354,6 @@ class PropertiesPanelBase(SinglePropertyEditorPanelBase, metaclass=guiHelper.SIP
 	@prop.setter
 	def prop(self, prop: Property) -> None:
 		self._prop = prop
-		editorLabel = self.editorLabel
-		editor = self.editor
 		if prop.editorType is EditorType.CHOICE:
 			self.updateEditorChoices()
 		elif prop.editorType is EditorType.COMBO:

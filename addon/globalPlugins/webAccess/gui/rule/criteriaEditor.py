@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/criteriaEditor.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -31,19 +30,19 @@ __authors__ = (
 
 
 from collections import OrderedDict
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Any
-import wx
-
-import controlTypes
-import inputCore
-import gui
-from gui import guiHelper
-from logHandler import log
-import speech
-import ui
 
 import addonHandler
+import controlTypes
+import gui
+import speech
+import ui
+import wx
+from gui import guiHelper
+from logHandler import log
+
 from ...config import EditorMode, UiMode, getUiMode
 from ...criteriaExpressions import (
 	ExpressionSyntaxError,
@@ -59,13 +58,6 @@ from ...cssSelectors import CssSyntaxError, compileSelector, suggestSelectors
 from ...ruleHandler import ruleTypes
 from ...ruleHandler.gestureBindings import joinGestures
 from ...ruleHandler.properties import suggestOverrideValue
-from ...ruleHandler.searchMode import (
-	CSS_REPLACED_FIELDS,
-	SEARCH_MODE_SHORT_LABELS,
-	SearchMode,
-	getSearchMode,
-	normalizeSelectorData,
-)
 from ...ruleHandler.references import (
 	ContextNotSupported,
 	findCaseInsensitiveHomonyms,
@@ -74,18 +66,24 @@ from ...ruleHandler.references import (
 	iterSelectorsData,
 	parseContextExpression,
 )
+from ...ruleHandler.searchMode import (
+	CSS_REPLACED_FIELDS,
+	SEARCH_MODE_SHORT_LABELS,
+	SearchMode,
+	getSearchMode,
+	normalizeSelectorData,
+)
 from ...utils import guarded, messageBox, notifyError, updateOrDrop
 from .. import (
 	ContextualMultiCategorySettingsDialog,
-	ContextualSettingsPanel,
 	DropDownWithHideableChoices,
 	EditorType,
 	InvalidValue,
 	SizeFrugalComboBox,
 	SummaryTextCtrl,
 	ValidationError,
-	stripAccel,
 	showContextualDialog,
+	stripAccel,
 	stripAccelAndColon,
 )
 from . import createMissingSubModule
@@ -93,17 +91,14 @@ from .abc import RuleAwarePanelBase
 from .gestures import GesturesPanelBase, getGesturesSummary
 from .properties import Properties, PropertiesPanelBase, Property
 
-from collections.abc import Mapping, Sequence
-
-
 addonHandler.initTranslation()
 
 
 def getStatesLblExprForSet(states):
-	return " & ".join((
+	return " & ".join(
 		escapeValue(state.displayString if isinstance(state, controlTypes.State) else str(state))
 		for state in states
-	))
+	)
 
 
 def translateExprValues(expr, func, raiseOnSyntaxError=False):
@@ -172,7 +167,7 @@ def getSummary_context(data) -> Sequence[str]:
 		):
 			continue
 		value = data[key]
-		parts.append("{} {}".format(stripAccel(label), value))
+		parts.append(f"{stripAccel(label)} {value}")
 	if not parts:
 		# Translators: A mention on the Criteria summary report
 		parts.append(_("General - Applies to the whole web module"))
@@ -206,7 +201,7 @@ def getSummary_selector_full(data, condensed=False) -> Sequence[str]:
 				if condensed:
 					parts.append(indent + ", ".join(subParts))
 				else:
-					parts.extend((indent + subPart for subPart in subParts))
+					parts.extend(indent + subPart for subPart in subParts)
 			subParts = getSummary_selector_unit(data[key])
 			if condensed:
 				if sameContext:
@@ -214,7 +209,7 @@ def getSummary_selector_full(data, condensed=False) -> Sequence[str]:
 				else:
 					parts.append(indent + ", ".join(subParts))
 			else:
-				parts.extend((indent + subPart for subPart in subParts))
+				parts.extend(indent + subPart for subPart in subParts)
 		return parts
 	else:
 		parts = []
@@ -245,10 +240,7 @@ def getSummary_selector_unit(data) -> Sequence[str]:
 				value = translateRoleIdToLbl(value)
 			elif key == "states":
 				value = translateStatesIdToLbl(value)
-		parts.append("{} {}".format(
-			stripAccel(label),
-			value
-		))
+		parts.append(f"{stripAccel(label)} {value}")
 	if parts:
 		return parts
 	# Translators: A mention on the Criteria Summary report
@@ -328,7 +320,7 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 			parts.extend(subParts)
 
 	if parts:
-		return "{}{}".format(indent, "\n{}".format(indent).join(parts))
+		return "{}{}".format(indent, f"\n{indent}".join(parts))
 
 
 @guarded
@@ -439,12 +431,13 @@ def testCriteria(context, restrictDualNodeTo=None, parent=None):
 	start = time.time()
 	results = rule.getResults()
 	duration = time.time() - start
-	if len(results) == 1:
-		# Translators: Reported upon testing criteria
-		message = _("Found 1 result in {:.3f} seconds.".format(duration))
-	elif results:
-		# Translators: Reported upon testing criteria
-		message = _("Found {} results in {:.3f} seconds.".format(len(results), duration))
+	if results:
+		message = ngettext(
+			# Translators: Reported upon testing criteria
+			"Found {count} result in {duration:.3f} seconds.",
+			"Found {count} results in {duration:.3f} seconds.",
+			len(results),
+		).format(count=len(results), duration=duration)
 	else:
 		# Translators: Reported upon testing criteria
 		message = _("No result found on the current page.")
@@ -710,7 +703,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		row = self.makeSettings_context(gbSizer, row)
 		if row is not None:
 			row += 1
-			item = gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
+			gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
 			row += 1
 		else:
 			row = 0
@@ -1221,7 +1214,6 @@ class CriteriaPanel(CriteriaEditorPanel):
 		self.onContextMacroChoice(None)
 
 	def onContextMacroChoice(self, evt):
-		dropDown = self.contextMacroDropDown
 		choice = self.contextMacroDropDown.getSelectedChoiceKey()
 		fields = dict.fromkeys(
 			("contextPageTitle", "contextPageType", "contextParent"),
@@ -1463,7 +1455,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			if not self.checkExpression("role", self.roleCombo):
 				return False
 			try:
-				roleIdExpr = translateRoleLblToId(roleLblExpr)
+				translateRoleLblToId(roleLblExpr)
 			except ValidationError:
 				messageBox(
 					message=(
@@ -1482,7 +1474,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			if not self.checkExpression("states", self.statesCombo):
 				return False
 			try:
-				statesIdExpr = translateStatesLblToId(statesLblExpr)
+				translateStatesLblToId(statesLblExpr)
 			except ValidationError:
 				messageBox(
 					message=(

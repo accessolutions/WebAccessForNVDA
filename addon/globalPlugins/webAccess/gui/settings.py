@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/settings.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -25,17 +24,14 @@
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
-import wx
-
 import addonHandler
 import config
 import gui
 import winUser
-from logHandler import log
-
-
+import wx
 from gui import guiHelper
 from gui.settingsDialogs import SettingsDialog, SettingsPanel
+from logHandler import log
 
 from ..config import (
 	EditorMode,
@@ -49,7 +45,6 @@ from ..config import (
 	setUiModePref,
 )
 from ..utils import logException
-
 
 addonHandler.initTranslation()
 
@@ -70,7 +65,7 @@ class _GroupingNameAccessible(wx.Accessible):
 		if status != wx.ACC_OK or not name:
 			name = self.Window.GetLabel()
 		if self._extraName:
-			name = "{}. {}".format(name, self._extraName)
+			name = f"{name}. {self._extraName}"
 		return (wx.ACC_OK, name)
 
 

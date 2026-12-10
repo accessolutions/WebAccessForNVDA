@@ -1,5 +1,4 @@
 # tests/unit/test_ruleProperties.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -24,9 +23,10 @@
 
 import unittest
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import DEFAULT_VALUES, PropertiesBase, suggestOverrideValue
+
+from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 class FakeProperties(PropertiesBase):

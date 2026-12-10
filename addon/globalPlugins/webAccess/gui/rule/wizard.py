@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/wizard.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (http://accessolutions.fr)
@@ -24,31 +23,27 @@ __version__ = "2024.02.02"
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
-from collections.abc import Mapping
-from typing import Any
 
 from itertools import pairwise
-import wx
-import wx.adv
 
 import addonHandler
 import api
-import gui
+import speech
+import wx
+import wx.adv
 from gui import guiHelper
 from logHandler import log
-import speech
 
-from ...utils import guarded, notifyError
 from ...ruleHandler import ruleTypes
 from ...ruleHandler.properties import PropertySpec
-from .. import ContextualSettingsPanel, EVT_RW_LAYOUT_NEEDED, ScalingMixin, ValidationError, stripAccel
+from ...utils import guarded, notifyError
+from .. import EVT_RW_LAYOUT_NEEDED, ContextualSettingsPanel, ScalingMixin, ValidationError, stripAccel
+from . import editor, saveRule
 from .abc import RuleAwarePanelBase
-from .editor import SimpleSingleNodeCriteriaPanel
 from .criteriaEditor import testCriteria
+from .editor import SimpleSingleNodeCriteriaPanel
 from .gestures import GesturesPanelBase
 from .properties import Properties, PropertiesPanelBase
-from . import editor, saveRule
-
 
 addonHandler.initTranslation()
 
@@ -238,7 +233,6 @@ class PropertiesPage(Page, PropertiesPanelBase):
 		# does not seem to validate the wizard page. This does not happen when
 		# the same panel is shown on the editor.
 		keycode = evt.GetKeyCode()
-		mods = evt.GetModifiers()
 		if keycode in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
 			self.Parent.forward()
 			return

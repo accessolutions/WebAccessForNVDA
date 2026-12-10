@@ -1,5 +1,4 @@
 # tests/unit/test_nodeMatching.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -22,11 +21,12 @@
 """Tests for `nodeMatching` (the "same node" search mode)."""
 
 
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
+
+from webAccess.nodeMatching import matchesOnSameNode
 
 from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-from webAccess.nodeMatching import matchesOnSameNode
 
 
 def node(text="", **attrs):
@@ -128,6 +128,7 @@ class TestAnyClauses(unittest.TestCase):
 
 	def test_stepClauseOnPathViaSearchNode(self):
 		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
+
 		from .test_updateThrottle import _loadNodeHandlerModule
 
 		nh, cleanup = _loadNodeHandlerModule()

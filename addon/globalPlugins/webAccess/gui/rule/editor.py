@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/editor.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -29,38 +28,31 @@ __authors__ = (
 	"Gatien Bouyssou <gatien.bouyssou@francetravail.fr>",
 )
 
-from abc import abstractmethod
 from collections import OrderedDict
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
-from dataclasses import dataclass
-from enum import Enum
 from functools import partial
 from typing import Any
-import wx
 
 import addonHandler
 import config
 import controlTypes
 import gui
-from gui import guiHelper
 import inputCore
-from logHandler import log
 import ui
+import wx
+from gui import guiHelper
+from logHandler import log
 
-from ...config import EditorMode, UiMode, getUiMode
 from ... import webModuleHandler
-from ...ruleHandler import RuleManager, ruleTypes
+from ...config import EditorMode, UiMode, getUiMode
+from ...ruleHandler import ruleTypes
 from ...ruleHandler.alternatives import AlternativesMode
 from ...ruleHandler.gestureBindings import getEffectiveGestures, splitGestures
 from ...ruleHandler.references import findCaseInsensitiveHomonyms, getRuleNameError
-from ...ruleHandler.controlMutation import (
-	MUTATIONS_BY_RULE_TYPE,
-	mutationLabels
-)
-from ...utils import guarded, logException, messageBox, notifyError, updateOrDrop
+from ...utils import guarded, messageBox, updateOrDrop
 from .. import (
 	Change,
-	ContextualSettingsPanel,
 	SingleFieldEditorPanelBase,
 	SummaryTextCtrl,
 	TreeContextualPanel,
@@ -71,19 +63,16 @@ from .. import (
 	stripAccel,
 	stripAccelAndColon,
 )
-from . import criteriaEditor, gestureBinding, saveRule
+from . import criteriaEditor, saveRule
 from .abc import RuleAwarePanelBase
 from .gestures import GesturesPanelBase, getGesturesSummary
 from .properties import (
 	EditorType,
-	Property,
 	Properties,
 	PropertiesPanelBase,
+	Property,
 	SinglePropertyEditorPanelBase,
 )
-
-from collections.abc import Mapping, Sequence
-
 
 addonHandler.initTranslation()
 
@@ -810,8 +799,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 						index = self.getData().index(result.criteria.dump())
 				except Exception:
 					pass
-			if index < 0:
-				index = 0
+			index = max(index, 0)
 		ctrl.Clear()
 		for criteria in data:
 			ctrl.Append(self.getCriteriaName(criteria))

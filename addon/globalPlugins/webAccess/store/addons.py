@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/store/addons.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -28,8 +27,7 @@ __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 import addonHandler
 import config
 
-from . import DispatchStore
-from . import Store
+from . import DispatchStore, Store
 
 
 class AddonsStore(DispatchStore):

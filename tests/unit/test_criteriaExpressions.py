@@ -1,5 +1,4 @@
 # tests/unit/test_criteriaExpressions.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -22,10 +21,9 @@
 """Tests for `criteriaExpressions`."""
 
 
-from itertools import chain, combinations
 import unittest
+from itertools import chain, combinations
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.criteriaExpressions import (
 	And,
 	ExpressionSyntaxError,
@@ -48,6 +46,8 @@ from webAccess.criteriaExpressions import (
 	parseLegacyExpression,
 	toCnf,
 )
+
+from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 def holds(values):

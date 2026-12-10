@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/Manager.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -30,17 +29,18 @@ __authors__ = (
 
 
 from collections import namedtuple
-import wx
+from collections.abc import Mapping
 
 import addonHandler
 import config
-from gui import guiHelper
 import inputCore
-from logHandler import log
 import queueHandler
 import ui
+import wx
+from gui import guiHelper
+from logHandler import log
 
-from ...ruleHandler import Criteria, GestureScope, Rule, Result, Selector, Zone, ruleTypes
+from ...ruleHandler import Criteria, GestureScope, Result, Rule, Selector, ruleTypes
 from ...ruleHandler.gestureBindings import getActionLabel
 from ...ruleHandler.references import iterReferences
 from ...utils import getCharFromKeyEvent, guarded, messageBox
@@ -48,9 +48,6 @@ from ...webModuleHandler import getEditableWebModule, save
 from .. import ContextualDialog, showContextualDialog, stripAccel
 from . import showRuleWizardOrEditor
 from .editor import getSummary
-
-from collections.abc import Mapping
-
 
 addonHandler.initTranslation()
 
@@ -113,7 +110,7 @@ def getGestureLabel(gesture):
 	)
 	if gesture.startswith("kb:"):
 		return main
-	return "{main} ({source})".format(source=source, main=main)
+	return f"{main} ({source})"
 
 
 def getRuleLabel(rule):
@@ -169,10 +166,7 @@ def iterRulesByGesture(ruleManager, filter=None, active=False):
 			).setdefault(getGestureLabel(gesture), [])
 			rules.append(TreeItemData(
 				label=(
-					"{rule} - {action}".format(
-						rule=label,
-						action=getActionLabel(actions, action)
-					)
+					f"{label} - {getActionLabel(actions, action)}"
 					if action != "moveto"
 					else label
 				),
@@ -410,7 +404,7 @@ class Dialog(ContextualDialog):
 			self,
 			# Translator: A label on the RulesManager dialog.
 			label=_("Group by: "),
-			choices=tuple((groupBy.label for groupBy in GROUP_BY)),
+			choices=tuple(groupBy.label for groupBy in GROUP_BY),
 		)
 		item.Bind(wx.EVT_RADIOBOX, self.onGroupByRadio)
 		contentsSizer.Add(item, flag=wx.EXPAND)
@@ -733,7 +727,7 @@ class Dialog(ContextualDialog):
 		if groupBy.id == "position" and webModule.ruleManager.rootRuleManager.subModules.all():
 			title += " for all active WebModules on this page"
 		if config.conf["webAccess"]["devMode"]:
-			title += " ({})".format("/".join((layer.name for layer in webModule.layers)))
+			title += " ({})".format("/".join(layer.name for layer in webModule.layers))
 		self.Title = title
 
 	@guarded
@@ -918,7 +912,7 @@ class Dialog(ContextualDialog):
 		else:
 			context.pop("data", None)
 		if showRuleWizardOrEditor(context, self):
-			rule = self.context["rule"] = context["rule"]
+			self.context["rule"] = context["rule"]
 			# As a new rule was created, all results are to be considered obsolete
 			if not self.disableGroupByPosition():
 				self.refreshRuleList()

@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/profiles.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -39,33 +38,39 @@ __authors__ = (
 )
 
 
-from bisect import bisect_right
-from collections.abc import Callable, Iterable, Mapping
-from contextlib import contextmanager
-from copy import deepcopy
-from dataclasses import dataclass
 import itertools
 import os
 import re
 import tempfile
 import threading
 import weakref
-
-from configobj import ConfigObj
-import wx
+from bisect import bisect_right
+from collections.abc import Callable, Iterable, Mapping
+from contextlib import contextmanager
+from copy import deepcopy
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import addonHandler
 import api
 import appModuleHandler
 import config
 import core
-from config import profileUpgrader
-from config.configSpec import latestSchemaVersion
-from logHandler import log
 import NVDAState
 import speech
 import textInfos
+import wx
+from config import profileUpgrader
+from config.configSpec import latestSchemaVersion
+from configobj import ConfigObj
+from logHandler import log
 
+if TYPE_CHECKING:
+	import NVDAObjects
+
+	from .overlay import WebAccessBmdti
+	from .ruleHandler import Result
+	from .webModuleHandler.webModule import WebModule
 
 addonHandler.initTranslation()
 
@@ -556,6 +561,7 @@ class ProfileManager:
 		"""Sync embedded profile layers from `sourceWebModule` into running WebModule instances.
 		"""
 		import treeInterceptorHandler
+
 		from . import webModuleHandler
 		from .overlay import WebAccessBmdti
 
@@ -833,6 +839,7 @@ class ProfileManager:
 		import gui
 		from gui import blockAction
 		from gui.settingsDialogs import NVDASettingsDialog, SettingsDialog
+
 		from .utils import messageBox
 
 		def error(message):

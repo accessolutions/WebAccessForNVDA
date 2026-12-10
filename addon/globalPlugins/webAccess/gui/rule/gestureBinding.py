@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/gestureBinding.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -30,14 +29,14 @@ __authors__ = (
 )
 
 
+from collections.abc import Mapping
 from typing import Any
-import wx
 
 import addonHandler
 import inputCore
-from gui import guiHelper
-import speech
 import ui
+import wx
+from gui import guiHelper
 
 from ...ruleHandler import GestureScope
 from ...ruleHandler.gestureBindings import (
@@ -47,9 +46,6 @@ from ...ruleHandler.gestureBindings import (
 )
 from ...utils import guarded, logException, messageBox
 from .. import ScalingMixin, showContextualDialog
-
-from collections.abc import Mapping
-
 
 addonHandler.initTranslation()
 

@@ -1,5 +1,4 @@
 # tests/unit/test_loadingSubModules.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -23,8 +22,8 @@
 
 
 import sys
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from .test_alternatives import _DummyObj, _loadRuleHandlerModule

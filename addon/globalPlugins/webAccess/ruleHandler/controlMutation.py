@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/controlMutation.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -34,7 +33,7 @@ from . import ruleTypes
 addonHandler.initTranslation()
 
 
-class Mutation(object):
+class Mutation:
 	"""
 	A template mutation to apply on a control as the result of a matched rule.
 	"""
@@ -45,11 +44,11 @@ class Mutation(object):
 		self.mutateName = mutateName
 
 
-class MutatedControl(object):
+class MutatedControl:
 	"""
 	The effective mutations applied on a control as the result of matched rules.
 	"""
-	__slots__ = ("node", "attrs")
+	__slots__ = ("attrs", "node")
 
 	def __init__(self, result):
 		if not hasattr(result, "node"):
@@ -189,12 +188,10 @@ def getMutationId(
 		return None
 	if isinstance(mutation, str):
 		if mutation not in MUTATIONS:
-			raise ValueError("Unknown mutation: {}".format(mutation))
+			raise ValueError(f"Unknown mutation: {mutation}")
 		return mutation
 	if not isinstance(mutation, Mutation):
-		raise TypeError("The mutation must be an instance of Mutation. Got: {}".format(
-			type(mutation)
-		))
+		raise TypeError(f"The mutation must be an instance of Mutation. Got: {type(mutation)}")
 	return list(MUTATIONS.keys())[
 		list(MUTATIONS.values()).index(mutation)
 	] if mutation else None

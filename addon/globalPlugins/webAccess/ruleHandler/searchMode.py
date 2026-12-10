@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/searchMode.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -26,13 +25,11 @@ unit tested.
 """
 
 
+from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
 
 import addonHandler
-
-from collections.abc import Mapping
-
 
 addonHandler.initTranslation()
 

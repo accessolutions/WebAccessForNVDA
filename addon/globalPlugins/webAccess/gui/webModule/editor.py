@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/webModule/editor.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -21,8 +20,8 @@
 
 
 __author__ = (
-	"Yannick Plassiard <yan@mistigri.org>"
-	"Frédéric Brugnot <f.brugnot@accessolutions.fr>"
+	"Yannick Plassiard <yan@mistigri.org>",
+	"Frédéric Brugnot <f.brugnot@accessolutions.fr>",
 	"Julien Cochuyt <j.cochuyt@accessolutions.fr>",
 	"André-Abush Clause <a.clause@accessolutions.fr>",
 	"Gatien Bouyssou <gatien.bouyssou@francetravail.fr>",
@@ -31,27 +30,22 @@ __author__ = (
 
 import itertools
 import os
+from collections.abc import Mapping
 from typing import Any
-import wx
 
-from NVDAObjects import NVDAObject, IAccessible
 import addonHandler
-import api
-import controlTypes
 import config
 import gui
+import ui
+import wx
 from gui import guiHelper
 from logHandler import log
-import ui
 
 from ... import profiles
 from ...store import INVALID_FILE_NAME_CHARS, isValidFileName
 from ...utils import guarded, messageBox
 from ...webModuleHandler import WebModule, getEditableWebModule, getUrl, getWindowTitle, save, store
 from .. import ContextualDialog, showContextualDialog
-
-from collections.abc import Mapping
-
 
 addonHandler.initTranslation()
 
@@ -170,7 +164,7 @@ class Dialog(ContextualDialog):
 			# Translators: Web module edition dialog title
 			title = _("Edit Web Module")
 			if config.conf["webAccess"]["devMode"]:
-				title += " ({})".format("/".join((layer.name for layer in webModule.layers)))
+				title += " ({})".format("/".join(layer.name for layer in webModule.layers))
 		else:
 			subModule = data.get("subModule", False)
 			# Translators: Web module creation dialog title

@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/rule/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (http://accessolutions.fr)
@@ -23,21 +22,20 @@
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
-from typing import Any
-
-import wx
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
 import addonHandler
-from logHandler import log
+import wx
 
+from ... import webModuleHandler
 from ...ruleHandler.properties import normalizeRuleData
 from ...ruleHandler.references import renameReferences
 from ...utils import messageBox
-from ... import webModuleHandler
 from .. import ValidationError
 
-from collections.abc import Mapping
-
+if TYPE_CHECKING:
+	from ...ruleHandler import Rule, RuleManager
 
 addonHandler.initTranslation()
 
@@ -66,9 +64,9 @@ def createMissingSubModule(
 	res = messageBox(
 		message=(
 			# Translators: A prompt for creation of a missing SubModule
-			_(f"""SubModule {name} could not be found.
+			_("""SubModule {name} could not be found.
 
-Do you want to create it now?""")
+Do you want to create it now?""").format(name=name)
 		),
 		style=wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
 		parent=parent,
@@ -242,8 +240,8 @@ def showRuleWizardOrEditor(
 		parent: wx.Window | None = None
 	) -> bool:
 	"""Open the rule wizard or editor according to the user's UI mode preference."""
-	from . import criteriaEditor, editor, wizard
 	from ...config import RuleWizardMode, UiMode, getUiMode
+	from . import criteriaEditor, editor, wizard
 	# The wizard edits only the Rule level: It must not hide the gestures or
 	# properties overrides of the single alternative of the rule, if any.
 	canUseWizard = editor.supportsSimpleMode(context) and all(

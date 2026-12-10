@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webModuleHandler/webModule.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -31,30 +30,29 @@ __authors__ = (
 
 from collections import OrderedDict
 from copy import deepcopy
-import datetime
-import json
-import os
 
 import addonHandler
+
 addonHandler.initTranslation()
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
+
 import api
 import baseObject
-import braille
 import config
 import controlTypes
-import globalVars
-from logHandler import log
 import NVDAState
 import scriptHandler
 import speech
 import ui
+from logHandler import log
+
 from ..lib.markdown2 import markdown
 from ..lib.packaging import version
 from ..webAppLib import playWebAccessSound
 
-
-from collections.abc import Mapping, Sequence
-from typing import Any
+if TYPE_CHECKING:
+	from ..profiles import ProfileContext, ProfileHandle
 
 
 class InvalidApiVersion(version.InvalidVersion):
@@ -95,7 +93,7 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 		self.dirty = False
 
 	def __repr__(self):
-		return "<WebModuleDataLayer (name={!r}, storeRef={!r}>".format(self.name, self.storeRef)
+		return f"<WebModuleDataLayer (name={self.name!r}, storeRef={self.storeRef!r}>"
 
 	def _get_readOnly(self):
 		if not NVDAState.shouldWriteToDisk():
@@ -103,7 +101,7 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 		storeRef = self.storeRef
 		if storeRef is not None:
 			if not (isinstance(storeRef, tuple) and len(storeRef) > 1):
-				log.error("Unhandled storeRef format: {!r}".format(storeRef))
+				log.error(f"Unhandled storeRef format: {storeRef!r}")
 				return False
 			storeName = self.storeRef[0]
 			if storeName == "userConfig":
@@ -194,9 +192,7 @@ class WebModule(baseObject.ScriptableObject):
 			except Exception:
 				log.exception(
 					'Error while retrieving page title'
-					' in WebModule "{}"'.format(
-						self.name
-					)
+					f' in WebModule "{self.name}"'
 				)
 		if not title:
 			title = api.getForegroundObject().name
@@ -428,7 +424,7 @@ class WebModule(baseObject.ScriptableObject):
 					return overridden
 			return data[name]
 		if raiseIfMissing:
-			raise LookupError("name={!r}, startLayerIndex={!r}".format(name, startLayerIndex))
+			raise LookupError(f"name={name!r}, startLayerIndex={startLayerIndex!r}")
 
 	def _setLayeredProperty(self, name, value):
 		layer = self.getWritableLayer()

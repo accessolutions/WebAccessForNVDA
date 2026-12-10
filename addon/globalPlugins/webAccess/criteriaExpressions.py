@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/criteriaExpressions.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -41,12 +40,11 @@ This module does not depend on NVDA, so that it can be unit tested.
 """
 
 
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import product
-from typing import Any, Callable, Union
-
-from collections.abc import Iterator
+from typing import Any, Union
 
 
 class ExpressionSyntaxError(ValueError):

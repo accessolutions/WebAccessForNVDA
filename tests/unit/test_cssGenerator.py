@@ -1,5 +1,4 @@
 # tests/unit/test_cssGenerator.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -24,7 +23,6 @@
 
 import unittest
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.cssSelectors import (
 	compileSelector,
 	escapeIdentifier,
@@ -33,6 +31,7 @@ from webAccess.cssSelectors import (
 	suggestSelectors,
 )
 
+from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from .test_cssSelectors import Elem, Format, Text
 
 

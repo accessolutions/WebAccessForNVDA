@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/references.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -48,6 +47,7 @@ depend on NVDA, so that it can be unit tested.
 """
 
 
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -57,7 +57,6 @@ from ..criteriaExpressions import (
 	Node,
 	Not,
 	Value,
-	escapeValue,
 	evaluate,
 	formatExpression,
 	iterValues,
@@ -67,9 +66,6 @@ from ..criteriaExpressions import (
 	parseExpression,
 	toCnf,
 )
-
-from collections.abc import Iterable, Iterator, Mapping, Sequence
-
 
 CONTEXT_REFERENCE_FIELDS = ("contextPageType", "contextParent")
 """Selector fields referring to other rules by name."""

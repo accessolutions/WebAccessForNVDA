@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/ruleHandler/properties.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -23,23 +22,22 @@
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
+import weakref
 from abc import ABC, abstractmethod
 from collections import ChainMap
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from pprint import pformat
-from typing import Any, TypeAlias
-import weakref
+from typing import TYPE_CHECKING, Any, TypeAlias
+
+import addonHandler
 
 from . import ruleTypes
 from .references import iterSelectorsData
 from .searchMode import normalizeSelectorData
 
-import addonHandler
-
-
-from collections.abc import Iterator, Mapping, Sequence
-
+if TYPE_CHECKING:
+	from . import Criteria, Rule
 
 addonHandler.initTranslation()
 
@@ -54,13 +52,13 @@ class PropertySpecValue:
 	"""
 
 	__slots__ = (
-		"ruleTypes",
-		"valueType",
 		"default",
 		"displayName",
 		"displayValueIfUndefined",
-		"isRestrictedChoice",
 		"hasSuggestions",
+		"isRestrictedChoice",
+		"ruleTypes",
+		"valueType",
 	)
 
 	ruleTypes: Sequence[str]  # Rule types for which the property is supported

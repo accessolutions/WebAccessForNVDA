@@ -7,8 +7,8 @@ import codecs
 import gettext
 import os
 import os.path
-import zipfile
 import sys
+import zipfile
 
 # While names imported below are available by default in every SConscript
 # Linters aren't aware about them.
@@ -19,7 +19,7 @@ from SCons.Script import BoolVariable, Builder, Copy, Environment, Variables
 sys.dont_write_bytecode = True
 
 # Bytecode should not be written for build vars module to keep the repository root folder clean.
-import buildVars  # NOQA: E402
+import buildVars
 
 
 def md2html(source, dest):
@@ -50,7 +50,7 @@ def md2html(source, dest):
 		"<!DOCTYPE html>",
 		"<html lang=\"%s\">" % lang,
 		"<head>",
-		"<meta charset=\"UTF-8\">"
+		"<meta charset=\"UTF-8\">",
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
 		"<link rel=\"stylesheet\" type=\"text/css\" href=\"../style.css\" media=\"screen\">",
 		"<title>%s</title>" % title,
@@ -177,8 +177,8 @@ def createAddonBundleFromPath(path, dest):
 
 def createAddonStoreJson(bundle):
 	"""Creates add-on store JSON file from an add-on package and manifest data."""
-	import json
 	import hashlib
+	import json
 	# Set different json file names and version number properties based on version number parsing results.
 	if env["versionNumber"] == "0.0.0":
 		env["versionNumber"] = buildVars.addon_info["addon_version"]

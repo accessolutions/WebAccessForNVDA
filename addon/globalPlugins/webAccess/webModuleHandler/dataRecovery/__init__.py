@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webModuleHandler/dataRecovery/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -26,13 +25,12 @@ __authors__ = (
 )
 
 
-from collections import OrderedDict
 import datetime
 import inspect
-import os
-from pprint import pformat
+from collections import OrderedDict
 
 import addonHandler
+
 addonHandler.initTranslation()
 from logHandler import getCodePath, log
 
@@ -102,7 +100,7 @@ def recover(data):
 	from ..webModule import WebModule
 	if formatVersion > WebModule.FORMAT_VERSION:
 		raise NewerFormatVersion(
-			"WebModule format version not supported: {}".format(formatVersion)
+			f"WebModule format version not supported: {formatVersion}"
 		)
 
 
@@ -333,7 +331,7 @@ def recoverFrom_0_6_to_0_7(data):
 			rulesDict[name] = rule
 			continue
 #		if not any((True for rule in alternatives if "priority" in rule)):
-		noPriority = not any((True for rule in alternatives if "priority" in rule))
+		noPriority = not any(True for rule in alternatives if "priority" in rule)
 # 		for rule1 in alternatives:
 # 			for rule2 in alternatives:
 # 				if rule1 is rule2:
@@ -365,7 +363,7 @@ def recoverFrom_0_6_to_0_7(data):
 			log.warning(f"{[rule.get('gestures', {}) for rule in alternatives]}")
 		if noPriority and not sameGestures:
 			# Case 2 - No priority: Create a unique name by adding a suffix
-			format = "{{}}_#{{:0{}}}".format(len(str(len(alternatives))))
+			format = f"{{}}_#{{:0{len(str(len(alternatives)))}}}"
 			offset = 0
 			for index, rule in enumerate(alternatives):
 				while True:
@@ -375,7 +373,7 @@ def recoverFrom_0_6_to_0_7(data):
 					offset += 1
 				rule["name"] = extraName
 				logLevel = max(logLevel, log.WARNING)
-				logMsgs.append('Rule "{}" #{}: Renamed to "{}".'.format(name, index, extraName))
+				logMsgs.append(f'Rule "{name}" #{index}: Renamed to "{extraName}".')
 				extra[extraName] = rule
 			del rulesDict[name]
 			continue
@@ -423,8 +421,8 @@ def recoverFrom_0_6_to_0_7(data):
 				):
 					continue
 				alternativeComments.append(
-					"{!r} was {!r} instead of missing"
-					.format(key, altValue)
+					f"{key!r} was {altValue!r} instead of missing"
+					
 				)
 			criteria = alternative["criteria"][0]
 			if properties:

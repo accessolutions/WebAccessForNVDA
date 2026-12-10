@@ -1,5 +1,4 @@
 # tests/unit/test_storeFileName.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -30,7 +29,7 @@ from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 sys.modules.setdefault("api", types.ModuleType("api"))
 
-from webAccess.store import isValidFileName  # noqa: E402
+from webAccess.store import isValidFileName
 
 
 class TestIsValidFileName(unittest.TestCase):

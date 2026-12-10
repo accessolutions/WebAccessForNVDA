@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/cssSelectors.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -60,11 +59,10 @@ without NVDA:
 """
 
 
-from dataclasses import dataclass, field
 import re
-from typing import Any
-
 from collections.abc import Iterator
+from dataclasses import dataclass, field
+from typing import Any
 
 
 class CssSyntaxError(ValueError):

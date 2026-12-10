@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webAppLib/html.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -23,13 +22,12 @@
 __author__ = "Frédéric Brugnot <f.brugnot@accessolutions.fr>"
 
 
-import textInfos
 import api
-import speech
-from NVDAObjects.IAccessible import IAccessible
 import controlTypes
+import speech
+import textInfos
 from logHandler import log
-
+from NVDAObjects.IAccessible import IAccessible
 
 REASON_CARET = controlTypes.OutputReason.CARET
 
@@ -318,11 +316,7 @@ def oneStepTagSearch(dir, focus, nodeType, start):
 			return None
 		# log.info("Found item %s" %(repr(item)))
 		if item is not None:
-			if target is None:
-				target = item
-			elif target.textInfo._startOffset > item.textInfo._startOffset and dir == "next":
-				target = item
-			elif target.textInfo._startOffset < item.textInfo._startOffset and dir == "previous":
+			if target is None or target.textInfo._startOffset > item.textInfo._startOffset and dir == "next" or target.textInfo._startOffset < item.textInfo._startOffset and dir == "previous":
 				target = item
 	return target
 
@@ -335,8 +329,6 @@ def searchTag_2015(nodeType, info=None, id=None, className=None, src=None, text=
 				info=focus.makeTextInfo(textInfos.POSITION_FIRST)
 			else:
 				info=focus.makeTextInfo(textInfos.POSITION_CARET)
-		startOffset=info._startOffset
-		endOffset=info._endOffset
 		ok = False
 		while not ok:
 			item = oneStepTagSearch(dir, focus, nodeType, info)

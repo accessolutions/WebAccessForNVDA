@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/store/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -28,10 +27,9 @@ __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 import sys
 
 from logHandler import log
-import api
 
 
-class Store(object):
+class Store:
 
 	def __init__(self, *args, **kwargs):
 		if "name" in kwargs:
@@ -66,14 +64,12 @@ class Store(object):
 					errors.append((ref, sys.exc_info()))
 				else:
 					log.exception(
-						"Error while retrieving item: ref={ref}".format(
-							ref=ref
-						)
+						f"Error while retrieving item: ref={ref}"
 					)
 				continue
 			if item is None:
 				log.warning(
-					"No item retrieved for ref: {ref}".format(ref=ref)
+					f"No item retrieved for ref: {ref}"
 				)
 			else:
 				yield item
@@ -140,7 +136,7 @@ class DispatchStore(Store):
 					if len(ref) == 1:
 						ref = ref[0]
 			else:
-				ValueError("Unexpected ref format: {ref}".format(ref))
+				raise ValueError(f"Unexpected ref format: {ref!r}")
 		else:
 			storeKey = ref
 		store = None
@@ -153,7 +149,7 @@ class DispatchStore(Store):
 					break
 			if store is None:
 				raise Exception(
-					"Unknown store: {storeKey}".format(storeKey=storeKey)
+					f"Unknown store: {storeKey}"
 				)
 			self.storeDic[storeKey] = store
 		if hasNestedRef:

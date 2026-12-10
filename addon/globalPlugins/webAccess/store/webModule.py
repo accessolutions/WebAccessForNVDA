@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/store/webModule.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -25,38 +24,28 @@
 __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 
-from collections import OrderedDict
 import errno
-from functools import wraps
+import json
 import os
 import os.path
-from pprint import pformat
 import re
 import sys
+from collections import OrderedDict
+from functools import wraps
 
 import config
-from fileUtils import FaultTolerantFile
 import globalVars
-from logHandler import log
 import NVDAState
+from fileUtils import FaultTolerantFile
+from logHandler import log
 
-from ..lib.packaging import version
 from ..webModuleHandler import (
-	PACKAGE_NAME,
-	InvalidApiVersion,
 	WebModule,
-	WebModuleDataLayer,
-	getWebModuleFactory
+	getWebModuleFactory,
 )
-from . import DispatchStore
-from . import DuplicateRefError
-from . import MalformedRefError
-from . import Store
-from . import isValidFileName
+from ..webModuleHandler.webModule import WebModuleDataLayer
+from . import DispatchStore, DuplicateRefError, MalformedRefError, Store, isValidFileName
 from .addons import AddonsStore
-
-
-import json
 
 
 def invalidatesAlternatives(method):
@@ -81,14 +70,14 @@ class WebModuleJsonFileDataStore(Store):
 		self.path = os.path.join(basePath, dirName)
 
 	def __repr__(self):
-		return "<WebModuleJsonFileDataStore (name={!r}, path={!r}".format(self.name, self.path)
+		return f"<WebModuleJsonFileDataStore (name={self.name!r}, path={self.path!r}"
 
 	def catalog(self, errors=None):
 		if not os.path.isdir(self.path):
 			return
 		for f in os.listdir(self.path):
 			if os.path.isfile(os.path.join(self.path, f)):
-				matches = re.match("^(.*)\.json$", f)
+				matches = re.match(r"^(.*)\.json$", f)
 				if not matches:
 					continue
 				ref = matches.group(1)
@@ -105,7 +94,7 @@ class WebModuleJsonFileDataStore(Store):
 						errors.append((ref, sys.exc_info()))
 					else:
 						log.exception(
-							"Error while retrieving item: ref={}".format(ref)
+							f"Error while retrieving item: ref={ref}"
 						)
 					continue
 				yield ref, meta
@@ -131,21 +120,19 @@ class WebModuleJsonFileDataStore(Store):
 
 	def getCheckedPath(self, ref, new=False, force=False):
 		if not isValidFileName(ref):
-			raise MalformedRefError("Invalid file name: {ref!r}".format(ref=ref))
+			raise MalformedRefError(f"Invalid file name: {ref!r}")
 		path = self.getPath(ref)
 		if os.path.lexists(path):
 			if not os.path.isfile(path):
 				raise Exception(
-					"Non-file resource found at path: {path}".format(
-						path=path
-						)
+					f"Non-file resource found at path: {path}"
 					)
 			elif new and not force:
 				raise DuplicateRefError(
-					"File already exists: {path}".format(path=path)
+					f"File already exists: {path}"
 				)
 		elif not new:
-			raise Exception("File not found: {path}".format(path=path))
+			raise Exception(f"File not found: {path}")
 		else:
 			try:
 				os.lstat(path)
@@ -153,7 +140,7 @@ class WebModuleJsonFileDataStore(Store):
 				# Malformed path
 				if e.errno == errno.EINVAL:
 					raise MalformedRefError(
-						"Invalid path: {path}".format(path=path)
+						f"Invalid path: {path}"
 					)
 				# File not found, as expected
 				elif e.errno == errno.ENOENT:
@@ -167,7 +154,7 @@ class WebModuleJsonFileDataStore(Store):
 		return item.data["WebModule"]["name"]
 
 	def getPath(self, ref):
-		return os.path.join(self.path, "{ref}.json".format(ref=ref))
+		return os.path.join(self.path, f"{ref}.json")
 
 	def getRef(self, item):
 		ref = item.storeRef
@@ -175,7 +162,7 @@ class WebModuleJsonFileDataStore(Store):
 			return ref[-1]
 		return ref
 
-	def hasRef(self, layer):
+	def hasRef(self, item):
 		return (
 			hasattr(item, "storeRef")
 			and item.storeRef
@@ -215,7 +202,7 @@ class WebModuleJsonFileDataStore(Store):
 			with open(path, "r", encoding="utf-8-sig") as f:
 				return json.load(f)
 		except Exception:
-			log.exception("Failed reading file: {}".format(path))
+			log.exception(f"Failed reading file: {path}")
 			raise
 
 	def write(self, path, data):
@@ -229,7 +216,7 @@ class WebModuleJsonFileDataStore(Store):
 				f.write(text.encode("utf-8"))
 		except Exception:
 			log.exception(
-				"Failed writing file: {path}".format(path=path)
+				f"Failed writing file: {path}"
 			)
 			raise
 		return True
@@ -313,7 +300,7 @@ class WebModuleStore(DispatchStore):
 	def create(self, item, **kwargs):
 		layers = [layer for layer in reversed(item.layers) if layer.storeRef is None]
 		if len(layers) != 1:
-			raise ValueError("Expecting a single new data layer, found {}.".format(len(layers)))
+			raise ValueError(f"Expecting a single new data layer, found {len(layers)}.")
 		layer = layers[0]
 		layer = item.dump(layer.name)
 		layer.storeRef = super().create(layer, **kwargs)
@@ -386,9 +373,9 @@ class WebModuleStore(DispatchStore):
 				if len(item.layers) == 1:
 					item = item.layers[0]
 				else:
-					raise Exception("item={!r}".format(item))
+					raise Exception(f"item={item!r}")
 			elif not isinstance(item, WebModuleDataLayer):
-				raise TypeError("item={!r}".format(item))
+				raise TypeError(f"item={item!r}")
 			layerName = item.name
 			if layerName == "user":
 				if self.userStore.supports(operation):
@@ -410,11 +397,11 @@ class WebModuleStore(DispatchStore):
 				):
 					break
 			else:
-				raise LookupError("layerName={!r}, ref={!r}".format(layerName, ref))
+				raise LookupError(f"layerName={layerName!r}, ref={ref!r}")
 		else:
 			layers = [layer for layer in reversed(item.layers) if layer.storeRef and layer.dirty]
 			if len(layers) != 1:
-				raise ValueError("Expecting a single dirty data layer, found {}.".format(len(layers)))
+				raise ValueError(f"Expecting a single dirty data layer, found {len(layers)}.")
 			layer = layers[0]
 		ref = layer.storeRef
 		if self._isUserConfig(ref):

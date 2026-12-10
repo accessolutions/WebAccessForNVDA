@@ -29,13 +29,12 @@ __authors__ = (
 )
 
 
-from collections import Counter
-from glob import glob
-from copy import deepcopy
-from typing import List, Dict, Any, Tuple
 import json
 import os
-
+from collections import Counter
+from copy import deepcopy
+from glob import glob
+from typing import Any
 
 MARKER = "marker"
 ZONE = "zone"
@@ -44,7 +43,7 @@ PARENT = "parent"
 PAGE_TITLE_1 = "pageTitle1"
 PAGE_TITLE_2 = "pageTitle2"
 PRIORITY_TYPE = [PAGE_TYPE, PARENT, PAGE_TITLE_1, PAGE_TITLE_2, MARKER, ZONE]
-RULE_TYPE_FIELDS: Dict[str, Tuple[str]] = {
+RULE_TYPE_FIELDS: dict[str, tuple[str]] = {
 	MARKER: (
 		"autoAction",
 		"multiple",
@@ -67,7 +66,7 @@ RULE_TYPE_FIELDS: Dict[str, Tuple[str]] = {
 	PAGE_TITLE_1: ("customValue",),
 	PAGE_TITLE_2: ("customValue",)
 }
-OVERRIDABLE_PROPERTIES: Dict[str, Any] = {
+OVERRIDABLE_PROPERTIES: dict[str, Any] = {
 	"formMode": False,
 	"multiple": False,
 	"sayName": True,
@@ -92,7 +91,7 @@ def merge_popular_structures(list_of_dicts):
 	return merged
 
 
-def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
+def get_popular_values(alternatives: list[dict[str, Any]]) -> dict[str, Any]:
 	"""Compute the most frequent values for each property from a provided list of alternative configurations.
 
 	When a property isn't present in an alternative, its value defaults to defined common defaults.
@@ -102,7 +101,7 @@ def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
 	return:
 		dict: Dictionary mapping property names to their most frequent values.
 	"""
-	popular_values: Dict[str, Any] = {}
+	popular_values: dict[str, Any] = {}
 	for prop, default_value in OVERRIDABLE_PROPERTIES.items():
 		if prop == "gestures":
 			continue
@@ -116,9 +115,9 @@ def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def process_alternatives(
-	original_alternatives: List[Dict[str, Any]],
-	log_msgs: List[str],
-) -> Dict[str, Any]:
+	original_alternatives: list[dict[str, Any]],
+	log_msgs: list[str],
+) -> dict[str, Any]:
 	"""
 	Processes a list of rule alternatives, consolidating common properties and enforcing rules regarding
 	acceptable properties based on the rule type.
@@ -139,7 +138,7 @@ def process_alternatives(
 			if prop not in alternative:
 				alternative[prop] = OVERRIDABLE_PROPERTIES[prop]
 
-	new_rule: Dict[str, Any] = {}
+	new_rule: dict[str, Any] = {}
 	rule_allowed_keys = ["name", "type", "comment", "gestures"]
 
 	# Extract common properties to the rule level
@@ -222,9 +221,9 @@ def process_alternatives(
 
 
 def process_rules(
-	old_rules: List[Dict[str, Any]],
-	log_msgs: List[str],
-) -> Dict[str, Dict[str, Any]]:
+	old_rules: list[dict[str, Any]],
+	log_msgs: list[str],
+) -> dict[str, dict[str, Any]]:
 	"""Convert a list of previous version rules into a structured format following the new version's specifications.
 
 	Args:
@@ -247,7 +246,7 @@ def process_rules(
 		key=lambda rule: (PRIORITY_TYPE.index(rule["type"]), rule["name"], rule.get("priority", 0))
 	)
 
-	new_rules: Dict[str, Dict[str, Any]] = {}
+	new_rules: dict[str, dict[str, Any]] = {}
 
 	rules_done = []
 	for old_rule in old_rules:

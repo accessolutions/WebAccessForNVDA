@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/nodeMatching.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -32,9 +31,8 @@ on NVDA, so that it can be unit tested.
 """
 
 
-from typing import Any, Callable
-
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
 
 
 def iterCandidateValues(node: Any, prop: str) -> Iterable[Any]:

@@ -1,5 +1,4 @@
 # globalPlugins/supersedingBindings.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Superseding Bindings for NVDA.
 # Copyright (C) 2021 Accessolutions (https://accessolutions.fr)
@@ -70,7 +69,6 @@ import sys
 import globalPluginHandler
 import inputCore
 from logHandler import log
-
 
 MONKEY_PATCH_ATTR_NAME = "_supersedingBindings__monkeyPatched"
 

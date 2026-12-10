@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/webModuleHandler/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -27,26 +26,22 @@ __author__ = "Julien Cochuyt <j.cochuyt@accessolutions.fr>"
 
 import os
 import pkgutil
-import wx
 
 import addonHandler
-import api
-import controlTypes
 import config
-import globalVars
-from addonHandler.packaging import addDirsToPythonPackagePath
-from logHandler import log
+import controlTypes
 import NVDAState
 import ui
+import wx
+from addonHandler.packaging import addDirsToPythonPackagePath
+from logHandler import log
 
-from .dataRecovery import NewerFormatVersion
-from .webModule import InvalidApiVersion, WebModule, WebModuleDataLayer
 from ..lib.packaging import version
 from ..overlay import WebAccessBmdti
-from ..store import DuplicateRefError
-from ..store import MalformedRefError
+from ..store import DuplicateRefError, MalformedRefError
 from ..utils import messageBox, notifyError
-
+from .dataRecovery import NewerFormatVersion  # noqa: F401 (re-exported)
+from .webModule import InvalidApiVersion, WebModule
 
 addonHandler.initTranslation()
 
@@ -310,21 +305,21 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 			# Nothing to save
 			return True
 		elif len(layers) != 1:
-			raise Exception((
-				"Expecting a single data layer to save. Found {}. webModule={!r}, layers={!r}"
-			).format(len(layers), webModule, webModule.layers))
+			raise Exception(
+				f"Expecting a single data layer to save. Found {len(layers)}. webModule={webModule!r}, layers={webModule.layers!r}"
+			)
 		layer = layers[0]
 	try:
-		log.debug("saving layer {!r}".format(layer))
+		log.debug(f"saving layer {layer!r}")
 		if layer.storeRef is None:
-			storeRef = store.create(webModule, force=force)
+			store.create(webModule, force=force)
 			prompt and ui.message(
 				# Translators: Confirmation message after web module creation.
 				_("Your new web module {name} has been created.").format(name=webModule.name)
 			)
 		else:
 			store.update(webModule, layerName=layer.name, force=force)
-	except DuplicateRefError as e:
+	except DuplicateRefError:
 		if not prompt or force:
 			return False
 		from ..gui.webModule.editor import promptOverwrite
@@ -346,9 +341,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		)
 		return False
 	except Exception:
-		msg = "save(webModule={!r}, layerName=={!r}, prompt=={!r}, force=={!r}".format(
-			webModule, layerName, prompt, force
-		)
+		msg = f"save(webModule={webModule!r}, layerName=={layerName!r}, prompt=={prompt!r}, force=={force!r}"
 		if prompt:
 			notifyError(msg)
 		else:
@@ -391,7 +384,7 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 				or _getEditableScratchpadWebModule(webModule, prompt=prompt)
 			)
 	except Exception:
-		log.exception("webModule={!r}, layerName={!r}".format(webModule, layerName))
+		log.exception(f"webModule={webModule!r}, layerName={layerName!r}")
 	if webModule:
 		return webModule
 	if prompt:

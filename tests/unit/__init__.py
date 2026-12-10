@@ -1,5 +1,4 @@
 # tests/unit/__init__.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -40,7 +39,6 @@ import builtins
 import os
 import sys
 import types
-
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ADDON_PACKAGE_DIR = os.path.join(ROOT, "addon", "globalPlugins", "webAccess")

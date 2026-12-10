@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/gui/webModule/profiles.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -29,17 +28,16 @@ __authors__ = (
 
 from collections import OrderedDict
 from copy import deepcopy
-import wx
 
 import addonHandler
 import config
+import wx
 from gui import guiHelper
 
 from ... import profiles, webModuleHandler
 from ...utils import guarded, messageBox
 from ...webModuleHandler import WebModule, getEditableWebModule, save
 from .. import ContextualDialog, showContextualDialog
-
 
 addonHandler.initTranslation()
 

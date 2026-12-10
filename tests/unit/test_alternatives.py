@@ -1,5 +1,4 @@
 # tests/unit/test_alternatives.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -22,20 +21,21 @@
 """Tests for `ruleHandler.alternatives`."""
 
 
-from dataclasses import dataclass
 import importlib.util
 import os
 import sys
-from types import SimpleNamespace
 import types
 import unittest
-from unittest.mock import patch
 import weakref
+from dataclasses import dataclass
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.alternatives import AlternativesMode, mergeResults
 from webAccess.ruleHandler.properties import normalizeRuleData
+
+from . import ADDON_PACKAGE_DIR
 
 
 def _loadRuleHandlerModule():

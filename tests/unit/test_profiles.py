@@ -1,5 +1,4 @@
 # tests/unit/test_profiles.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2026 Accessolutions (https://accessolutions.fr)
@@ -22,15 +21,14 @@
 """Tests for `profiles` and layered embedded profile helpers."""
 
 
-from contextlib import contextmanager
-from enum import Enum
-from types import SimpleNamespace
 import sys
 import types
 import unittest
+from contextlib import contextmanager
+from enum import Enum
+from types import SimpleNamespace
 
 from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 _ADDED_MODULES = []
 
@@ -139,9 +137,9 @@ def setUpModule():
 	_installStubs()
 	global profiles, webModuleMod, configMod
 	try:
+		import config as _configMod
 		from webAccess import profiles as _profiles
 		from webAccess.webModuleHandler import webModule as _webModuleMod
-		import config as _configMod
 	except BaseException as e:
 		# `tearDownModule` is not called when `setUpModule` fails
 		tearDownModule()

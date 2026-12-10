@@ -1,5 +1,4 @@
 # globalPlugins/webAccess/overlay.py
-# -*- coding: utf-8 -*-
 
 # This file is part of Web Access for NVDA.
 # Copyright (C) 2015-2024 Accessolutions (https://accessolutions.fr)
@@ -34,10 +33,8 @@ __authors__ = (
 import threading
 import time
 import weakref
-import wx
+from typing import TYPE_CHECKING
 
-import NVDAObjects
-from NVDAObjects.IAccessible import IAccessible
 import addonHandler
 import api
 import baseObject
@@ -46,20 +43,24 @@ import config
 import controlTypes
 import core
 import cursorManager
-from garbageHandler import TrackedObject
 import gui
-from logHandler import log
-from scriptHandler import script
+import NVDAObjects
 import textInfos
 import treeInterceptorHandler
 import ui
 import virtualBuffers
+import wx
+from garbageHandler import TrackedObject
+from logHandler import log
+from NVDAObjects.IAccessible import IAccessible
+from scriptHandler import script
 
 from . import profiles
 from .updateThrottle import UpdateThrottle
 from .utils import guarded, logException, messageBox, tryInt
 
-
+if TYPE_CHECKING:
+	from .webModuleHandler.webModule import WebModule
 
 REASON_CARET = controlTypes.OutputReason.CARET
 
@@ -109,7 +110,7 @@ def mutateObj(obj, clsList):
 			pass
 
 
-class ScriptWrapper(object):
+class ScriptWrapper:
 	"""
 	Wrap a script to help controlling its metadata or its execution.
 	"""
@@ -268,7 +269,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if generation is not None:
 			# Refresh cached document URL on the main thread before background parsing
 			# so `State.INTERNAL_LINK` (NVDA >= 2024.4) sees up-to-date SPA URLs off-thread.
-			ti.documentConstantIdentifier
+			ti.documentConstantIdentifier  # noqa: B018
 			self.getWindowTitle()
 			from .webAppScheduler import scheduler
 			scheduler.send(
@@ -521,7 +522,7 @@ class WebAccessBmdtiTextInfo(textInfos.offsets.OffsetsTextInfo):
 	Features:
 	 - Enforce respect of the active zone borders.
 	 - Override attributes of mutated controls.
-	"""  # noqa: E101
+	"""
 	def find(self, text, caseSensitive=False, reverse=False):
 		zone = self.obj.webAccess.zone
 		if not zone:
@@ -904,9 +905,9 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 					except Exception:
 						log.exception()
 				if controlId is None:
-					log.error((
-						"Could not determine controlId for item: {}"
-					).format(item))
+					log.error(
+						f"Could not determine controlId for item: {item}"
+					)
 				elif mgr.getMutatedControl(controlId):
 					# Avoid iterating twice over mutated controls.
 					continue
@@ -1021,11 +1022,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			attrs = {"role": [controlTypes.Role.TABLE]}
 			if not config.conf["documentFormatting"]["includeLayoutTables"]:
 				attrs["table-layout"] = [False]
-		elif itemType == "unvisitedLink":
-			# We can't track this.
-			# Thus, controls mutated to links aren't visited nor unvisited.
-			attrs = {}
-		elif itemType == "visitedLink":
+		elif itemType == "unvisitedLink" or itemType == "visitedLink":
 			# We can't track this.
 			# Thus, controls mutated to links aren't visited nor unvisited.
 			attrs = {}
@@ -1087,14 +1084,13 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		   value is also considered to be a set, and the key matches if the
 		   former is a subset of the latter.
 		   The "::not" key suffix also applies to sets, negating the match.
-		"""  # noqa: E101
+		"""
 		if not criteria:
 			return True
 		if isinstance(criteria, dict):
 			criteria = (criteria,)
 		if info is None:
 			info = mutated.node.getTextInfo()
-		docHandle = self.rootDocHandle
 		controlAttrs = info._getControlFieldAttribs(*mutated.controlId)
 		controlNode = mutated.node
 		parentAttrs = None  # Fetch lazily as seldom needed
@@ -1651,7 +1647,7 @@ class WebAccessObject(IAccessible):
 				level = int(level)
 			except Exception:
 				log.exception(
-					"Could not convert to int: level={}".format(level)
+					f"Could not convert to int: level={level}"
 				)
 			info["level"] = level
 		return info
@@ -1684,7 +1680,7 @@ class WebAccessObject(IAccessible):
 			if res is True:
 				return
 			for cls in res:
-				initFunc = getattr(cls, "initOverlayClass")
+				initFunc = cls.initOverlayClass
 				if initFunc:
 					try:
 						initFunc(obj)
