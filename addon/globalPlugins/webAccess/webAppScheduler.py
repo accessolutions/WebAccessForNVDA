@@ -100,7 +100,8 @@ class WebAppScheduler(threading.Thread):
 		#log.info("webModule %s will handle the event %s" % (webModule.name, name))
 		func = getattr(webModule, funcName, None)
 		if func:
-			func(obj, self.fakeNext)
+			# WebModule event handlers may use speech, wx or NVDAObjects.
+			wx.CallAfter(func, obj, self.fakeNext)
 
 	def event_updateNodeManager(self, treeInterceptor, generation=None):
 		helper = getattr(treeInterceptor, "webAccess", None)
