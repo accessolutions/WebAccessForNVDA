@@ -40,8 +40,8 @@ repos:
     - id: check-illegal-windows-names
     # Test modules must be named test_*.py.
     - id: name-tests-test
-      args: ["--unittest"]
-      exclude: ^tests/unit/__init__\.py$
+      args: ["--pytest-test-first"]
+      exclude: ^tests/unit/(__init__|support)\.py$
 
 - repo: https://github.com/rhysd/actionlint
   rev: v1.7.12

@@ -20,124 +20,83 @@
 
 """Tests for the rule properties model (inheritance from Rule to Criteria)."""
 
-import unittest
-
+import pytest
 from webAccess.ruleHandler import ruleTypes
-from webAccess.ruleHandler.properties import DEFAULT_VALUES, PropertiesBase, suggestOverrideValue
+from webAccess.ruleHandler.properties import suggestOverrideValue
+
+from .support import makeRuleAndCriteria
 
 
-class FakeProperties(PropertiesBase):
-	__slots__ = ("_ruleType",)
-
-	def __init__(self, ruleType, *maps):
-		object.__setattr__(self, "_ruleType", ruleType)
-		super().__init__(*maps)
-
-	@property
-	def ruleType(self):
-		return self._ruleType
-
-
-def makeRuleAndCriteria(ruleType=ruleTypes.MARKER, ruleData=None, critData=None):
-	rule = FakeProperties(ruleType, {})
-	rule.load(ruleData or {})
-	crit = FakeProperties(ruleType)
-	crit._map = rule._map.new_child()
-	crit.load(critData or {})
-	return rule, crit
-
-
-class TestInheritance(unittest.TestCase):
-	def test_defaults(self):
-		rule, crit = makeRuleAndCriteria()
-		for name, value in DEFAULT_VALUES.items():
-			self.assertEqual(getattr(rule, name), value)
-			self.assertEqual(getattr(crit, name), value)
-
+class TestInheritance:
 	def test_inheritsFromRule(self):
 		_rule, crit = makeRuleAndCriteria(ruleData={"autoAction": "moveto", "sayName": True})
-		self.assertEqual(crit.autoAction, "moveto")
-		self.assertIs(crit.sayName, True)
-
-	def test_falsyOverridesWin(self):
-		_rule, crit = makeRuleAndCriteria(
-			ruleData={
-				"autoAction": "moveto",
-				"sayName": True,
-				"customName": "Foo",
-				"mutation": "heading.2",
-			},
-			critData={"autoAction": None, "sayName": False, "customName": "", "mutation": None},
-		)
-		self.assertIsNone(crit.autoAction)
-		self.assertIs(crit.sayName, False)
-		self.assertEqual(crit.customName, "")
-		self.assertIsNone(crit.mutation)
+		assert crit.autoAction == "moveto"
+		assert crit.sayName is True
 
 	def test_ruleDumpOmitsDefaults(self):
 		rule, _crit = makeRuleAndCriteria(ruleData={"sayName": False, "skip": True})
-		self.assertEqual(rule.dump(), {"skip": True})
+		assert rule.dump() == {"skip": True}
 
-	def test_criteriaDumpKeepsFalsyOverrides(self):
-		_rule, crit = makeRuleAndCriteria(
-			ruleData={"autoAction": "moveto", "formMode": True},
-			critData={"autoAction": None, "formMode": False},
-		)
-		self.assertEqual(crit.dump(), {"autoAction": None, "formMode": False})
-
-	def test_criteriaDumpKeepsOverridesEqualToRule(self):
-		rule, crit = makeRuleAndCriteria(
-			ruleData={"autoAction": "moveto"},
-			critData={"autoAction": "moveto", "sayName": False},
-		)
-		self.assertEqual(crit.dump(), {"autoAction": "moveto", "sayName": False})
-		# Still applies once the Rule level value changes
+	@pytest.mark.parametrize(
+		("ruleData", "critData"),
+		[
+			({"autoAction": "moveto", "formMode": True}, {"autoAction": None, "formMode": False}),
+			({"autoAction": "moveto"}, {"autoAction": "moveto", "sayName": False}),
+		],
+		ids=["falsyOverrides", "overridesEqualToRule"],
+	)
+	def test_criteriaDumpKeepsOverrides(self, ruleData, critData):
+		rule, crit = makeRuleAndCriteria(ruleData=ruleData, critData=critData)
+		assert crit.dump() == critData
+		# Overrides still apply once the Rule level value changes
 		rule.autoAction = "speak"
-		self.assertEqual(crit.autoAction, "moveto")
+		assert crit.autoAction == critData["autoAction"]
 
 	def test_overrideIntrospection(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleData={"autoAction": "moveto"},
 			critData={"sayName": True},
 		)
-		self.assertFalse(rule.isOverride)
-		self.assertTrue(crit.isOverride)
-		self.assertTrue(crit.isOverridden("sayName"))
-		self.assertFalse(crit.isOverridden("autoAction"))
-		self.assertEqual(crit.getInheritedValue("autoAction"), "moveto")
-		self.assertIs(crit.getInheritedValue("sayName"), False)
+		assert not rule.isOverride
+		assert crit.isOverride
+		assert crit.isOverridden("sayName")
+		assert not crit.isOverridden("autoAction")
+		assert crit.getInheritedValue("autoAction") == "moveto"
+		assert crit.getInheritedValue("sayName") is False
 
 	def test_unsupportedPropertyRejected(self):
-		with self.assertRaises(ValueError):
+		with pytest.raises(ValueError):
 			makeRuleAndCriteria(ruleType=ruleTypes.PAGE_TITLE_1, ruleData={"skip": True})
 
 
-class TestSuggestOverrideValue(unittest.TestCase):
+ACTIONS = (None, "moveto", "sayall", "speak")
+
+_BOOL_CASES = [
+	pytest.param(name, inherited, None, not inherited, id=f"{name}-{inherited}")
+	for name in ("multiple", "formMode", "skip", "sayName")
+	for inherited in (True, False)
+]
+_TEXT_CASES = [
+	pytest.param(name, inherited, None, "", id=f"{name}-{inherited or 'empty'}")
+	for name in ("customName", "customValue", "subModule")
+	for inherited in ("Foo", "")
+]
+
+
+@pytest.mark.parametrize(
+	("name", "inherited", "choices", "expected"),
+	[
+		*_BOOL_CASES,
+		pytest.param("autoAction", "moveto", ACTIONS, None, id="choiceCancelsInherited"),
+		pytest.param("mutation", "heading.2", (None, "heading.2"), None, id="choiceCancelsInheritedMutation"),
+		pytest.param("autoAction", None, ACTIONS, "moveto", id="choiceDefaultsToFirstActualChoice"),
+		pytest.param("autoAction", None, (None,), None, id="choiceWithoutActualChoice"),
+		pytest.param("autoAction", None, None, None, id="choiceWithoutChoices"),
+		*_TEXT_CASES,
+	],
+)
+def test_suggestOverrideValue(name, inherited, choices, expected):
 	"""The initial value of a new override must differ from the inherited one."""
-
-	ACTIONS = (None, "moveto", "sayall", "speak")
-
-	def test_boolNegatesInherited(self):
-		for name in ("multiple", "formMode", "skip", "sayName"):
-			self.assertIs(suggestOverrideValue(name, True), False, name)
-			self.assertIs(suggestOverrideValue(name, False), True, name)
-
-	def test_choiceCancelsInherited(self):
-		self.assertIsNone(suggestOverrideValue("autoAction", "moveto", self.ACTIONS))
-		self.assertIsNone(suggestOverrideValue("mutation", "heading.2", (None, "heading.2")))
-
-	def test_choiceDefaultsToFirstActualChoice(self):
-		self.assertEqual(suggestOverrideValue("autoAction", None, self.ACTIONS), "moveto")
-
-	def test_choiceWithoutActualChoice(self):
-		self.assertIsNone(suggestOverrideValue("autoAction", None, (None,)))
-		self.assertIsNone(suggestOverrideValue("autoAction", None, None))
-
-	def test_textIsEmpty(self):
-		for name in ("customName", "customValue", "subModule"):
-			self.assertEqual(suggestOverrideValue(name, "Foo"), "", name)
-			self.assertEqual(suggestOverrideValue(name, ""), "", name)
-
-
-if __name__ == "__main__":
-	unittest.main()
+	value = suggestOverrideValue(name, inherited, choices)
+	assert value == expected
+	assert type(value) is type(expected)

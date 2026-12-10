@@ -20,56 +20,50 @@
 
 """Tests for loading a layer containing invalid rules."""
 
-import unittest
+import logging
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
+import pytest
 
+from .support import DummyObj
 
-class TestInvalidRuleLoading(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def setUp(self):
-		self.webModule = _DummyObj(name="TestModule", layers=[])
-		self.mgr = mgr = self.rh.RuleManager(self.webModule)
-		self.webModule.createRule = lambda data: self.rh.Rule(mgr, data)
-		self.bad = {
-			"name": "Bad",
-			"type": "marker",
-			"unexpected": True,
-			"criteria": [{"selector": {}}],
-		}
-		self.data = {
-			"First": {"name": "First", "type": "marker", "criteria": [{"selector": {}}]},
-			"Bad": self.bad,
-			"Last": {"name": "Last", "type": "marker", "criteria": [{"selector": {}}]},
-		}
-
-	def test_otherRulesLoaded(self):
-		with self.assertLogs(level="ERROR"):
-			self.mgr.load("user", None, self.data)
-		self.assertEqual(set(self.mgr._layers["user"]), {"First", "Last"})
-
-	def test_invalidRulePreservedWhenDumped(self):
-		with self.assertLogs(level="ERROR"):
-			self.mgr.load("user", None, self.data)
-		dump = self.mgr.dump("user")
-		self.assertEqual(set(dump), {"First", "Bad", "Last"})
-		self.assertEqual(dump["Bad"], self.bad)
-
-	def test_invalidRuleReplacedByValidOne(self):
-		with self.assertLogs(level="ERROR"):
-			self.mgr.load("user", None, self.data)
-		self.mgr.loadRule("user", "Bad", {"name": "Bad", "type": "marker", "criteria": [{"selector": {}}]})
-		self.assertNotIn("unexpected", self.mgr.dump("user")["Bad"])
-		self.mgr.unload("user")
-		self.assertNotIn("user", self.mgr._invalidRules)
+BAD = {
+	"name": "Bad",
+	"type": "marker",
+	"unexpected": True,
+	"criteria": [{"selector": {}}],
+}
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.fixture
+def mgr(ruleHandler, caplog):
+	"""A RuleManager with a layer loaded from data containing an invalid rule."""
+	webModule = DummyObj(name="TestModule", layers=[])
+	mgr = ruleHandler.RuleManager(webModule)
+	webModule.createRule = lambda data: ruleHandler.Rule(mgr, data)
+	mgr._keepAlive = webModule
+	data = {
+		"First": {"name": "First", "type": "marker", "criteria": [{"selector": {}}]},
+		"Bad": dict(BAD),
+		"Last": {"name": "Last", "type": "marker", "criteria": [{"selector": {}}]},
+	}
+	with caplog.at_level(logging.ERROR):
+		mgr.load("user", None, data)
+	assert any(record.levelno == logging.ERROR for record in caplog.records)
+	return mgr
+
+
+def test_otherRulesLoaded(mgr):
+	assert set(mgr._layers["user"]) == {"First", "Last"}
+
+
+def test_invalidRulePreservedWhenDumped(mgr):
+	dump = mgr.dump("user")
+	assert set(dump) == {"First", "Bad", "Last"}
+	assert dump["Bad"] == BAD
+
+
+def test_invalidRuleReplacedByValidOne(mgr):
+	mgr.loadRule("user", "Bad", {"name": "Bad", "type": "marker", "criteria": [{"selector": {}}]})
+	assert "unexpected" not in mgr.dump("user")["Bad"]
+	mgr.unload("user")
+	assert "user" not in mgr._invalidRules

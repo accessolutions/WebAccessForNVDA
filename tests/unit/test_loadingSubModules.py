@@ -21,85 +21,77 @@
 """Tests for `SubModules`."""
 
 import sys
-import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
+import pytest
+
+from .support import DummyObj
 
 
-class TestSubModules(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
+@pytest.fixture
+def children(ruleHandler, monkeypatch):
+	"""The child web modules loaded through the patched `webModuleHandler.getWebModule`."""
+	children = []
 
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def setUp(self):
-		self.webModule = _DummyObj(name="Parent", layers=[])
-		self.mgr = self.rh.RuleManager(self.webModule)
-		self.errors = []
-		self.mgr.reportRuleError = lambda rule, msg, **kw: self.errors.append(msg)
-		self.children = []
-		handler = sys.modules["webAccess.webModuleHandler"]
-		patches = (
-			patch.object(
-				handler,
-				"getCatalog",
-				create=True,
-				return_value=[
-					("ref1", {"name": "Child"}),
-				],
-			),
-			patch.object(handler, "getWebModule", create=True, side_effect=self._getWebModule),
-			patch.object(self.rh.wx, "CallAfter", create=True, side_effect=lambda func: func()),
-		)
-		for p in patches:
-			p.start()
-			self.addCleanup(p.stop)
-
-	def _getWebModule(self, name):
+	def getWebModule(name):
 		child = Mock()
 		child.ruleManager.getAllResults.return_value = []
 		child.ruleManager._mutatedControlsById = {}
 		child.ruleManager._mutatedControlsByOffset = []
-		self.children.append(child)
+		children.append(child)
 		return child
 
-	def _makeResult(self, subModule, index=0):
-		return SimpleNamespace(
-			properties=SimpleNamespace(subModule=subModule),
-			rule=SimpleNamespace(name="R"),
-			index=index,
-			startOffset=index * 10,
-			endOffset=index * 10 + 10,
-			zone=Mock(),
-		)
-
-	def test_canLoad(self):
-		subModules = self.mgr.subModules
-		self.assertTrue(subModules.canLoad(self._makeResult("Child")))
-		self.assertEqual(self.errors, [])
-		self.assertFalse(subModules.canLoad(self._makeResult("Parent")))
-		self.assertFalse(subModules.canLoad(self._makeResult("Missing")))
-		self.assertEqual(len(self.errors), 2)
-
-	def test_unusedSubModuleTerminated(self):
-		subModules = self.mgr.subModules
-		subModules._results[:] = [self._makeResult("Child")]
-		subModules.update()
-		subModules._results[:] = [self._makeResult("Child")]
-		subModules.update()
-		self.assertEqual(len(self.children), 1)
-		child = self.children[0]
-		child.terminate.assert_not_called()
-		subModules._results.clear()
-		subModules.update()
-		child.terminate.assert_called_once_with()
-		self.assertTrue(subModules.isEmpty)
+	handler = sys.modules["webAccess.webModuleHandler"]
+	monkeypatch.setattr(handler, "getCatalog", lambda: [("ref1", {"name": "Child"})], raising=False)
+	monkeypatch.setattr(handler, "getWebModule", getWebModule, raising=False)
+	monkeypatch.setattr(ruleHandler.wx, "CallAfter", lambda func: func(), raising=False)
+	return children
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.fixture
+def errors():
+	return []
+
+
+@pytest.fixture
+def subModules(ruleHandler, children, errors):
+	webModule = DummyObj(name="Parent", layers=[])
+	mgr = ruleHandler.RuleManager(webModule)
+	mgr.reportRuleError = lambda rule, msg, **kw: errors.append(msg)
+	subModules = mgr.subModules
+	subModules._keepAlive = (webModule, mgr)
+	return subModules
+
+
+def _makeResult(subModule, index=0):
+	return SimpleNamespace(
+		properties=SimpleNamespace(subModule=subModule),
+		rule=SimpleNamespace(name="R"),
+		index=index,
+		startOffset=index * 10,
+		endOffset=index * 10 + 10,
+		zone=Mock(),
+	)
+
+
+def test_canLoad(subModules, errors):
+	assert subModules.canLoad(_makeResult("Child"))
+	assert errors == []
+	assert not subModules.canLoad(_makeResult("Parent"))
+	assert not subModules.canLoad(_makeResult("Missing"))
+	assert len(errors) == 2
+
+
+def test_unusedSubModuleTerminated(subModules, children):
+	subModules._results[:] = [_makeResult("Child")]
+	subModules.update()
+	subModules._results[:] = [_makeResult("Child")]
+	subModules.update()
+	assert len(children) == 1
+	child = children[0]
+	child.terminate.assert_not_called()
+	subModules._results.clear()
+	subModules.update()
+	child.terminate.assert_called_once_with()
+	assert subModules.isEmpty

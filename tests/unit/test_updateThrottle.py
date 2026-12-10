@@ -20,145 +20,41 @@
 
 """Tests for `updateThrottle` and `NodeManager.update` change detection."""
 
-import importlib.util
-import os
-import sys
-import types
-import unittest
-from types import SimpleNamespace
-
+import pytest
 from webAccess.updateThrottle import UpdateThrottle
 
-from . import ADDON_PACKAGE_DIR
 
-
-def _loadNodeHandlerModule():
-	"""Load `nodeHandler` in isolation with minimal NVDA stubs."""
-	added = []
-
-	def stub(name, attrs=None):
-		if name in sys.modules:
-			return sys.modules[name]
-		mod = types.ModuleType(name)
-		if attrs:
-			for k, v in attrs.items():
-				setattr(mod, k, v)
-		sys.modules[name] = mod
-		added.append(name)
-		return mod
-
-	class FakeAutoPropertyObject:
-		def __getattr__(self, name):
-			if not name.startswith("_"):
-				getter = getattr(self, f"_get_{name}", None)
-				if callable(getter):
-					return getter()
-			raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
-
-		def __setattr__(self, name, value):
-			if not name.startswith("_"):
-				setter = getattr(type(self), f"_set_{name}", None)
-				if callable(setter):
-					setter(self, value)
-					return
-			object.__setattr__(self, name, value)
-
-	class FakeEnum:
-		def __getattr__(self, name):
-			return name
-
-	stub("baseObject", {"AutoPropertyObject": FakeAutoPropertyObject})
-	stub(
-		"controlTypes",
-		{
-			"OutputReason": SimpleNamespace(FOCUS="focus", QUICKNAV="quicknav"),
-			"Role": FakeEnum(),
-			"State": FakeEnum(),
-		},
-	)
-	stub("mouseHandler")
-	nvdaObj = stub("NVDAObjects")
-	nvdaObj.__path__ = []
-	iaMod = stub("NVDAObjects.IAccessible")
-	nvdaObj.IAccessible = iaMod
-	stub("NVDAHelper", {"VBuf_getTextInRange": lambda handle, s, e, m: ""})
-	stub(
-		"textInfos",
-		{
-			"POSITION_ALL": "all",
-			"POSITION_CARET": "caret",
-			"POSITION_SELECTION": "selection",
-			"ControlField": dict,
-			"FormatField": dict,
-			"offsets": SimpleNamespace(Offsets=lambda s, e: (s, e)),
-		},
-	)
-	stub("treeInterceptorHandler", {"runningTable": set()})
-	stub("ui")
-	stub("winUser")
-	stub("garbageHandler", {"TrackedObject": object})
-	stub(
-		"webAccess.webAppLib",
-		{
-			"logTime": lambda *a, **kw: None,
-			"logTimeStart": lambda: 0,
-			"playWebAccessSound": lambda *a, **kw: None,
-		},
-	)
-
-	spec = importlib.util.spec_from_file_location(
-		"webAccess.nodeHandler",
-		os.path.join(ADDON_PACKAGE_DIR, "nodeHandler.py"),
-	)
-	mod = importlib.util.module_from_spec(spec)
-	sys.modules["webAccess.nodeHandler"] = mod
-	added.append("webAccess.nodeHandler")
-	try:
-		spec.loader.exec_module(mod)
-	except Exception:
-		for name in reversed(added):
-			sys.modules.pop(name, None)
-		raise
-
-	def cleanup():
-		sys.modules["webAccess"].__dict__.pop("nodeHandler", None)
-		for name in reversed(added):
-			sys.modules.pop(name, None)
-
-	return mod, cleanup
-
-
-class TestUpdateThrottle(unittest.TestCase):
+class TestUpdateThrottle:
 	def test_initialLoadIsImmediate(self):
 		throttle = UpdateThrottle()
-		self.assertEqual(throttle.markChanged(now=10.0, immediate=True), 0.0)
+		assert throttle.markChanged(now=10.0, immediate=True) == 0.0
 		gen = throttle.tryBeginDispatch()
-		self.assertEqual(gen, 1)
+		assert gen == 1
 		# No duplicate dispatch while in flight
-		self.assertIsNone(throttle.tryBeginDispatch())
-		self.assertIsNone(throttle.onUpdateCompleted(gen, now=10.02, duration=0.02, succeeded=True))
-		self.assertFalse(throttle.isDirty)
+		assert throttle.tryBeginDispatch() is None
+		assert throttle.onUpdateCompleted(gen, now=10.02, duration=0.02, succeeded=True) is None
+		assert not throttle.isDirty
 
 	def test_burstCoalescedAndInFlightQueuesSingleFollowUp(self):
 		throttle = UpdateThrottle(debounceSeconds=0.12, minCooldownSeconds=0.30)
-		self.assertEqual(throttle.markChanged(now=0.0, immediate=True), 0.0)
+		assert throttle.markChanged(now=0.0, immediate=True) == 0.0
 		gen1 = throttle.tryBeginDispatch()
-		self.assertEqual(gen1, 1)
+		assert gen1 == 1
 
 		# Three mutations arrive while gen1 is running: none dispatches immediately
-		self.assertIsNone(throttle.markChanged(now=0.01))
-		self.assertIsNone(throttle.markChanged(now=0.02))
-		self.assertIsNone(throttle.markChanged(now=0.03))
+		assert throttle.markChanged(now=0.01) is None
+		assert throttle.markChanged(now=0.02) is None
+		assert throttle.markChanged(now=0.03) is None
 
 		# When gen1 finishes at t=0.05 (fast 10ms update), follow-up respects 300ms min cooldown
 		followUp = throttle.onUpdateCompleted(gen1, now=0.05, duration=0.01, succeeded=True)
-		self.assertAlmostEqual(followUp, 0.30)
-		self.assertTrue(throttle.isDirty)
+		assert followUp == pytest.approx(0.30)
+		assert throttle.isDirty
 
 		gen2 = throttle.tryBeginDispatch()
-		self.assertEqual(gen2, 4)
-		self.assertIsNone(throttle.onUpdateCompleted(gen2, now=0.36, duration=0.01, succeeded=True))
-		self.assertFalse(throttle.isDirty)
+		assert gen2 == 4
+		assert throttle.onUpdateCompleted(gen2, now=0.36, duration=0.01, succeeded=True) is None
+		assert not throttle.isDirty
 
 	def test_adaptiveCooldownAndCapOnLargePage(self):
 		throttle = UpdateThrottle(
@@ -171,42 +67,39 @@ class TestUpdateThrottle(unittest.TestCase):
 		gen1 = throttle.tryBeginDispatch()
 		# Heavy 200ms analysis -> cooldown becomes 4 * 0.2 = 0.8s (target t = 1.00)
 		throttle.onUpdateCompleted(gen1, now=0.20, duration=0.20, succeeded=True)
-		self.assertAlmostEqual(throttle.markChanged(now=0.30), 0.70)
+		assert throttle.markChanged(now=0.30) == pytest.approx(0.70)
 
 		gen2 = throttle.tryBeginDispatch()
 		# Very heavy 1.0s analysis -> 4 * 1.0s = 4.0s capped to maxCooldownSeconds (2.0s)
 		throttle.onUpdateCompleted(gen2, now=1.30, duration=1.0, succeeded=True)
-		self.assertAlmostEqual(throttle.markChanged(now=1.30), 2.0)
+		assert throttle.markChanged(now=1.30) == pytest.approx(2.0)
 
 	def test_passThroughUsesLongerTrailingDebounceAndFlushesOnBrowseMode(self):
 		throttle = UpdateThrottle(debounceSeconds=0.12, passThroughDebounceSeconds=1.0)
 		# Typing in focus/form mode schedules a 1.0s trailing debounce
-		self.assertAlmostEqual(throttle.markChanged(now=5.0, passThrough=True), 1.0)
-		self.assertAlmostEqual(throttle.markChanged(now=5.3, passThrough=True), 1.0)
+		assert throttle.markChanged(now=5.0, passThrough=True) == pytest.approx(1.0)
+		assert throttle.markChanged(now=5.3, passThrough=True) == pytest.approx(1.0)
 
 		# Switching back to browse mode flushes immediately (0.0s)
-		self.assertEqual(throttle.flushDelay(now=5.4), 0.0)
+		assert throttle.flushDelay(now=5.4) == 0.0
 
 	def test_failedMidParseSchedulesRetry(self):
 		throttle = UpdateThrottle(debounceSeconds=0.12, minCooldownSeconds=0.30)
 		throttle.markChanged(now=0.0, immediate=True)
 		gen1 = throttle.tryBeginDispatch()
 		retryDelay = throttle.onUpdateCompleted(gen1, now=0.05, duration=0.05, succeeded=False)
-		self.assertIsNotNone(retryDelay)
-		self.assertTrue(throttle.isDirty)
+		assert retryDelay is not None
+		assert throttle.isDirty
 
 
-class TestNodeManagerUpdate(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.nh, cls._cleanup = _loadNodeHandlerModule()
+@pytest.fixture
+def makeTreeInterceptor(nodeHandler, monkeypatch):
+	"""Factory of a fake tree interceptor whose virtual buffer serves `state["xml"]`.
 
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
+	`state["postLen"]`, when set, is the document length reported from the second text info on.
+	"""
 
-	def _makeFixture(self, xml: str, textLen: int = 5):
-		nh = self.nh
+	def factory(xml, textLen=5):
 		state = {"xml": xml, "len": textLen, "postLen": None, "normalizedSnapshots": []}
 
 		class FakeTextInfo:
@@ -217,15 +110,15 @@ class TestNodeManagerUpdate(unittest.TestCase):
 
 			def _normalizeControlField(self, attrs):
 				state["normalizedSnapshots"].append(dict(attrs))
-				field = nh.textInfos.ControlField(attrs)
+				field = nodeHandler.textInfos.ControlField(attrs)
 				field.setdefault("role", "button")
 				field.setdefault("states", set())
 				return field
 
 			def _normalizeFormatField(self, attrs):
-				return nh.textInfos.FormatField(attrs)
+				return nodeHandler.textInfos.FormatField(attrs)
 
-		class FakeTI:
+		class FakeTreeInterceptor:
 			VBufHandle = 1
 			isReady = True
 
@@ -238,21 +131,26 @@ class TestNodeManagerUpdate(unittest.TestCase):
 					return FakeTextInfo(self, state["postLen"])
 				return FakeTextInfo(self, state["len"])
 
-		ti = FakeTI()
-		nh.treeInterceptorHandler.runningTable.add(ti)
-		self.addCleanup(nh.treeInterceptorHandler.runningTable.discard, ti)
-		origGetText = nh.VBuf_getTextInRange
-		nh.VBuf_getTextInRange = lambda handle, start, end, markup: state["xml"]
-		self.addCleanup(setattr, nh, "VBuf_getTextInRange", origGetText)
+		ti = FakeTreeInterceptor()
+		monkeypatch.setattr(nodeHandler.treeInterceptorHandler, "runningTable", {ti})
+		monkeypatch.setattr(
+			nodeHandler,
+			"VBuf_getTextInRange",
+			lambda handle, start, end, markup: state["xml"],
+		)
 		return ti, state
 
-	def test_unchangedXmlSkipsReparseAndPreservesIdentifier(self):
+	return factory
+
+
+class TestNodeManagerUpdate:
+	def test_unchangedXmlSkipsReparseAndPreservesIdentifier(self, nodeHandler, makeTreeInterceptor):
 		xml = (
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="10" '
 			'HTMLAttrib::aria-expanded="false"><text>Items</text></control>'
 		)
-		ti, _state = self._makeFixture(xml, textLen=5)
-		mgr = self.nh.NodeManager(ti, initialUpdate=False)
+		ti, _state = makeTreeInterceptor(xml, textLen=5)
+		mgr = nodeHandler.NodeManager(ti, initialUpdate=False)
 		parseCalls = 0
 		origParse = mgr.parseXML
 
@@ -262,17 +160,21 @@ class TestNodeManagerUpdate(unittest.TestCase):
 			return origParse(text)
 
 		mgr.parseXML = countingParse
-		self.assertTrue(mgr.update(notifyScheduler=False))
-		self.assertEqual(parseCalls, 1)
+		assert mgr.update(notifyScheduler=False)
+		assert parseCalls == 1
 		firstId = mgr.identifier
-		self.assertIsNotNone(firstId)
+		assert firstId is not None
 
 		# Second update with identical XML must skip parseXML and keep identifier
-		self.assertTrue(mgr.update(notifyScheduler=False))
-		self.assertEqual(parseCalls, 1)
-		self.assertEqual(mgr.identifier, firstId)
+		assert mgr.update(notifyScheduler=False)
+		assert parseCalls == 1
+		assert mgr.identifier == firstId
 
-	def test_constantLengthStateChangeAndSkippedNormalizeAttrsPreserved(self):
+	def test_constantLengthStateChangeAndSkippedNormalizeAttrsPreserved(
+		self,
+		nodeHandler,
+		makeTreeInterceptor,
+	):
 		xmlCollapsed = (
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="10" '
 			'table-rowheadercells="1,2;" HTMLAttrib::aria-placeholder="Search" '
@@ -283,36 +185,31 @@ class TestNodeManagerUpdate(unittest.TestCase):
 			'table-rowheadercells="1,2;" HTMLAttrib::aria-placeholder="Search" '
 			'HTMLAttrib::aria-expanded="true"><text>Items</text></control>'
 		)
-		ti, state = self._makeFixture(xmlCollapsed, textLen=5)
-		mgr = self.nh.NodeManager(ti, initialUpdate=False)
-		self.assertTrue(mgr.update(notifyScheduler=False))
+		ti, state = makeTreeInterceptor(xmlCollapsed, textLen=5)
+		mgr = nodeHandler.NodeManager(ti, initialUpdate=False)
+		assert mgr.update(notifyScheduler=False)
 		firstId = mgr.identifier
 		btn = mgr.mainNode
 		# Expensive lookup triggers were withheld from `_normalizeControlField`
-		self.assertNotIn("table-rowheadercells", state["normalizedSnapshots"][0])
-		self.assertNotIn("HTMLAttrib::aria-placeholder", state["normalizedSnapshots"][0])
+		assert "table-rowheadercells" not in state["normalizedSnapshots"][0]
+		assert "HTMLAttrib::aria-placeholder" not in state["normalizedSnapshots"][0]
 		# Raw attributes were restored onto `node.control` for CSS attribute selectors
-		self.assertEqual(btn.control.get("HTMLAttrib::aria-placeholder"), "Search")
-		self.assertEqual(btn.control.get("HTMLAttrib::aria-expanded"), "false")
+		assert btn.control.get("HTMLAttrib::aria-placeholder") == "Search"
+		assert btn.control.get("HTMLAttrib::aria-expanded") == "false"
 
 		# Text length stays 5, only aria-expanded changes from "false" to "true"
 		state["xml"] = xmlExpanded
-		self.assertTrue(mgr.update(notifyScheduler=False))
-		self.assertGreater(mgr.identifier, firstId)
-		btnAfter = mgr.mainNode
-		self.assertEqual(btnAfter.control.get("HTMLAttrib::aria-expanded"), "true")
+		assert mgr.update(notifyScheduler=False)
+		assert mgr.identifier > firstId
+		assert mgr.mainNode.control.get("HTMLAttrib::aria-expanded") == "true"
 
-	def test_midParseSizeChangeSetsAbortedMidParse(self):
+	def test_midParseSizeChangeSetsAbortedMidParse(self, nodeHandler, makeTreeInterceptor):
 		xml = (
 			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="10"><text>Items</text></control>'
 		)
-		ti, state = self._makeFixture(xml, textLen=5)
+		ti, state = makeTreeInterceptor(xml, textLen=5)
 		state["postLen"] = 12
-		mgr = self.nh.NodeManager(ti, initialUpdate=False)
-		self.assertFalse(mgr.update(notifyScheduler=False))
-		self.assertTrue(mgr.abortedMidParse)
-		self.assertFalse(mgr.isReady)
-
-
-if __name__ == "__main__":
-	unittest.main()
+		mgr = nodeHandler.NodeManager(ti, initialUpdate=False)
+		assert not mgr.update(notifyScheduler=False)
+		assert mgr.abortedMidParse
+		assert not mgr.isReady

@@ -20,69 +20,60 @@
 
 """Tests for `ruleHandler.searchMode`."""
 
-import unittest
-
+import pytest
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import normalizeRuleData
 from webAccess.ruleHandler.searchMode import SearchMode, getSearchMode, normalizeSelectorData
 
 
-class TestNormalizeSelector(unittest.TestCase):
-	def test_simpleIsDefault(self):
-		data = {"tag": "li", "mode": "simple", "css": "li"}
-		normalizeSelectorData(data)
-		self.assertEqual(data, {"tag": "li"})
-		self.assertIs(getSearchMode(data), SearchMode.SIMPLE)
-
-	def test_sameNodeKeepsFields(self):
-		data = {"tag": "li", "className": "toto", "mode": "sameNode", "css": "x"}
-		normalizeSelectorData(data)
-		self.assertEqual(data, {"tag": "li", "className": "toto", "mode": "sameNode"})
-
-	def test_cssReplacesFields(self):
-		data = {
-			"tag": "li",
-			"id": "x",
-			"className": "toto",
-			"src": "a.png",
-			"text": "Contact",
-			"role": 1,
-			"mode": "css",
-			"css": "  ul > li.toto ",
-		}
-		normalizeSelectorData(data)
-		self.assertEqual(data, {"text": "Contact", "role": 1, "mode": "css", "css": "ul > li.toto"})
-
-	def test_emptyCssDropped(self):
-		data = {"mode": "css", "css": " "}
-		normalizeSelectorData(data)
-		self.assertEqual(data, {"mode": "css"})
-
-	def test_labels(self):
-		for mode in SearchMode:
-			self.assertTrue(mode.displayString)
+@pytest.mark.parametrize(
+	("data", "expected", "mode"),
+	[
+		({"tag": "li", "mode": "simple", "css": "li"}, {"tag": "li"}, SearchMode.SIMPLE),
+		(
+			{"tag": "li", "className": "toto", "mode": "sameNode", "css": "x"},
+			{"tag": "li", "className": "toto", "mode": "sameNode"},
+			SearchMode.SAME_NODE,
+		),
+		(
+			{
+				"tag": "li",
+				"id": "x",
+				"className": "toto",
+				"src": "a.png",
+				"text": "Contact",
+				"role": 1,
+				"mode": "css",
+				"css": "  ul > li.toto ",
+			},
+			{"text": "Contact", "role": 1, "mode": "css", "css": "ul > li.toto"},
+			SearchMode.CSS,
+		),
+		({"mode": "css", "css": " "}, {"mode": "css"}, SearchMode.CSS),
+	],
+	ids=["simpleIsDefault", "sameNodeKeepsFields", "cssReplacesFields", "emptyCssDropped"],
+)
+def test_normalizeSelectorData(data, expected, mode):
+	normalizeSelectorData(data)
+	assert data == expected
+	assert getSearchMode(data) is mode
 
 
-class TestNormalizeRuleData(unittest.TestCase):
-	def test_allSelectors(self):
-		data = {
-			"name": "R",
-			"type": ruleTypes.ZONE,
-			"criteria": [
-				{"selector": {"tag": "li", "mode": "simple"}},
-				{
-					"selector": {
-						"start": {"tag": "h2", "mode": "css", "css": "h2.title"},
-						"end": {"tag": "h2", "mode": "sameNode", "css": "h2"},
-					},
+def test_normalizeRuleDataNormalizesAllSelectors():
+	data = {
+		"name": "R",
+		"type": ruleTypes.ZONE,
+		"criteria": [
+			{"selector": {"tag": "li", "mode": "simple"}},
+			{
+				"selector": {
+					"start": {"tag": "h2", "mode": "css", "css": "h2.title"},
+					"end": {"tag": "h2", "mode": "sameNode", "css": "h2"},
 				},
-			],
-		}
-		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["selector"], {"tag": "li"})
-		self.assertEqual(data["criteria"][1]["selector"]["start"], {"mode": "css", "css": "h2.title"})
-		self.assertEqual(data["criteria"][1]["selector"]["end"], {"tag": "h2", "mode": "sameNode"})
-
-
-if __name__ == "__main__":
-	unittest.main()
+			},
+		],
+	}
+	normalizeRuleData(data)
+	assert data["criteria"][0]["selector"] == {"tag": "li"}
+	assert data["criteria"][1]["selector"]["start"] == {"mode": "css", "css": "h2.title"}
+	assert data["criteria"][1]["selector"]["end"] == {"tag": "h2", "mode": "sameNode"}

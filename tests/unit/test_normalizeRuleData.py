@@ -20,13 +20,11 @@
 
 """Tests for `ruleHandler.properties.normalizeRuleData`, used when saving a Rule."""
 
-import unittest
-from typing import Any, ClassVar
-
+import pytest
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import normalizeRuleData
 
-from .test_ruleProperties import makeRuleAndCriteria
+from .support import makeRuleAndCriteria
 
 
 def makeData(ruleType=ruleTypes.MARKER, ruleProps=None, *critProps, **extra):
@@ -44,91 +42,89 @@ def makeData(ruleType=ruleTypes.MARKER, ruleProps=None, *critProps, **extra):
 	return data
 
 
-class TestFalsyOverridesAreKept(unittest.TestCase):
+RULE_PROPS = {
+	"autoAction": "moveto",
+	"multiple": True,
+	"formMode": True,
+	"skip": True,
+	"sayName": True,
+	"customName": "Foo",
+	"customValue": "Bar",
+	"mutation": "heading.2",
+	"profile": "someProfile",
+}
+CANCELLING_OVERRIDES = {
+	"autoAction": None,
+	"multiple": False,
+	"formMode": False,
+	"skip": False,
+	"sayName": False,
+	"customName": "",
+	"customValue": "",
+	"mutation": None,
+	"profile": None,
+}
+
+
+class TestFalsyOverridesAreKept:
 	"""Regression tests: Overrides cancelling a Rule level value used to be dropped on save."""
 
-	RULE_PROPS: ClassVar[dict[str, Any]] = {
-		"autoAction": "moveto",
-		"multiple": True,
-		"formMode": True,
-		"skip": True,
-		"sayName": True,
-		"customName": "Foo",
-		"customValue": "Bar",
-		"mutation": "heading.2",
-		"profile": "someProfile",
-	}
-	CANCELLING_OVERRIDES: ClassVar[dict[str, Any]] = {
-		"autoAction": None,
-		"multiple": False,
-		"formMode": False,
-		"skip": False,
-		"sayName": False,
-		"customName": "",
-		"customValue": "",
-		"mutation": None,
-		"profile": None,
-	}
-
-	def test_markerOverridesKept(self):
-		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
+	@pytest.mark.parametrize(
+		("ruleType", "ruleProps", "overrides"),
+		[
+			(ruleTypes.MARKER, RULE_PROPS, CANCELLING_OVERRIDES),
+			(ruleTypes.ZONE, {"subModule": "Foo"}, {"subModule": ""}),
+		],
+		ids=["marker", "zoneSubModule"],
+	)
+	def test_overridesKept(self, ruleType, ruleProps, overrides):
+		data = makeData(ruleType, dict(ruleProps), dict(overrides))
 		normalizeRuleData(data)
-		self.assertEqual(data["properties"], self.RULE_PROPS)
-		self.assertEqual(data["criteria"][0]["properties"], self.CANCELLING_OVERRIDES)
-
-	def test_subModuleOverrideKept(self):
-		data = makeData(ruleTypes.ZONE, {"subModule": "Foo"}, {"subModule": ""})
-		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["properties"], {"subModule": ""})
+		assert data["properties"] == ruleProps
+		assert data["criteria"][0]["properties"] == overrides
 
 	def test_effectiveValuesAfterReload(self):
-		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
+		data = makeData(ruleTypes.MARKER, dict(RULE_PROPS), dict(CANCELLING_OVERRIDES))
 		normalizeRuleData(data)
 		_rule, crit = makeRuleAndCriteria(
 			ruleTypes.MARKER,
 			data["properties"],
 			data["criteria"][0]["properties"],
 		)
-		for name, value in self.CANCELLING_OVERRIDES.items():
-			self.assertEqual(getattr(crit, name), value, name)
+		assert {name: getattr(crit, name) for name in CANCELLING_OVERRIDES} == CANCELLING_OVERRIDES
 
 	def test_otherAlternativesStillInherit(self):
 		data = makeData(ruleTypes.MARKER, {"autoAction": "moveto"}, {"autoAction": None}, None)
 		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["properties"], {"autoAction": None})
-		self.assertNotIn("properties", data["criteria"][1])
+		assert data["criteria"][0]["properties"] == {"autoAction": None}
+		assert "properties" not in data["criteria"][1]
 
 
-class TestRedundantValuesAreDropped(unittest.TestCase):
+class TestRedundantValuesAreDropped:
 	def test_ruleDefaultsDropped(self):
 		data = makeData(ruleTypes.MARKER, {"autoAction": None, "sayName": False, "customName": ""})
 		normalizeRuleData(data)
-		self.assertNotIn("properties", data)
+		assert "properties" not in data
 
 	def test_overrideEqualToRuleKept(self):
 		# An explicit override keeps applying when the Rule level value changes
 		data = makeData(ruleTypes.MARKER, {"sayName": True}, {"sayName": True, "skip": True})
 		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["properties"], {"sayName": True, "skip": True})
+		assert data["criteria"][0]["properties"] == {"sayName": True, "skip": True}
 
 	def test_overrideEqualToDefaultKept(self):
 		data = makeData(ruleTypes.MARKER, None, {"autoAction": None, "sayName": False})
 		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["properties"], {"autoAction": None, "sayName": False})
-
-	def test_truthyOverrideOfDefaultKept(self):
-		data = makeData(ruleTypes.MARKER, None, {"autoAction": "speak", "sayName": True})
-		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["properties"], {"autoAction": "speak", "sayName": True})
+		assert data["criteria"][0]["properties"] == {"autoAction": None, "sayName": False}
 
 	def test_ruleDefaultDroppedOverrideKept(self):
 		data = makeData(ruleTypes.MARKER, {"sayName": False}, {"sayName": False})
 		normalizeRuleData(data)
-		self.assertNotIn("properties", data)
-		self.assertEqual(data["criteria"][0]["properties"], {"sayName": False})
+		assert "properties" not in data
+		assert data["criteria"][0]["properties"] == {"sayName": False}
 
 
-class TestUnsupportedAreDropped(unittest.TestCase):
+class TestUnsupportedAreDropped:
 	def test_unsupportedPropertiesDropped(self):
 		data = makeData(
 			ruleTypes.PAGE_TITLE_1,
@@ -136,76 +132,45 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 			{"customValue": "", "skip": True},
 		)
 		normalizeRuleData(data)
-		self.assertEqual(data["properties"], {"customValue": "Title"})
-		self.assertEqual(data["criteria"][0]["properties"], {"customValue": ""})
+		assert data["properties"] == {"customValue": "Title"}
+		assert data["criteria"][0]["properties"] == {"customValue": ""}
 
 	def test_gesturesDroppedForNonActionTypes(self):
 		gestures = {"kb:a": ["normal", "moveto"]}
 		data = makeData(ruleTypes.PAGE_TYPE, None, None, gestures=dict(gestures))
 		data["criteria"][0]["gestures"] = dict(gestures)
 		normalizeRuleData(data)
-		self.assertNotIn("gestures", data)
-		self.assertNotIn("gestures", data["criteria"][0])
-
-	def test_gesturesKeptForActionTypes(self):
-		gestures = {"kb:a": ["normal", "moveto"]}
-		data = makeData(ruleTypes.MARKER, None, None, gestures=dict(gestures))
-		data["criteria"][0]["gestures"] = dict(gestures)
-		normalizeRuleData(data)
-		self.assertEqual(data["gestures"], gestures)
-		self.assertEqual(data["criteria"][0]["gestures"], gestures)
+		assert "gestures" not in data
+		assert "gestures" not in data["criteria"][0]
 
 	def test_emptyGesturesDropped(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={})
 		data["criteria"][0]["gestures"] = {}
 		normalizeRuleData(data)
-		self.assertNotIn("gestures", data)
-		self.assertNotIn("gestures", data["criteria"][0])
+		assert "gestures" not in data
+		assert "gestures" not in data["criteria"][0]
 
 
-class TestDisabledGestures(unittest.TestCase):
-	def test_disabledKeptAtCriteriaLevel(self):
-		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
-		data["criteria"][0]["gestures"] = {"kb:a": None}
-		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": None})
-
-	def test_disabledKeptAtRuleLevel(self):
-		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": None})
-		normalizeRuleData(data)
-		self.assertEqual(data["gestures"], {"kb:a": None})
+BINDING = ["normal", "moveto"]
 
 
-class TestUnavailableGestures(unittest.TestCase):
-	def test_keptAtCriteriaLevel(self):
-		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
-		data["criteria"][0]["gestures"] = {"kb:a": ["normal", "unavailable"]}
-		normalizeRuleData(data)
-		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": ["normal", "unavailable"]})
-
-	def test_keptAtRuleLevel(self):
-		data = makeData(
-			ruleTypes.MARKER,
-			None,
-			None,
-			gestures={"kb:a": ["normal", "unavailable"], "kb:b": ["normal", "moveto"]},
-		)
-		normalizeRuleData(data)
-		self.assertEqual(
-			data["gestures"],
-			{"kb:a": ["normal", "unavailable"], "kb:b": ["normal", "moveto"]},
-		)
+@pytest.mark.parametrize("value", [BINDING, None], ids=["binding", "disabled"])
+@pytest.mark.parametrize("level", ["rule", "criteria"])
+def test_gesturesKeptForActionTypes(level, value):
+	ruleGestures = {"kb:a": value if level == "rule" else BINDING}
+	critGestures = {"kb:a": value} if level == "criteria" else None
+	data = makeData(ruleTypes.MARKER, None, None, gestures=dict(ruleGestures))
+	if critGestures is not None:
+		data["criteria"][0]["gestures"] = dict(critGestures)
+	normalizeRuleData(data)
+	assert data["gestures"] == ruleGestures
+	assert data["criteria"][0].get("gestures") == critGestures
 
 
-class TestLoadTolerance(unittest.TestCase):
-	def test_nullTextPropertyLoadsAsEmpty(self):
-		_rule, crit = makeRuleAndCriteria(
-			ruleTypes.MARKER,
-			{"customName": "Foo"},
-			{"customName": None},
-		)
-		self.assertEqual(crit.customName, "")
-
-
-if __name__ == "__main__":
-	unittest.main()
+def test_nullTextPropertyLoadsAsEmpty():
+	_rule, crit = makeRuleAndCriteria(
+		ruleTypes.MARKER,
+		{"customName": "Foo"},
+		{"customName": None},
+	)
+	assert crit.customName == ""

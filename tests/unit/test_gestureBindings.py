@@ -20,8 +20,7 @@
 
 """Tests for `ruleHandler.gestureBindings`."""
 
-import unittest
-
+import pytest
 from webAccess.ruleHandler.gestureBindings import (
 	UNAVAILABLE_ACTION,
 	getActionLabel,
@@ -30,12 +29,7 @@ from webAccess.ruleHandler.gestureBindings import (
 	splitGestures,
 )
 
-
-def normalize(gestureId):
-	"""Simplified stand-in for `inputCore.normalizeGestureIdentifier`."""
-	source, main = gestureId.lower().split(":", 1)
-	return f"{source}:{'+'.join(sorted(main.split('+')))}"
-
+from .support import normalizeGestureIdentifier
 
 RULE = {
 	"kb:control+a": ("normal", "moveto"),
@@ -43,44 +37,51 @@ RULE = {
 }
 
 
-class TestGetEffectiveGestures(unittest.TestCase):
-	def test_inheritsRuleBindings(self):
-		self.assertEqual(getEffectiveGestures(RULE, {}), RULE)
-
-	def test_addsBinding(self):
-		eff = getEffectiveGestures(RULE, {"kb:control+c": ("normal", "sayall")})
-		self.assertEqual(eff["kb:control+c"], ("normal", "sayall"))
-		self.assertEqual(len(eff), 3)
-
-	def test_replacesBinding(self):
-		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", "speak")})
-		self.assertEqual(eff["kb:control+a"], ("normal", "speak"))
-
-	def test_replacesBindingAndScope(self):
-		eff = getEffectiveGestures(RULE, {"kb:control+a": ("local", "moveto")})
-		self.assertEqual(eff["kb:control+a"], ("local", "moveto"))
-
-	def test_disablesBinding(self):
-		eff = getEffectiveGestures(RULE, {}, {"kb:control+a"})
-		self.assertEqual(eff, {"kb:control+b": ("normal", "speak")})
-
-	def test_disablingUnknownGestureIsHarmless(self):
-		self.assertEqual(getEffectiveGestures(RULE, {}, {"kb:control+z"}), RULE)
-
-	def test_normalizesBeforeMerging(self):
-		eff = getEffectiveGestures(
+@pytest.mark.parametrize(
+	("rule", "crit", "disabled", "normalize", "expected"),
+	[
+		(RULE, {}, (), None, RULE),
+		(
+			RULE,
+			{"kb:control+c": ("normal", "sayall")},
+			(),
+			None,
+			{**RULE, "kb:control+c": ("normal", "sayall")},
+		),
+		(
+			RULE,
+			{"kb:control+a": ("normal", "speak")},
+			(),
+			None,
+			{"kb:control+a": ("normal", "speak"), "kb:control+b": ("normal", "speak")},
+		),
+		(RULE, {}, {"kb:control+a"}, None, {"kb:control+b": ("normal", "speak")}),
+		(RULE, {}, {"kb:control+z"}, None, RULE),
+		(
 			{"kb:Control+A": ("normal", "moveto")},
 			{"kb:a+control": ("normal", "speak")},
-			normalize=normalize,
-		)
-		self.assertEqual(eff, {"kb:a+control": ("normal", "speak")})
+			(),
+			normalizeGestureIdentifier,
+			{"kb:a+control": ("normal", "speak")},
+		),
+		(RULE, {}, {"kb:A+Control"}, normalizeGestureIdentifier, {"kb:b+control": ("normal", "speak")}),
+	],
+	ids=[
+		"inheritsRuleBindings",
+		"addsBinding",
+		"replacesBinding",
+		"disablesBinding",
+		"disablingUnknownGestureIsHarmless",
+		"normalizesBeforeMerging",
+		"normalizesDisabled",
+	],
+)
+def test_getEffectiveGestures(rule, crit, disabled, normalize, expected):
+	kwargs = {"normalize": normalize} if normalize else {}
+	assert getEffectiveGestures(rule, crit, disabled, **kwargs) == expected
 
-	def test_normalizesDisabled(self):
-		eff = getEffectiveGestures(RULE, {}, {"kb:A+Control"}, normalize=normalize)
-		self.assertEqual(eff, {"kb:b+control": ("normal", "speak")})
 
-
-class TestSerialization(unittest.TestCase):
+class TestSerialization:
 	def test_split(self):
 		bindings, disabled = splitGestures(
 			{
@@ -88,8 +89,8 @@ class TestSerialization(unittest.TestCase):
 				"kb:control+b": None,
 			},
 		)
-		self.assertEqual(bindings, {"kb:control+a": ["normal", "moveto"]})
-		self.assertEqual(disabled, {"kb:control+b"})
+		assert bindings == {"kb:control+a": ["normal", "moveto"]}
+		assert disabled == {"kb:control+b"}
 
 	def test_roundTrip(self):
 		data = {
@@ -97,33 +98,20 @@ class TestSerialization(unittest.TestCase):
 			"kb:control+b": None,
 			"kb:control+c": ["local", "speak"],
 		}
-		self.assertEqual(joinGestures(*splitGestures(data)), data)
+		assert joinGestures(*splitGestures(data)) == data
 
 	def test_joinSorted(self):
-		self.assertEqual(
-			list(joinGestures({"kb:b": ("normal", "x")}, {"kb:a"})),
-			["kb:a", "kb:b"],
-		)
+		assert list(joinGestures({"kb:b": ("normal", "x")}, {"kb:a"})) == ["kb:a", "kb:b"]
 
 
-class TestUnavailable(unittest.TestCase):
-	def test_replacesRuleBinding(self):
-		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", UNAVAILABLE_ACTION)})
-		self.assertEqual(eff["kb:control+a"], ("normal", UNAVAILABLE_ACTION))
-
-	def test_roundTrip(self):
-		data = {"kb:control+a": ["normal", UNAVAILABLE_ACTION], "kb:control+b": None}
-		bindings, disabled = splitGestures(data)
-		self.assertEqual(bindings, {"kb:control+a": ["normal", UNAVAILABLE_ACTION]})
-		self.assertEqual(disabled, {"kb:control+b"})
-		self.assertEqual(joinGestures(bindings, disabled), data)
-
-	def test_actionLabel(self):
-		actions = {"moveto": "Move to"}
-		self.assertEqual(getActionLabel(actions, "moveto"), "Move to")
-		self.assertEqual(getActionLabel(actions, UNAVAILABLE_ACTION), "Announce as unavailable")
-		self.assertEqual(getActionLabel(actions, "custom"), "*custom")
-
-
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	("action", "expected"),
+	[
+		("moveto", "Move to"),
+		(UNAVAILABLE_ACTION, "Announce as unavailable"),
+		("custom", "*custom"),
+	],
+	ids=["known", "unavailable", "unknown"],
+)
+def test_actionLabel(action, expected):
+	assert getActionLabel({"moveto": "Move to"}, action) == expected

@@ -21,19 +21,11 @@
 """The node trees must be freed by reference counting alone, without being torn down."""
 
 import gc
-import unittest
 import weakref
 
-from .test_updateThrottle import _loadNodeHandlerModule
+import pytest
 
-
-class FakeTextInfo:
-	def _normalizeControlField(self, attrs):
-		field = dict(attrs)
-		field.setdefault("role", "section")
-		field.setdefault("states", set())
-		return field
-
+from .support import FakeTextInfo
 
 XML = (
 	'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
@@ -43,30 +35,21 @@ XML = (
 )
 
 
-class TestNodeTreeRelease(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.nh, cls._cleanup = _loadNodeHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def test_treeIsFreedWithoutCycleCollection(self):
-		gcEnabled = gc.isenabled()
-		gc.disable()
-		try:
-			mgr = self.nh.NodeManager(None)
-			mgr.info = FakeTextInfo()
-			root = mgr.parseXML(XML)
-			leaf = root.children[1].children[0]
-			refs = [weakref.ref(root), weakref.ref(leaf)]
-			del root, leaf
-			self.assertEqual([ref() for ref in refs], [None, None])
-		finally:
-			if gcEnabled:
-				gc.enable()
+@pytest.fixture
+def gcDisabled():
+	gcEnabled = gc.isenabled()
+	gc.disable()
+	yield
+	if gcEnabled:
+		gc.enable()
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.usefixtures("gcDisabled")
+def test_treeIsFreedWithoutCycleCollection(nodeHandler):
+	mgr = nodeHandler.NodeManager(None)
+	mgr.info = FakeTextInfo()
+	root = mgr.parseXML(XML)
+	leaf = root.children[1].children[0]
+	refs = [weakref.ref(root), weakref.ref(leaf)]
+	del root, leaf
+	assert [ref() for ref in refs] == [None, None]

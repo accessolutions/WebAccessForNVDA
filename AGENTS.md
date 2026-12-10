@@ -32,7 +32,7 @@ sub-modules to them.
 | `profiles.py` | NVDA configuration profiles embedded in web modules |
 | `webAppScheduler.py`, `updateThrottle.py` | Background analysis thread and throttling of document updates |
 | `gui/` | wxPython dialogs: rule manager and editors, web module editor, inspector, settings |
-| `tests/unit/` | Unit tests, run without NVDA (see `tests/unit/__init__.py`) |
+| `tests/unit/` | Unit tests, run without NVDA (see `tests/unit/conftest.py`) |
 
 ## Environment
 
@@ -133,9 +133,13 @@ Web modules are JSON files. When changing their structure or the meaning of a fi
 
 - Run `uv run pytest` before committing. The whole suite must pass.
 - Add unit tests for any change in code that can run without NVDA (matching, selectors,
-  expressions, data recovery, rule properties…), following the patterns and stubs of
-  `tests/unit/__init__.py`.
-- A test module that installs stubs in `sys.modules` must remove them, including when its
-  `setUpModule` fails.
+  expressions, data recovery, rule properties…). Write plain pytest functions with `assert`,
+  `parametrize` for tables of cases, and the fixtures of `tests/unit/conftest.py` (`ruleHandler`
+  and `nodeHandler` load these modules with NVDA stubs) and helpers of `tests/unit/support.py`.
+  Do not import from another test module.
+- Register stubs in `sys.modules` only through the `stubs` fixture or `monkeypatch`, so that they
+  are removed after the test module.
+- A test must exercise the add-on code: do not test a stub, the standard library, or restate a
+  trivial implementation.
 - Changes depending on NVDA at runtime (overlay, threading, GUI) cannot be unit tested: say so,
   and list what needs a manual test in NVDA.

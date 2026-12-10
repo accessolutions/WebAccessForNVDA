@@ -20,33 +20,19 @@
 
 """Tests for `RuleManager.update`."""
 
-import unittest
 from unittest.mock import Mock
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
+from .support import DummyObj
 
 
-class TestRedundantUpdate(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def test_keepsPendingAutoActionCheck(self):
-		webModule = _DummyObj(name="TestModule", layers=[])
-		mgr = self.rh.RuleManager(webModule)
-		nodeManager = _DummyObj(isReady=True, identifier=1)
-		mgr.nodeManagerIdentifier = 1
-		timer = Mock()
-		mgr.timerCheckAutoAction = timer
-		self.assertFalse(mgr.update(nodeManager))
-		timer.cancel.assert_not_called()
-		self.assertIs(mgr.timerCheckAutoAction, timer)
-		self.assertTrue(mgr._ready)
-
-
-if __name__ == "__main__":
-	unittest.main()
+def test_keepsPendingAutoActionCheck(ruleHandler):
+	webModule = DummyObj(name="TestModule", layers=[])
+	mgr = ruleHandler.RuleManager(webModule)
+	nodeManager = DummyObj(isReady=True, identifier=1)
+	mgr.nodeManagerIdentifier = 1
+	timer = Mock()
+	mgr.timerCheckAutoAction = timer
+	assert not mgr.update(nodeManager)
+	timer.cancel.assert_not_called()
+	assert mgr.timerCheckAutoAction is timer
+	assert mgr._ready

@@ -20,43 +20,14 @@
 
 """Tests for `cssSelectors`."""
 
-import unittest
-
+import pytest
 from webAccess.cssSelectors import CssSyntaxError, Nth, compileSelector, parseNth
 
-
-class Node:
-	def __init__(self, *children):
-		self.parent = None
-		self.children = list(children)
-		for child in children:
-			child.parent = self
+from .support import Elem, Format, Text, walkElements
 
 
-class Elem(Node):
-	def __init__(self, tag, *children, id=None, cls=None, src=None, **attrs):
-		super().__init__(*children)
-		self.tag = tag
-		self.id = id
-		self.className = cls
-		self.src = src
-		self.control = {f"IAccessible2::attribute_{k.replace('_', '-')}": v for k, v in attrs.items()}
-
-	def __repr__(self):
-		return f"<{self.tag}#{self.id}.{self.className}>"
-
-
-class Text(Node):
-	def __init__(self, text):
-		super().__init__()
-		self.text = text
-
-
-class Format(Node):
-	"""A formatting node, transparent for CSS."""
-
-
-def build():
+@pytest.fixture(scope="module")
+def tree():
 	"""
 	<body id="body">
 	  <nav id="nav">
@@ -76,7 +47,7 @@ def build():
 	  </div>
 	</body>
 	"""
-	tree = Elem(
+	return Elem(
 		"body",
 		Elem(
 			"nav",
@@ -112,196 +83,200 @@ def build():
 		),
 		id="body",
 	)
-	return tree
 
 
-def walk(node):
-	if hasattr(node, "control"):
-		yield node
-	for child in node.children:
-		yield from walk(child)
+def select(tree, selector):
+	compiled = compileSelector(selector)
+	return [node.id for node in walkElements(tree) if compiled(node)]
 
 
-class Base(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.tree = build()
-
-	def select(self, selector):
-		compiled = compileSelector(selector)
-		return [node.id for node in walk(self.tree) if compiled(node)]
-
-	def assertSelects(self, selector, ids):
-		self.assertEqual(self.select(selector), ids, selector)
+def selectorCases(*cases):
+	return pytest.mark.parametrize(("selector", "expected"), cases, ids=[selector for selector, _ in cases])
 
 
-class TestSimpleSelectors(Base):
-	def test_type(self):
-		self.assertSelects("li", ["li1", "li2", "li3", "li4", "li5"])
-		self.assertSelects("LI", ["li1", "li2", "li3", "li4", "li5"])
-
-	def test_universal(self):
-		self.assertEqual(len(self.select("*")), 15)
-
-	def test_id(self):
-		self.assertSelects("#main", ["main"])
-		self.assertSelects("div#main", ["main"])
-		self.assertSelects("p#main", [])
-
-	def test_class(self):
-		self.assertSelects(".toto", ["li2", "li4", "main"])
-		self.assertSelects("li.toto", ["li2", "li4"])
-		self.assertSelects(".item.toto", ["li2", "li4"])
-		self.assertSelects(".TOTO", [])
-
-	def test_attributes(self):
-		self.assertSelects("[href]", ["a1", "a2"])
-		self.assertSelects("[href='/news']", ["a2"])
-		self.assertSelects('[href="/news"]', ["a2"])
-		self.assertSelects("[href^='/h']", ["a1"])
-		self.assertSelects("[href$=ws]", ["a2"])
-		self.assertSelects("[href*=e]", ["a1", "a2"])
-		self.assertSelects("[class~=item]", ["li1", "li2", "li3", "li4"])
-		self.assertSelects("[class~=ite]", [])
-		self.assertSelects("[lang|=en]", ["a2"])
-		self.assertSelects("[lang|=en-US]", ["a2"])
-		self.assertSelects("[href='/NEWS' i]", ["a2"])
-		self.assertSelects("[href='/NEWS']", [])
-		self.assertSelects("[id=li1]", ["li1"])
-		self.assertSelects("[href^='']", [])
-
-
-class TestCombinators(Base):
-	def test_descendant(self):
-		self.assertSelects("nav a", ["a1", "a2"])
-		self.assertSelects("#main li", ["li5"])
-		self.assertSelects("body li", ["li1", "li2", "li3", "li4", "li5"])
-
-	def test_child(self):
-		self.assertSelects("ul > li", ["li1", "li2", "li3", "li4"])
-		self.assertSelects("nav > li", [])
-		self.assertSelects("li > a.active", ["a1"])
-
-	def test_childThroughFormattingNode(self):
-		self.assertSelects("ul > li.last", ["li4"])
-
-	def test_siblings(self):
-		self.assertSelects("h2 + p", ["p1"])
-		self.assertSelects("h2 ~ p", ["p1", "p2"])
-		self.assertSelects("li.first + li", ["li2"])
-		self.assertSelects("li.first ~ li", ["li2", "li3", "li4"])
-
-	def test_mixed(self):
-		self.assertSelects("nav ul > li.toto > a", ["a2"])
-		self.assertSelects("body > div > h2 + p", ["p1"])
-
-	def test_spacesAroundCombinators(self):
-		self.assertSelects("ul>li.toto", ["li2", "li4"])
-		self.assertSelects("  ul  >  li.toto  ", ["li2", "li4"])
-
-	def test_list(self):
-		self.assertSelects("h2, p#p1", ["h2", "p1"])
+@selectorCases(
+	# Type
+	("li", ["li1", "li2", "li3", "li4", "li5"]),
+	("LI", ["li1", "li2", "li3", "li4", "li5"]),
+	# Universal
+	(
+		"*",
+		[
+			"body",
+			"nav",
+			"menu",
+			"li1",
+			"a1",
+			"li2",
+			"a2",
+			"li3",
+			"s3",
+			"li4",
+			"main",
+			"h2",
+			"p1",
+			"p2",
+			"li5",
+		],
+	),
+	# ID
+	("#main", ["main"]),
+	("div#main", ["main"]),
+	("p#main", []),
+	# Class
+	(".toto", ["li2", "li4", "main"]),
+	("li.toto", ["li2", "li4"]),
+	(".item.toto", ["li2", "li4"]),
+	(".TOTO", []),
+	# Attributes
+	("[href]", ["a1", "a2"]),
+	("[href='/news']", ["a2"]),
+	('[href="/news"]', ["a2"]),
+	("[href^='/h']", ["a1"]),
+	("[href$=ws]", ["a2"]),
+	("[href*=e]", ["a1", "a2"]),
+	("[class~=item]", ["li1", "li2", "li3", "li4"]),
+	("[class~=ite]", []),
+	("[lang|=en]", ["a2"]),
+	("[lang|=en-US]", ["a2"]),
+	("[href='/NEWS' i]", ["a2"]),
+	("[href='/NEWS']", []),
+	("[id=li1]", ["li1"]),
+	("[href^='']", []),
+)
+def test_simpleSelectors(tree, selector, expected):
+	assert select(tree, selector) == expected
 
 
-class TestPseudoClasses(Base):
-	def test_structural(self):
-		self.assertSelects("li:first-child", ["li1"])
-		self.assertSelects("li:last-child", ["li4", "li5"])
-		self.assertSelects("a:only-child", ["a1", "a2"])
-		self.assertSelects("p:first-of-type", ["p1"])
-		self.assertSelects("p:last-of-type", ["p2"])
-		self.assertSelects("h2:only-of-type", ["h2"])
-		self.assertSelects("body:root", ["body"])
-		self.assertSelects("li:empty", ["li4", "li5"])
-		self.assertSelects("p:empty", ["p2"])
-
-	def test_nth(self):
-		self.assertSelects("ul > li:nth-child(2)", ["li2"])
-		self.assertSelects("ul > li:nth-child(odd)", ["li1", "li3"])
-		self.assertSelects("ul > li:nth-child(even)", ["li2", "li4"])
-		self.assertSelects("ul > li:nth-child(2n+1)", ["li1", "li3"])
-		self.assertSelects("ul > li:nth-child(-n+2)", ["li1", "li2"])
-		self.assertSelects("ul > li:nth-last-child(1)", ["li4"])
-		self.assertSelects("p:nth-of-type(2)", ["p2"])
-		self.assertSelects("p:nth-last-of-type(2)", ["p1"])
-
-	def test_logical(self):
-		self.assertSelects("ul > li:not(.toto)", ["li1", "li3"])
-		self.assertSelects("li:not(.toto, .first)", ["li3", "li5"])
-		self.assertSelects(":is(h2, p):not(:empty)", ["h2", "p1"])
-		self.assertSelects("li:where(.first)", ["li1"])
-
-	def test_has(self):
-		self.assertSelects("li:has(> a.active)", ["li1"])
-		self.assertSelects("li:has(a)", ["li1", "li2"])
-		self.assertSelects("ul:has(> li.toto)", ["menu"])
-		self.assertSelects("h2:has(+ p)", ["h2"])
-		self.assertSelects("h2:has(~ li)", ["h2"])
-		self.assertSelects("div:has(> h2 + p)", ["main"])
-		self.assertSelects("li:has(span, a.active)", ["li1", "li3"])
+@selectorCases(
+	# Descendant
+	("nav a", ["a1", "a2"]),
+	("#main li", ["li5"]),
+	("body li", ["li1", "li2", "li3", "li4", "li5"]),
+	# Child
+	("ul > li", ["li1", "li2", "li3", "li4"]),
+	("nav > li", []),
+	("li > a.active", ["a1"]),
+	# Child through a formatting node
+	("ul > li.last", ["li4"]),
+	# Siblings
+	("h2 + p", ["p1"]),
+	("h2 ~ p", ["p1", "p2"]),
+	("li.first + li", ["li2"]),
+	("li.first ~ li", ["li2", "li3", "li4"]),
+	# Mixed
+	("nav ul > li.toto > a", ["a2"]),
+	("body > div > h2 + p", ["p1"]),
+	# Spaces around combinators
+	("ul>li.toto", ["li2", "li4"]),
+	("  ul  >  li.toto  ", ["li2", "li4"]),
+	# List
+	("h2, p#p1", ["h2", "p1"]),
+)
+def test_combinators(tree, selector, expected):
+	assert select(tree, selector) == expected
 
 
-class TestParsing(unittest.TestCase):
-	def test_nth(self):
-		self.assertEqual(parseNth("odd"), Nth(2, 1))
-		self.assertEqual(parseNth("even"), Nth(2, 0))
-		self.assertEqual(parseNth("3"), Nth(0, 3))
-		self.assertEqual(parseNth("n"), Nth(1, 0))
-		self.assertEqual(parseNth("-n+3"), Nth(-1, 3))
-		self.assertEqual(parseNth("2n + 1"), Nth(2, 1))
-		self.assertEqual(parseNth("+3n-2"), Nth(3, -2))
-
-	def test_escapes(self):
-		node = Elem("div", cls="md:flex")
-		self.assertTrue(compileSelector(r".md\:flex")(node))
-
-	def test_hexEscapes(self):
-		# As generated by browsers for IDs starting with a digit
-		node = Elem("div", id="123", cls="a b")
-		self.assertTrue(compileSelector(r"#\31 23")(node))
-		self.assertTrue(compileSelector(r"#\00003123")(node))
-		self.assertTrue(compileSelector(r"div#\31 23.a")(node))
-		self.assertTrue(compileSelector(r"[id='\31 23']")(node))
-
-	def test_errors(self):
-		for selector in (
-			"",
-			" ",
-			"ul >",
-			"> li",
-			"ul,",
-			"li:hover",
-			"p::before",
-			"[href",
-			"[href=]",
-			"[href=='x']",
-			"li:nth-child(foo)",
-			"li:not(",
-			"li:not(.a",
-			"svg|a",
-			"#",
-			".",
-			"li $",
-			"'x'",
-			"[href='x]",
-		):
-			with self.assertRaises(CssSyntaxError, msg=selector):
-				compileSelector(selector)
-
-	def test_errorPosition(self):
-		with self.assertRaises(CssSyntaxError) as ctx:
-			compileSelector("ul > li:hover")
-		self.assertEqual(ctx.exception.position, 7)
-
-	def test_textAndFormattingNodesNeverMatch(self):
-		self.assertFalse(compileSelector("*")(Text("x")))
-		self.assertFalse(compileSelector("*")(Format()))
-
-	def test_attributeFlagWhitespace(self):
-		node = Elem("button", type="SUBMIT")
-		self.assertTrue(compileSelector("[type=submit i\t]")(node))
-		self.assertTrue(compileSelector("[type=submit i\n]")(node))
+@selectorCases(
+	# Structural
+	("li:first-child", ["li1"]),
+	("li:last-child", ["li4", "li5"]),
+	("a:only-child", ["a1", "a2"]),
+	("p:first-of-type", ["p1"]),
+	("p:last-of-type", ["p2"]),
+	("h2:only-of-type", ["h2"]),
+	("body:root", ["body"]),
+	("li:empty", ["li4", "li5"]),
+	("p:empty", ["p2"]),
+	# Nth
+	("ul > li:nth-child(2)", ["li2"]),
+	("ul > li:nth-child(odd)", ["li1", "li3"]),
+	("ul > li:nth-child(even)", ["li2", "li4"]),
+	("ul > li:nth-child(2n+1)", ["li1", "li3"]),
+	("ul > li:nth-child(-n+2)", ["li1", "li2"]),
+	("ul > li:nth-last-child(1)", ["li4"]),
+	("p:nth-of-type(2)", ["p2"]),
+	("p:nth-last-of-type(2)", ["p1"]),
+	# Logical
+	("ul > li:not(.toto)", ["li1", "li3"]),
+	("li:not(.toto, .first)", ["li3", "li5"]),
+	(":is(h2, p):not(:empty)", ["h2", "p1"]),
+	("li:where(.first)", ["li1"]),
+	# Relational
+	("li:has(> a.active)", ["li1"]),
+	("li:has(a)", ["li1", "li2"]),
+	("ul:has(> li.toto)", ["menu"]),
+	("h2:has(+ p)", ["h2"]),
+	("h2:has(~ li)", ["h2"]),
+	("div:has(> h2 + p)", ["main"]),
+	("li:has(span, a.active)", ["li1", "li3"]),
+)
+def test_pseudoClasses(tree, selector, expected):
+	assert select(tree, selector) == expected
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	("text", "expected"),
+	[
+		("odd", Nth(2, 1)),
+		("even", Nth(2, 0)),
+		("3", Nth(0, 3)),
+		("n", Nth(1, 0)),
+		("-n+3", Nth(-1, 3)),
+		("2n + 1", Nth(2, 1)),
+		("+3n-2", Nth(3, -2)),
+	],
+)
+def test_parseNth(text, expected):
+	assert parseNth(text) == expected
+
+
+@pytest.mark.parametrize("selector", [r"#\31 23", r"#\00003123", r"div#\31 23.a", r"[id='\31 23']"])
+def test_hexEscapes(selector):
+	# As generated by browsers for IDs starting with a digit
+	assert compileSelector(selector)(Elem("div", id="123", cls="a b"))
+
+
+@pytest.mark.parametrize(
+	"selector",
+	[
+		pytest.param("", id="empty"),
+		pytest.param(" ", id="blank"),
+		"ul >",
+		"> li",
+		"ul,",
+		"li:hover",
+		"p::before",
+		"[href",
+		"[href=]",
+		"[href=='x']",
+		"li:nth-child(foo)",
+		"li:not(",
+		"li:not(.a",
+		"svg|a",
+		"#",
+		".",
+		"li $",
+		"'x'",
+		"[href='x]",
+	],
+)
+def test_errors(selector):
+	with pytest.raises(CssSyntaxError):
+		compileSelector(selector)
+
+
+def test_errorPosition():
+	with pytest.raises(CssSyntaxError) as excinfo:
+		compileSelector("ul > li:hover")
+	assert excinfo.value.position == 7
+
+
+def test_textAndFormattingNodesNeverMatch():
+	assert not compileSelector("*")(Text("x"))
+	assert not compileSelector("*")(Format())
+
+
+@pytest.mark.parametrize("whitespace", ["\t", "\n"], ids=["tab", "newline"])
+def test_attributeFlagWhitespace(whitespace):
+	assert compileSelector(f"[type=submit i{whitespace}]")(Elem("button", type="SUBMIT"))

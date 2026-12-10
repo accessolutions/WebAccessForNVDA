@@ -20,61 +20,42 @@
 
 """Tests for the control mutations applied by `RuleManager.update`."""
 
-import unittest
-from unittest.mock import patch
+import pytest
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
-
-
-class TestControlMutationUpdate(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def _update(self, mutation):
-		webModule = _DummyObj(name="TestModule", layers=[])
-		mgr = self.rh.RuleManager(webModule)
-		rule = self.rh.Rule(
-			mgr,
-			{
-				"name": "R",
-				"type": "marker",
-				"properties": {"mutation": mutation},
-				"criteria": [{"selector": {}}],
-			},
-		)
-		node = _DummyObj(offset=10, size=5, controlIdentifier=(1, 1))
-		result = rule.createResult(rule.criteria[0], node, None, 0)
-		mgr.getActiveRules = lambda: [rule]
-		nodeManager = _DummyObj(isReady=True, identifier=1, treeInterceptor=None)
-		errors = []
-		with (
-			patch.object(rule, "getResults", return_value=[result]),
-			patch.object(mgr.subModules, "update", lambda: None),
-			patch.object(self.rh.threading, "Timer"),
-			patch.object(mgr, "reportRuleError", lambda rule, msg, **kw: errors.append(msg)),
-			patch.object(self.rh, "webAppScheduler", _DummyObj(scheduler=_DummyObj(send=lambda **kw: None))),
-		):
-			updated = mgr.update(nodeManager)
-		return mgr, updated, errors
-
-	def test_unknownMutationSkipped(self):
-		mgr, updated, errors = self._update("bogus")
-		self.assertTrue(updated)
-		self.assertTrue(mgr._ready)
-		self.assertFalse(mgr.hasMutatedControls)
-		self.assertEqual(len(errors), 1)
-
-	def test_knownMutationApplied(self):
-		mgr, updated, errors = self._update("button")
-		self.assertTrue(updated)
-		self.assertTrue(mgr.hasMutatedControls)
-		self.assertEqual(errors, [])
+from .support import DummyObj
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	("mutation", "mutated", "errorCount"),
+	[("bogus", False, 1), ("button", True, 0)],
+	ids=["unknownMutationSkipped", "knownMutationApplied"],
+)
+def test_controlMutationUpdate(ruleHandler, monkeypatch, mutation, mutated, errorCount):
+	webModule = DummyObj(name="TestModule", layers=[])
+	mgr = ruleHandler.RuleManager(webModule)
+	rule = ruleHandler.Rule(
+		mgr,
+		{
+			"name": "R",
+			"type": "marker",
+			"properties": {"mutation": mutation},
+			"criteria": [{"selector": {}}],
+		},
+	)
+	node = DummyObj(offset=10, size=5, controlIdentifier=(1, 1))
+	result = rule.createResult(rule.criteria[0], node, None, 0)
+	mgr.getActiveRules = lambda: [rule]
+	nodeManager = DummyObj(isReady=True, identifier=1, treeInterceptor=None)
+	errors = []
+	monkeypatch.setattr(rule, "getResults", lambda: [result])
+	monkeypatch.setattr(mgr.subModules, "update", lambda: None)
+	monkeypatch.setattr(mgr, "reportRuleError", lambda rule, msg, **kw: errors.append(msg))
+	monkeypatch.setattr(
+		ruleHandler,
+		"webAppScheduler",
+		DummyObj(scheduler=DummyObj(send=lambda **kw: None)),
+	)
+	assert mgr.update(nodeManager)
+	assert mgr._ready
+	assert mgr.hasMutatedControls is mutated
+	assert len(errors) == errorCount

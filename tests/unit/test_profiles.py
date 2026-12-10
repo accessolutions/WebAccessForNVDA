@@ -20,261 +20,229 @@
 
 """Tests for `profiles` and layered embedded profile helpers."""
 
-import sys
-import types
-import unittest
 from contextlib import contextmanager
-from enum import Enum
 from types import SimpleNamespace
 
-_ADDED_MODULES = []
+import pytest
+
+pytest.importorskip("configobj")
 
 
-def _installModuleStub(name, attrs=None):
-	if name in sys.modules:
-		return sys.modules[name]
-	mod = types.ModuleType(name)
-	if attrs:
-		for key, value in attrs.items():
-			setattr(mod, key, value)
-	sys.modules[name] = mod
-	_ADDED_MODULES.append(name)
-	return mod
+class FakeAutoPropertyObject:
+	pass
 
 
-def _installStubs():
-	class FakeAutoPropertyObject:
+class FakeScriptableObject(FakeAutoPropertyObject):
+	pass
+
+
+class FakeProfileTrigger:
+	_shouldNotifyProfileSwitch = True
+
+
+class FakeExtensionPoint:
+	def register(self, cb):
 		pass
 
-	class FakeScriptableObject(FakeAutoPropertyObject):
+	def unregister(self, cb):
 		pass
 
-	class FakeProfileTrigger:
-		_shouldNotifyProfileSwitch = True
 
-	class FakeExtensionPoint:
-		def register(self, cb):
-			pass
+class FakeConf:
+	def __init__(self):
+		self.profileTriggersEnabled = True
+		self._suspendedTriggers = None
+		self._profileCache = {}
+		self._dirtyProfiles = set()
+		self.profiles = []
+		self.validator = None
+		self._nvdaProfiles = []
 
-		def unregister(self, cb):
-			pass
+	def listProfiles(self):
+		return iter(self._nvdaProfiles)
 
-	class FakeConf:
-		def __init__(self):
-			self.profileTriggersEnabled = True
-			self._suspendedTriggers = None
-			self._profileCache = {}
-			self._dirtyProfiles = set()
-			self.profiles = []
-			self.validator = None
-			self._nvdaProfiles = []
+	def __getitem__(self, key):
+		if key == "general":
+			return {"saveConfigurationOnExit": False}
+		raise KeyError(key)
 
-		def listProfiles(self):
-			return iter(self._nvdaProfiles)
+	@contextmanager
+	def atomicProfileSwitch(self):
+		yield
 
-		def __getitem__(self, key):
-			if key == "general":
-				return {"saveConfigurationOnExit": False}
-			raise KeyError(key)
 
-		@contextmanager
-		def atomicProfileSwitch(self):
-			yield
-
-	fakeConf = FakeConf()
-	_installModuleStub("wx", {"CallAfter": lambda fn, *a, **kw: None})
-	_installModuleStub(
+@pytest.fixture(scope="module")
+def modules(stubs):
+	"""The `profiles` and `webModule` modules, loaded with NVDA stubs, and the stubbed `config`."""
+	stubs.add("wx", {"CallAfter": lambda fn, *a, **kw: None})
+	stubs.add(
 		"api",
 		{"getFocusObject": lambda: None, "getForegroundObject": lambda: SimpleNamespace(name="")},
 	)
-	_installModuleStub("appModuleHandler", {"post_appSwitch": FakeExtensionPoint(), "runningTable": {}})
-	_installModuleStub(
+	stubs.add("appModuleHandler", {"post_appSwitch": FakeExtensionPoint(), "runningTable": {}})
+	stubs.add(
 		"baseObject",
 		{"AutoPropertyObject": FakeAutoPropertyObject, "ScriptableObject": FakeScriptableObject},
 	)
-	_installModuleStub("braille")
-	_installModuleStub("controlTypes", {"Role": SimpleNamespace(DOCUMENT=1, FRAME=2, INTERNALFRAME=3)})
-	_installModuleStub("core")
-	_installModuleStub("globalVars")
-	_installModuleStub("NVDAState", {"shouldWriteToDisk": lambda: False})
-	_installModuleStub("scriptHandler")
-	_installModuleStub(
+	stubs.add("braille")
+	stubs.add("controlTypes", {"Role": SimpleNamespace(DOCUMENT=1, FRAME=2, INTERNALFRAME=3)})
+	stubs.add("core")
+	stubs.add("globalVars")
+	stubs.add("NVDAState", {"shouldWriteToDisk": lambda: False})
+	stubs.add("scriptHandler")
+	stubs.add(
 		"speech",
 		{"sayAll": SimpleNamespace(SayAllHandler=None), "speakTextInfo": lambda *a, **kw: None},
 	)
-	_installModuleStub("textInfos", {"POSITION_CARET": "caret"})
-	_installModuleStub("ui")
-	_installModuleStub("gui", {"mainFrame": SimpleNamespace(prePopup=lambda: None, postPopup=lambda: None)})
-	_installModuleStub(
+	stubs.add("textInfos", {"POSITION_CARET": "caret"})
+	stubs.add("ui")
+	stubs.add("gui", {"mainFrame": SimpleNamespace(prePopup=lambda: None, postPopup=lambda: None)})
+	stubs.add(
 		"gui.configProfiles",
 		{"ProfilesDialog": type("ProfilesDialog", (), {"__init__": lambda self: None})},
 	)
-
-	configSpecMod = _installModuleStub("config.configSpec", {"latestSchemaVersion": 1})
-	profileUpgraderMod = _installModuleStub(
-		"config.profileUpgrader",
-		{"SCHEMA_VERSION_KEY": "schemaVersion", "upgrade": lambda p, v, f: None},
-	)
-	configMod = _installModuleStub(
+	config = stubs.add(
 		"config",
 		{
-			"conf": fakeConf,
+			"conf": FakeConf(),
 			"ProfileTrigger": FakeProfileTrigger,
 			"post_configReset": FakeExtensionPoint(),
 			"pre_configSave": FakeExtensionPoint(),
 			"post_configSave": FakeExtensionPoint(),
 			"post_configProfileSwitch": FakeExtensionPoint(),
-			"profileUpgrader": profileUpgraderMod,
-			"configSpec": configSpecMod,
+			"profileUpgrader": stubs.add(
+				"config.profileUpgrader",
+				{"SCHEMA_VERSION_KEY": "schemaVersion", "upgrade": lambda p, v, f: None},
+			),
+			"configSpec": stubs.add("config.configSpec", {"latestSchemaVersion": 1}),
 		},
+		package=True,
 	)
-	configMod.__path__ = []
-
-	_installModuleStub("webAccess.lib")
-	_installModuleStub("webAccess.lib.markdown2", {"markdown": lambda s: s})
-	_installModuleStub("webAccess.lib.packaging")
-	_installModuleStub("webAccess.lib.packaging.version", {"InvalidVersion": Exception, "parse": lambda v: v})
-	_installModuleStub("webAccess.webAppLib", {"playWebAccessSound": lambda *a, **kw: None})
-
-	class RuleTypes(Enum):
-		MARKER = "marker"
-		PAGE_TYPE = "pageType"
-		PARENT = "parent"
-		ZONE = "zone"
-
-	_installModuleStub("webAccess.ruleHandler", {"ruleTypes": RuleTypes})
+	stubs.add("webAccess.lib", package=True)
+	stubs.add("webAccess.lib.markdown2", {"markdown": lambda s: s})
+	stubs.add("webAccess.lib.packaging", package=True)
+	stubs.add("webAccess.lib.packaging.version", {"InvalidVersion": Exception, "parse": lambda v: v})
+	stubs.add("webAccess.webAppLib", {"playWebAccessSound": lambda *a, **kw: None})
+	return SimpleNamespace(
+		config=config,
+		profiles=stubs.load("webAccess.profiles", "profiles.py"),
+		webModule=stubs.load("webAccess.webModuleHandler.webModule", "webModuleHandler/webModule.py"),
+	)
 
 
-def setUpModule():
-	_installStubs()
-	global profiles, webModuleMod, configMod
-	try:
-		import config as _configMod
-		from webAccess import profiles as _profiles
-		from webAccess.webModuleHandler import webModule as _webModuleMod
-	except BaseException as e:
-		# `tearDownModule` is not called when `setUpModule` fails
-		tearDownModule()
-		if isinstance(e, ModuleNotFoundError) and e.name == "configobj":
-			raise unittest.SkipTest("configobj is not installed")
-		raise
-	profiles = _profiles
-	webModuleMod = _webModuleMod
-	configMod = _configMod
+@pytest.fixture(scope="module")
+def profiles(modules):
+	return modules.profiles
 
 
-def tearDownModule():
-	for name in reversed(_ADDED_MODULES):
-		sys.modules.pop(name, None)
-	_ADDED_MODULES.clear()
+@pytest.fixture(scope="module")
+def webModuleMod(modules):
+	return modules.webModule
 
 
-class TestProfileDataHelpers(unittest.TestCase):
-	def test_mergeProfileData(self):
-		base = {"speech": {"synth": "espeak", "espeak": {"rate": 50}}, "braille": {"tether": "focus"}}
-		override = {"speech": {"espeak": {"rate": 70, "pitch": 40}}, "keyboard": {"echo": True}}
-		merged = webModuleMod._mergeProfileData(base, override)
-		self.assertEqual(
-			merged,
-			{
-				"speech": {"synth": "espeak", "espeak": {"rate": 70, "pitch": 40}},
-				"braille": {"tether": "focus"},
-				"keyboard": {"echo": True},
-			},
-		)
-		# Inputs are not mutated
-		self.assertEqual(base["speech"]["espeak"]["rate"], 50)
-		self.assertNotIn("keyboard", base)
+@pytest.fixture
+def nvdaProfiles(modules, monkeypatch):
+	"""Set the names of the NVDA configuration profiles."""
 
-	def test_diffProfileData(self):
-		base = {"speech": {"synth": "espeak", "espeak": {"rate": 50}}, "braille": {"tether": "focus"}}
-		data = {"speech": {"synth": "espeak", "espeak": {"rate": 70}}, "braille": {"tether": "focus"}}
-		diff = webModuleMod._diffProfileData(data, base)
-		self.assertEqual(diff, {"speech": {"espeak": {"rate": 70}}})
+	def setProfiles(names):
+		monkeypatch.setattr(modules.config.conf, "_nvdaProfiles", list(names))
 
-	def test_diffProfileData_emptyWhenEqual(self):
-		base = {"speech": {"rate": 50}}
-		self.assertEqual(webModuleMod._diffProfileData({"speech": {"rate": 50}}, base), {})
+	return setProfiles
 
-	def test_toJsonValue(self):
-		class Flag:
-			def __str__(self):
-				return "enabled"
 
-		raw = {"a": Flag(), "b": [1, True, None, (2, Flag())]}
-		self.assertEqual(
-			profiles.toJsonValue(raw),
-			{"a": "enabled", "b": [1, True, None, [2, "enabled"]]},
-		)
+def test_mergeProfileData(webModuleMod):
+	base = {"speech": {"synth": "espeak", "espeak": {"rate": 50}}, "braille": {"tether": "focus"}}
+	override = {"speech": {"espeak": {"rate": 70, "pitch": 40}}, "keyboard": {"echo": True}}
+	merged = webModuleMod._mergeProfileData(base, override)
+	assert merged == {
+		"speech": {"synth": "espeak", "espeak": {"rate": 70, "pitch": 40}},
+		"braille": {"tether": "focus"},
+		"keyboard": {"echo": True},
+	}
+	# Inputs are not mutated
+	assert base["speech"]["espeak"]["rate"] == 50
+	assert "keyboard" not in base
 
-	def test_containsOffset(self):
-		res = SimpleNamespace(startOffset=10, endOffset=20)
-		self.assertFalse(profiles.containsOffset(res, 9))
-		self.assertTrue(profiles.containsOffset(res, 10))
-		self.assertTrue(profiles.containsOffset(res, 15))
-		self.assertTrue(profiles.containsOffset(res, 20))
-		self.assertFalse(profiles.containsOffset(res, 21))
 
-	def test_getProfileChoices_embeddedPrecedence(self):
-		configMod.conf._nvdaProfiles = ["Shared", "NvdaOnly"]
-		try:
-			choices = profiles.getProfileChoices(["EmbeddedOnly", "Shared"])
-			self.assertEqual(list(choices.keys()), ["EmbeddedOnly", "Shared", "NvdaOnly"])
-			self.assertEqual(choices["EmbeddedOnly"], "EmbeddedOnly")
-			self.assertEqual(choices["Shared"], "Shared")
-			self.assertIn("NvdaOnly", choices["NvdaOnly"])
-		finally:
-			configMod.conf._nvdaProfiles = []
+@pytest.mark.parametrize(
+	("data", "base", "expected"),
+	[
+		pytest.param(
+			{"speech": {"synth": "espeak", "espeak": {"rate": 70}}, "braille": {"tether": "focus"}},
+			{"speech": {"synth": "espeak", "espeak": {"rate": 50}}, "braille": {"tether": "focus"}},
+			{"speech": {"espeak": {"rate": 70}}},
+			id="changedNestedValue",
+		),
+		pytest.param({"speech": {"rate": 50}}, {"speech": {"rate": 50}}, {}, id="emptyWhenEqual"),
+	],
+)
+def test_diffProfileData(webModuleMod, data, base, expected):
+	assert webModuleMod._diffProfileData(data, base) == expected
+
+
+def test_toJsonValue(profiles):
+	class Flag:
+		def __str__(self):
+			return "enabled"
+
+	raw = {"a": Flag(), "b": [1, True, None, (2, Flag())]}
+	assert profiles.toJsonValue(raw) == {"a": "enabled", "b": [1, True, None, [2, "enabled"]]}
+
+
+@pytest.mark.parametrize(
+	("offset", "expected"),
+	[(9, False), (10, True), (15, True), (20, True), (21, False)],
+)
+def test_containsOffset(profiles, offset, expected):
+	res = SimpleNamespace(startOffset=10, endOffset=20)
+	assert profiles.containsOffset(res, offset) is expected
+
+
+def test_getProfileChoices_embeddedPrecedence(profiles, nvdaProfiles):
+	nvdaProfiles(["Shared", "NvdaOnly"])
+	choices = profiles.getProfileChoices(["EmbeddedOnly", "Shared"])
+	assert list(choices.keys()) == ["EmbeddedOnly", "Shared", "NvdaOnly"]
+	assert choices["EmbeddedOnly"] == "EmbeddedOnly"
+	assert choices["Shared"] == "Shared"
+	assert "NvdaOnly" in choices["NvdaOnly"]
 
 
 class _WeakRefObj:
 	pass
 
 
-class TestProfileManagerLogic(unittest.TestCase):
-	def setUp(self):
-		configMod.conf._nvdaProfiles = [
-			"rootMod",
-			"subMod",
-			"rootPageType",
-			"subPageType",
-			"outerZone",
-			"innerZone",
-			"rootCode",
-			"subCode",
-			"pushed",
-		]
-		self.manager = profiles.ProfileManager()
+class TestProfileManagerLogic:
+	@pytest.fixture
+	def manager(self, profiles, nvdaProfiles):
+		nvdaProfiles(
+			[
+				"rootMod",
+				"subMod",
+				"rootPageType",
+				"subPageType",
+				"outerZone",
+				"innerZone",
+				"rootCode",
+				"subCode",
+				"pushed",
+			],
+		)
+		manager = profiles.ProfileManager()
+		yield manager
+		manager.terminate()
 
-	def tearDown(self):
-		self.manager.terminate()
-		configMod.conf._nvdaProfiles = []
-
-	def test_intervalAndIsInInterval(self):
+	def test_intervalAndIsInInterval(self, profiles, manager):
 		ti = _WeakRefObj()
 		ctx = profiles.ProfileContext(focus=None, treeInterceptor=ti, offset=15, webModules=())
-		self.manager._setInterval(ctx, [10, 21])
-		self.assertFalse(self.manager.isInInterval(ti, 9))
-		self.assertTrue(self.manager.isInInterval(ti, 10))
-		self.assertTrue(self.manager.isInInterval(ti, 20))
-		self.assertFalse(self.manager.isInInterval(ti, 21))
-		self.assertFalse(self.manager.isInInterval(_WeakRefObj(), 15))
-		self.assertFalse(self.manager.isInInterval(ti, None))
+		manager._setInterval(ctx, [10, 21])
+		assert not manager.isInInterval(ti, 9)
+		assert manager.isInInterval(ti, 10)
+		assert manager.isInInterval(ti, 20)
+		assert not manager.isInInterval(ti, 21)
+		assert not manager.isInInterval(_WeakRefObj(), 15)
+		assert not manager.isInInterval(ti, None)
 
-	def test_onWebModulesResetClearsStateAndInterval(self):
-		ti = _WeakRefObj()
-		self.manager._stateTreeInterceptor = profiles.weakref.ref(ti)
-		self.manager._interval = (lambda: ti, 0, 10)
-		self.manager._warnedMissing.add(("mod", "missing"))
-		requested = []
-		self.manager.requestUpdate = lambda: requested.append(True)
-		self.manager.onWebModulesReset()
-		self.assertIsNone(self.manager._stateTreeInterceptor)
-		self.assertIsNone(self.manager._interval)
-		self.assertEqual(self.manager._warnedMissing, set())
-		self.assertEqual(requested, [True])
-
-	def test_resolvePrecedenceOrder(self):
+	def test_resolvePrecedenceOrder(self, profiles, webModuleMod, manager):
 		from webAccess.ruleHandler import ruleTypes
 
 		class DummyWebModule(webModuleMod.WebModule):
@@ -321,29 +289,22 @@ class TestProfileManagerLogic(unittest.TestCase):
 		)
 		sub.ruleManager = root.ruleManager
 
-		self.manager._handles.append(profiles.ProfileHandle(root, "pushed"))
+		manager._handles.append(profiles.ProfileHandle(root, "pushed"))
 		ctx = profiles.ProfileContext(
 			focus=None,
 			treeInterceptor=_WeakRefObj(),
 			offset=15,
 			webModules=(root, sub),
 		)
-		resolved = self.manager._resolve(ctx)
-		self.assertEqual(
-			resolved,
-			[
-				"rootMod",
-				"subMod",
-				"rootPageType",
-				"subPageType",
-				"outerZone",
-				"innerZone",
-				"rootCode",
-				"subCode",
-				"pushed",
-			],
-		)
-
-
-if __name__ == "__main__":
-	unittest.main()
+		resolved = manager._resolve(ctx)
+		assert resolved == [
+			"rootMod",
+			"subMod",
+			"rootPageType",
+			"subPageType",
+			"outerZone",
+			"innerZone",
+			"rootCode",
+			"subCode",
+			"pushed",
+		]

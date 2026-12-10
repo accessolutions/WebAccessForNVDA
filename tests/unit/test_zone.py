@@ -20,52 +20,37 @@
 
 """Tests for `ruleHandler.Zone` restricting text infos to its borders."""
 
-import unittest
+import pytest
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
-
-
-class TestZoneRestrictTextInfo(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def setUp(self):
-		ruleManager = _DummyObj()
-		rule = _DummyObj(ruleManager=ruleManager, layer="user", name="Zone")
-		self.result = _DummyObj(rule=rule, index=0, startOffset=10, endOffset=20)
-		self._keepAlive = ruleManager
-		self.zone = self.rh.Zone(self.result)
-
-	def makeInfo(self, start, end):
-		info = self.rh.textInfos.offsets.OffsetsTextInfo()
-		info._startOffset = start
-		info._endOffset = end
-		return info
-
-	def assertRestricted(self, start, end, expected, changed=True):
-		info = self.makeInfo(start, end)
-		self.assertEqual(self.zone.restrictTextInfo(info), changed)
-		self.assertEqual((info._startOffset, info._endOffset), expected)
-
-	def test_collapsedBeforeStartStaysCollapsed(self):
-		self.assertRestricted(5, 5, (10, 10))
-
-	def test_collapsedAfterEndStaysCollapsed(self):
-		self.assertRestricted(25, 25, (20, 20))
-
-	def test_rangeOverlappingBordersIsClamped(self):
-		self.assertRestricted(5, 15, (10, 15))
-		self.assertRestricted(15, 25, (15, 20))
-
-	def test_rangeWithinZoneIsUnchanged(self):
-		self.assertRestricted(12, 18, (12, 18), changed=False)
-		self.assertRestricted(20, 20, (20, 20), changed=False)
+from .support import DummyObj
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	("start", "end", "expected", "changed"),
+	[
+		(5, 5, (10, 10), True),
+		(25, 25, (20, 20), True),
+		(5, 15, (10, 15), True),
+		(15, 25, (15, 20), True),
+		(12, 18, (12, 18), False),
+		(20, 20, (20, 20), False),
+	],
+	ids=[
+		"collapsedBeforeStartStaysCollapsed",
+		"collapsedAfterEndStaysCollapsed",
+		"rangeOverlappingStartIsClamped",
+		"rangeOverlappingEndIsClamped",
+		"rangeWithinZoneIsUnchanged",
+		"collapsedAtEndIsUnchanged",
+	],
+)
+def test_restrictTextInfo(ruleHandler, start, end, expected, changed):
+	ruleManager = DummyObj()
+	rule = DummyObj(ruleManager=ruleManager, layer="user", name="Zone")
+	result = DummyObj(rule=rule, index=0, startOffset=10, endOffset=20)
+	zone = ruleHandler.Zone(result)
+	info = ruleHandler.textInfos.offsets.OffsetsTextInfo()
+	info._startOffset = start
+	info._endOffset = end
+	assert zone.restrictTextInfo(info) is changed
+	assert (info._startOffset, info._endOffset) == expected

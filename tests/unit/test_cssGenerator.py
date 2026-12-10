@@ -20,8 +20,7 @@
 
 """Tests for the CSS selectors generation of `cssSelectors`."""
 
-import unittest
-
+import pytest
 from webAccess.cssSelectors import (
 	compileSelector,
 	escapeIdentifier,
@@ -30,10 +29,11 @@ from webAccess.cssSelectors import (
 	suggestSelectors,
 )
 
-from .test_cssSelectors import Elem, Format, Text
+from .support import Elem, Format, Text
 
 
-def build():
+@pytest.fixture(scope="module")
+def document():
 	"""
 	<body>
 	  <header><ul class="menu"><li class="item"><a>A</a></li><li class="item"><a>B</a></li></ul></header>
@@ -44,6 +44,8 @@ def build():
 	  <div id="123"><span class="md:flex">z</span></div>
 	  <section id="dup"></section><section id="dup"><em>w</em></section>
 	</body>
+
+	Returns the root node and the element nodes by key.
 	"""
 	nodes = {}
 
@@ -87,97 +89,113 @@ def build():
 	return root, nodes
 
 
-class TestEscape(unittest.TestCase):
-	def test_identifiers(self):
-		self.assertEqual(escapeIdentifier("item"), "item")
-		self.assertEqual(escapeIdentifier("md:flex"), r"md\:flex")
-		self.assertEqual(escapeIdentifier("123"), r"\31 23")
-		self.assertEqual(escapeIdentifier("-1a"), r"-\31 a")
-		self.assertEqual(escapeIdentifier("a b"), r"a\ b")
-		self.assertEqual(escapeIdentifier("é"), "é")
-
-	def test_controlCharacters(self):
-		self.assertEqual(escapeIdentifier("a\nb"), r"a\a b")
-		self.assertEqual(escapeIdentifier("a\tb"), r"a\9 b")
-		self.assertEqual(escapeIdentifier("a\x7fb"), r"a\7f b")
-		self.assertEqual(escapeIdentifier("a\0b"), "a�b")
-
-	def test_roundTrip(self):
-		for value in ("md:flex", "123", "a.b", "x[y]", "-2", "_a", "a#b"):
-			node = Elem("div", cls=value, id=value)
-			self.assertTrue(compileSelector("." + escapeIdentifier(value))(node), value)
-			self.assertTrue(compileSelector("#" + escapeIdentifier(value))(node), value)
-		for value in ("a\nb", "a\r\nb", "\fa", "a\tb", "a\x01b", "a\x7f"):
-			node = Elem("div", id=value)
-			self.assertTrue(compileSelector("#" + escapeIdentifier(value))(node), repr(value))
+@pytest.fixture(scope="module")
+def nodes(document):
+	return document[1]
 
 
-class TestGenerate(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.root, cls.nodes = build()
+@pytest.fixture(scope="module")
+def designated(document):
+	"""The keys of the nodes designated by a selector."""
+	root, nodes = document
+	keyOf = {id(node): key for key, node in nodes.items()}
+	return lambda selector: [keyOf[id(node)] for node in findMatches(selector, root)]
 
-	def assertDesignates(self, selector, keys):
-		self.assertEqual(
-			[node for node in findMatches(selector, self.root)],
-			[self.nodes[key] for key in keys],
-			selector,
-		)
 
-	def test_uniqueEachElement(self):
+class TestEscape:
+	@pytest.mark.parametrize(
+		("value", "expected"),
+		[
+			pytest.param("item", "item", id="plain"),
+			pytest.param("md:flex", r"md\:flex", id="colon"),
+			pytest.param("123", r"\31 23", id="leading-digit"),
+			pytest.param("-1a", r"-\31 a", id="hyphen-then-digit"),
+			pytest.param("a b", r"a\ b", id="space"),
+			pytest.param("é", "é", id="non-ascii"),
+			pytest.param("a\nb", r"a\a b", id="newline"),
+			pytest.param("a\tb", r"a\9 b", id="tab"),
+			pytest.param("a\x7fb", r"a\7f b", id="delete"),
+			pytest.param("a\0b", "a�b", id="null"),
+		],
+	)
+	def test_escapeIdentifier(self, value, expected):
+		assert escapeIdentifier(value) == expected
+
+	@pytest.mark.parametrize(
+		("value", "asClass"),
+		[
+			("md:flex", True),
+			("123", True),
+			("a.b", True),
+			("x[y]", True),
+			("-2", True),
+			("_a", True),
+			("a#b", True),
+			pytest.param("a\nb", False, id="newline"),
+			pytest.param("a\r\nb", False, id="crlf"),
+			pytest.param("\fa", False, id="form-feed"),
+			pytest.param("a\tb", False, id="tab"),
+			pytest.param("a\x01b", False, id="control"),
+			pytest.param("a\x7f", False, id="delete"),
+		],
+	)
+	def test_roundTrip(self, value, asClass):
+		node = Elem("div", cls=value if asClass else None, id=value)
+		assert compileSelector("#" + escapeIdentifier(value))(node)
+		if asClass:
+			assert compileSelector("." + escapeIdentifier(value))(node)
+
+
+class TestGenerate:
+	def test_uniqueEachElement(self, nodes, designated):
 		# Whatever the element, the generated selector designates it only
-		for key, node in self.nodes.items():
-			selector = generateSelector(node)
-			self.assertDesignates(selector, [key])
+		for key, node in nodes.items():
+			assert designated(generateSelector(node)) == [key]
 
-	def test_uniqueId(self):
-		self.assertEqual(generateSelector(self.nodes["main"]), "#main")
-		self.assertEqual(generateSelector(self.nodes["p2"]), "#main > p:nth-of-type(2)")
-		# The ID is kept as an anchor, intermediate steps being dropped
-		self.assertEqual(generateSelector(self.nodes["li4"]), "#main li.item.active")
+	@pytest.mark.parametrize(
+		("key", "expected"),
+		[
+			pytest.param("main", "#main", id="unique-id"),
+			pytest.param("p2", "#main > p:nth-of-type(2)", id="unique-id-ancestor"),
+			# The ID is kept as an anchor, intermediate steps being dropped
+			pytest.param("li4", "#main li.item.active", id="unique-id-anchor"),
+			pytest.param("span", r"#\31 23 > span.md\:flex", id="id-starting-with-digit"),
+			# Without ID, leading steps are dropped while still designating the same element
+			pytest.param("li2", "header > ul.menu > li.item:nth-of-type(2)", id="shortened"),
+			pytest.param("header", "header", id="shortened-to-tag"),
+			pytest.param("a3", "#main li.item:nth-of-type(1) > a", id="nth-of-type-when-needed"),
+		],
+	)
+	def test_generate(self, nodes, key, expected):
+		assert generateSelector(nodes[key]) == expected
 
-	def test_idStartingWithDigit(self):
-		self.assertEqual(generateSelector(self.nodes["span"]), r"#\31 23 > span.md\:flex")
+	def test_duplicateIdNotUsed(self, nodes, designated):
+		selector = generateSelector(nodes["em"])
+		assert "#dup" not in selector
+		assert designated(selector) == ["em"]
 
-	def test_duplicateIdNotUsed(self):
-		selector = generateSelector(self.nodes["em"])
-		self.assertNotIn("#dup", selector)
-		self.assertDesignates(selector, ["em"])
-
-	def test_shortened(self):
-		# Without ID, leading steps are dropped while still designating the same element
-		self.assertEqual(generateSelector(self.nodes["li2"]), "header > ul.menu > li.item:nth-of-type(2)")
-		self.assertEqual(generateSelector(self.nodes["header"]), "header")
-
-	def test_nthOfTypeWhenNeeded(self):
-		self.assertEqual(generateSelector(self.nodes["a3"]), "#main li.item:nth-of-type(1) > a")
-
-	def test_similar(self):
+	@pytest.mark.parametrize(
+		("key", "expected"),
+		[("a1", ["a1", "a2"]), ("a3", ["a3", "a4"]), ("p1", ["p1", "p2"])],
+	)
+	def test_similar(self, nodes, designated, key, expected):
 		# Similar elements: same tags and classes along the same path
-		self.assertDesignates(generateSelector(self.nodes["a1"], unique=False), ["a1", "a2"])
-		self.assertDesignates(generateSelector(self.nodes["a3"], unique=False), ["a3", "a4"])
-		self.assertDesignates(generateSelector(self.nodes["p1"], unique=False), ["p1", "p2"])
+		assert designated(generateSelector(nodes[key], unique=False)) == expected
 
-	def test_relativeToAncestor(self):
-		selector = generateSelector(self.nodes["a4"], ancestor=self.nodes["ul2"])
-		self.assertEqual(selector, "li.item.active > a")
-		selector = generateSelector(self.nodes["a3"], ancestor=self.nodes["ul2"])
-		matches = [n for n in findMatches(selector, self.nodes["ul2"]) if n is not self.nodes["ul2"]]
-		self.assertEqual(matches, [self.nodes["a3"]])
+	def test_relativeToAncestor(self, nodes):
+		assert generateSelector(nodes["a4"], ancestor=nodes["ul2"]) == "li.item.active > a"
+		selector = generateSelector(nodes["a3"], ancestor=nodes["ul2"])
+		matches = [n for n in findMatches(selector, nodes["ul2"]) if n is not nodes["ul2"]]
+		assert matches == [nodes["a3"]]
 
-	def test_suggestions(self):
-		suggestions = suggestSelectors(self.nodes["a3"].children[0])  # From a text node
-		self.assertEqual(suggestions[0], generateSelector(self.nodes["a3"]))
-		self.assertEqual(suggestions[1], generateSelector(self.nodes["a3"], unique=False))
-		self.assertIn("#main", suggestions)
-		self.assertEqual(len(suggestions), len(set(suggestions)))
+	def test_suggestions(self, nodes):
+		suggestions = suggestSelectors(nodes["a3"].children[0])  # From a text node
+		assert suggestions[0] == generateSelector(nodes["a3"])
+		assert suggestions[1] == generateSelector(nodes["a3"], unique=False)
+		assert "#main" in suggestions
+		assert len(suggestions) == len(set(suggestions))
 
-	def test_invalidAncestorRejected(self):
-		with self.assertRaises(ValueError):
-			generateSelector(self.nodes["a3"], ancestor=self.nodes["a3"])
-		with self.assertRaises(ValueError):
-			generateSelector(self.nodes["a3"], ancestor=self.nodes["header"])
-
-
-if __name__ == "__main__":
-	unittest.main()
+	@pytest.mark.parametrize("ancestor", ["a3", "header"], ids=["self", "not-an-ancestor"])
+	def test_invalidAncestorRejected(self, nodes, ancestor):
+		with pytest.raises(ValueError):
+			generateSelector(nodes["a3"], ancestor=nodes[ancestor])

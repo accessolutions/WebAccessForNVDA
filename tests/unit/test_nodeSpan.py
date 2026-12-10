@@ -20,9 +20,7 @@
 
 """Tests for `NodeField.getNodeSpan`."""
 
-import unittest
-
-from .test_updateThrottle import _loadNodeHandlerModule
+import pytest
 
 
 class FakeNode:
@@ -45,46 +43,30 @@ class FakeNode:
 		return self.name
 
 
-class TestGetNodeSpan(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		nh, cleanup = _loadNodeHandlerModule()
-		cls.getNodeSpan = staticmethod(nh.NodeField.getNodeSpan)
-		cleanup()
-
-	def setUp(self):
-		# root[A[a1, a2], B, C[c1, c2]], each leaf being 2 characters long
-		self.n = {name: FakeNode(name, size=2) for name in ("a1", "a2", "B", "c1", "c2")}
-		n = self.n
-		n["A"] = FakeNode("A", children=(n["a1"], n["a2"]))
-		n["C"] = FakeNode("C", children=(n["c1"], n["c2"]))
-		n["root"] = FakeNode("root", children=(n["A"], n["B"], n["C"])).layout()
-
-	def span(self, first, last):
-		return [node.name for node in self.getNodeSpan(self.n[first], self.n[last])]
-
-	def test_acrossSiblingsOfDifferentParents(self):
-		self.assertEqual(self.span("a2", "c1"), ["a2", "B", "c1"])
-
-	def test_wholeChildrenAreNotSplit(self):
-		self.assertEqual(self.span("a1", "c2"), ["root"])
-		self.assertEqual(self.span("a1", "B"), ["A", "B"])
-		self.assertEqual(self.span("a2", "c2"), ["a2", "B", "C"])
-
-	def test_sameNode(self):
-		self.assertEqual(self.span("B", "B"), ["B"])
-
-	def test_exactlyCoveredParent(self):
-		self.assertEqual(self.span("c1", "c2"), ["C"])
-
-	def test_nodeStartingAtEndIsExcluded(self):
-		self.assertEqual(self.span("a1", "a2"), ["A"])
-		self.assertEqual(self.span("a2", "B"), ["a2", "B"])
-
-	def test_root(self):
-		self.assertEqual(self.span("root", "root"), ["root"])
-		self.assertEqual(self.span("root", "a1"), ["a1"])
+@pytest.fixture(scope="module")
+def tree():
+	"""root[A[a1, a2], B, C[c1, c2]], each leaf being 2 characters long."""
+	nodes = {name: FakeNode(name, size=2) for name in ("a1", "a2", "B", "c1", "c2")}
+	nodes["A"] = FakeNode("A", children=(nodes["a1"], nodes["a2"]))
+	nodes["C"] = FakeNode("C", children=(nodes["c1"], nodes["c2"]))
+	nodes["root"] = FakeNode("root", children=(nodes["A"], nodes["B"], nodes["C"])).layout()
+	return nodes
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	("first", "last", "expected"),
+	[
+		pytest.param("a2", "c1", ["a2", "B", "c1"], id="acrossSiblingsOfDifferentParents"),
+		pytest.param("a1", "c2", ["root"], id="wholeChildrenNotSplit-all"),
+		pytest.param("a1", "B", ["A", "B"], id="wholeChildrenNotSplit-firstParent"),
+		pytest.param("a2", "c2", ["a2", "B", "C"], id="wholeChildrenNotSplit-lastParent"),
+		pytest.param("B", "B", ["B"], id="sameNode"),
+		pytest.param("c1", "c2", ["C"], id="exactlyCoveredParent"),
+		pytest.param("a1", "a2", ["A"], id="nodeStartingAtEndExcluded-parent"),
+		pytest.param("a2", "B", ["a2", "B"], id="nodeStartingAtEndExcluded-siblings"),
+		pytest.param("root", "root", ["root"], id="rootAlone"),
+		pytest.param("root", "a1", ["a1"], id="rootToFirstLeaf"),
+	],
+)
+def test_getNodeSpan(nodeHandler, tree, first, last, expected):
+	assert [node.name for node in nodeHandler.NodeField.getNodeSpan(tree[first], tree[last])] == expected

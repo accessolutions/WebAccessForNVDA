@@ -20,72 +20,58 @@
 
 """Tests for `NodeManager.parseXML`."""
 
-import unittest
+import pytest
 
-from .test_updateThrottle import _loadNodeHandlerModule
-
-
-class FakeTextInfo:
-	def _normalizeControlField(self, attrs):
-		field = dict(attrs)
-		field.setdefault("role", "section")
-		field.setdefault("states", set())
-		return field
+from .support import FakeTextInfo
 
 
-class TestParseXML(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.nh, cls._cleanup = _loadNodeHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def parse(self, xml):
-		mgr = self.nh.NodeManager(None)
+@pytest.fixture
+def parse(nodeHandler):
+	def parse(xml):
+		mgr = nodeHandler.NodeManager(None)
 		mgr.info = FakeTextInfo()
-		root = mgr.parseXML(xml)
-		return root
+		return mgr.parseXML(xml)
 
-	def test_textSplitByEntitiesAndNewlines(self):
-		root = self.parse(
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			"<text>Tom &amp; Jerry\nline2</text></control>",
-		)
-		textNode = root.children[0]
-		self.assertEqual(textNode.text, "Tom & Jerry\nline2")
-		self.assertEqual(textNode.size, len("Tom & Jerry\nline2"))
-		self.assertEqual(root.size, textNode.size)
-
-	def test_surrogatePairsAreRecombined(self):
-		# U+1F600 as sent by the VBuf: one `unich` per UTF-16 code unit
-		root = self.parse(
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			'<text>a<unich value="55357"/><unich value="56832"/>b</text>'
-			"<text>c</text></control>",
-		)
-		first, second = root.children
-		self.assertEqual(first.text, "a\U0001f600b")
-		# Offsets remain in UTF-16 code units, as in the VBuf
-		self.assertEqual(first.size, 4)
-		self.assertEqual(second.offset, 4)
-		first.text.encode("utf-8")
-
-	def test_loneSurrogateIsReplaced(self):
-		root = self.parse(
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
-			'<text>a<unich value="55357"/></text></control>',
-		)
-		self.assertEqual(root.children[0].text, "a�")
-		self.assertEqual(root.children[0].size, 2)
-
-	def test_emptyTextFieldHasNoText(self):
-		root = self.parse(
-			'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1"><text></text></control>',
-		)
-		self.assertFalse(hasattr(root.children[0], "text"))
+	return parse
 
 
-if __name__ == "__main__":
-	unittest.main()
+def test_textSplitByEntitiesAndNewlines(parse):
+	root = parse(
+		'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
+		"<text>Tom &amp; Jerry\nline2</text></control>",
+	)
+	textNode = root.children[0]
+	assert textNode.text == "Tom & Jerry\nline2"
+	assert textNode.size == len("Tom & Jerry\nline2")
+	assert root.size == textNode.size
+
+
+def test_surrogatePairsAreRecombined(parse):
+	# U+1F600 as sent by the VBuf: one `unich` per UTF-16 code unit
+	root = parse(
+		'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
+		'<text>a<unich value="55357"/><unich value="56832"/>b</text>'
+		"<text>c</text></control>",
+	)
+	first, second = root.children
+	assert first.text == "a\U0001f600b"
+	# Offsets remain in UTF-16 code units, as in the VBuf
+	assert first.size == 4
+	assert second.offset == 4
+	first.text.encode("utf-8")
+
+
+def test_loneSurrogateIsReplaced(parse):
+	root = parse(
+		'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1">'
+		'<text>a<unich value="55357"/></text></control>',
+	)
+	assert root.children[0].text == "a\ufffd"
+	assert root.children[0].size == 2
+
+
+def test_emptyTextFieldHasNoText(parse):
+	root = parse(
+		'<control controlIdentifier_docHandle="1" controlIdentifier_ID="1"><text></text></control>',
+	)
+	assert not hasattr(root.children[0], "text")

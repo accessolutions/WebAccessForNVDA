@@ -20,9 +20,7 @@
 
 """Tests for `ruleHandler.references`."""
 
-import unittest
-from typing import ClassVar
-
+import pytest
 from webAccess.criteriaExpressions import ExpressionSyntaxError
 from webAccess.ruleHandler.references import (
 	ContextNotSupported,
@@ -52,119 +50,119 @@ def rule(*selectors):
 	return {"name": "R", "type": "marker", "criteria": [{"selector": s} for s in selectors]}
 
 
-class TestParse(unittest.TestCase):
-	def test_empty(self):
-		self.assertEqual(parseContextExpression(None), ())
-		self.assertEqual(parseContextExpression(""), ())
-
-	def test_terms(self):
-		# Standard precedence: "&" binds tighter than "|"
-		self.assertEqual(
-			parseContextExpression("(A | B) & !C"),
-			(ContextTerm(("A", "B")), ContextTerm(("C",), negated=True)),
-		)
-
-	def test_negatedGroup(self):
-		self.assertEqual(
-			parseContextExpression("  (A|B)  &  !( C | D) "),
-			(
-				ContextTerm(("A", "B")),
-				ContextTerm(("C",), negated=True),
-				ContextTerm(("D",), negated=True),
+class TestParse:
+	@pytest.mark.parametrize(
+		("expr", "expected"),
+		[
+			pytest.param(None, (), id="none"),
+			pytest.param("", (), id="empty"),
+			# Standard precedence: "&" binds tighter than "|"
+			pytest.param(
+				"(A | B) & !C",
+				(ContextTerm(("A", "B")), ContextTerm(("C",), negated=True)),
+				id="terms",
 			),
-		)
+			pytest.param(
+				"  (A|B)  &  !( C | D) ",
+				(
+					ContextTerm(("A", "B")),
+					ContextTerm(("C",), negated=True),
+					ContextTerm(("D",), negated=True),
+				),
+				id="negated-group",
+			),
+			# A | (B & C) == (A | B) & (A | C)
+			pytest.param(
+				"A | B & C",
+				(ContextTerm(("A", "B")), ContextTerm(("A", "C"))),
+				id="distributed",
+			),
+			pytest.param("Main menu", (ContextTerm(("Main menu",)),), id="name-with-spaces"),
+			pytest.param("Menu*", (ContextTerm(("Menu*",)),), id="names-are-not-partial"),
+			pytest.param(r"Menu \(main\)", (ContextTerm(("Menu (main)",)),), id="escaped-name"),
+		],
+	)
+	def test_parse(self, expr, expected):
+		assert parseContextExpression(expr) == expected
 
-	def test_distributed(self):
-		# A | (B & C) == (A | B) & (A | C)
-		self.assertEqual(
-			parseContextExpression("A | B & C"),
-			(ContextTerm(("A", "B")), ContextTerm(("A", "C"))),
-		)
-
-	def test_notSupported(self):
-		for expr in ("A | !B", "!(A & B)", "!A | !B"):
-			with self.assertRaises(ContextNotSupported, msg=expr):
-				parseContextExpression(expr)
+	@pytest.mark.parametrize("expr", ["A | !B", "!(A & B)", "!A | !B"])
+	def test_notSupported(self, expr):
+		with pytest.raises(ContextNotSupported):
+			parseContextExpression(expr)
 
 	def test_syntaxError(self):
-		with self.assertRaises(ExpressionSyntaxError):
+		with pytest.raises(ExpressionSyntaxError):
 			parseContextExpression("(A | B")
 
-	def test_namesWithSpaces(self):
-		self.assertEqual(parseContextExpression("Main menu"), (ContextTerm(("Main menu",)),))
-
-	def test_namesAreNotPartial(self):
-		self.assertEqual(parseContextExpression("Menu*"), (ContextTerm(("Menu*",)),))
-
-	def test_escapedNames(self):
-		self.assertEqual(parseContextExpression(r"Menu \(main\)"), (ContextTerm(("Menu (main)",)),))
-
 	def test_format(self):
-		self.assertEqual(formatContextExpression(parseContextExpression("(A|B)&!C")), "(A | B) & !C")
+		assert formatContextExpression(parseContextExpression("(A|B)&!C")) == "(A | B) & !C"
 
 	def test_iterNames(self):
-		self.assertEqual(list(iterContextNames("A | B & !C & A")), ["A", "B", "C", "A"])
-		self.assertEqual(list(iterContextNames("(A")), [])
+		assert list(iterContextNames("A | B & !C & A")) == ["A", "B", "C", "A"]
+		assert list(iterContextNames("(A")) == []
 
-	def test_evaluate(self):
-		found = {"Home", "Popup"}
-		for expr, expected in (
+	@pytest.mark.parametrize(
+		("expr", "expected"),
+		[
 			("Home", True),
 			("Search", False),
 			("Home & !Popup", False),
 			("(Home | Search) & !Missing", True),
 			("!(Home & Popup)", False),
 			("Search | !Popup", False),
-			("", True),
-		):
-			self.assertEqual(evaluateContext(expr, found.__contains__), expected, expr)
+			pytest.param("", True, id="empty"),
+		],
+	)
+	def test_evaluate(self, expr, expected):
+		assert evaluateContext(expr, {"Home", "Popup"}.__contains__) == expected
 
 
-class TestRenameInExpression(unittest.TestCase):
-	def test_wholeTokensOnly(self):
-		self.assertEqual(
-			renameInContextExpression("Menu | Main menu & !SubMenu", "Menu", "Nav"),
+@pytest.mark.parametrize(
+	("expr", "old", "new", "expected"),
+	[
+		pytest.param(
+			"Menu | Main menu & !SubMenu",
+			"Menu",
+			"Nav",
 			"Nav | Main menu & !SubMenu",
-		)
+			id="whole-tokens-only",
+		),
+		pytest.param("A|B", "C", "D", "A|B", id="unchanged-keeps-formatting"),
+		pytest.param(None, "C", "D", None, id="none"),
+		pytest.param("!A", "A", "B", "!B", id="negated"),
+	],
+)
+def test_renameInContextExpression(expr, old, new, expected):
+	assert renameInContextExpression(expr, old, new) == expected
 
-	def test_unchangedKeepsFormatting(self):
-		self.assertEqual(renameInContextExpression("A|B", "C", "D"), "A|B")
-		self.assertIsNone(renameInContextExpression(None, "C", "D"))
 
-	def test_negated(self):
-		self.assertEqual(renameInContextExpression("!A", "A", "B"), "!B")
-
-
-class TestReferences(unittest.TestCase):
+class TestReferences:
 	def test_iterReferences(self):
 		data = rule(
 			{"contextParent": "P", "contextPageType": "T1 | T2"},
 			{"start": {"contextParent": "S"}, "end": {"contextPageType": "!E"}},
 		)
-		self.assertEqual(
-			list(iterReferences(data)),
-			[
-				Reference(0, None, "contextPageType", "T1"),
-				Reference(0, None, "contextPageType", "T2"),
-				Reference(0, None, "contextParent", "P"),
-				Reference(1, "start", "contextParent", "S"),
-				Reference(1, "end", "contextPageType", "E"),
-			],
-		)
+		assert list(iterReferences(data)) == [
+			Reference(0, None, "contextPageType", "T1"),
+			Reference(0, None, "contextPageType", "T2"),
+			Reference(0, None, "contextParent", "P"),
+			Reference(1, "start", "contextParent", "S"),
+			Reference(1, "end", "contextPageType", "E"),
+		]
 
 	def test_contextPageTitleIsNotAReference(self):
-		self.assertEqual(list(iterReferences(rule({"contextPageTitle": "A"}))), [])
+		assert list(iterReferences(rule({"contextPageTitle": "A"}))) == []
 
 	def test_renameReferences(self):
 		data = rule(
 			{"contextParent": "A | B"},
 			{"start": {"contextParent": "A"}, "end": {"contextPageType": "!A"}},
 		)
-		self.assertTrue(renameReferences(data, "A", "Z"))
-		self.assertEqual(data["criteria"][0]["selector"]["contextParent"], "Z | B")
-		self.assertEqual(data["criteria"][1]["selector"]["start"]["contextParent"], "Z")
-		self.assertEqual(data["criteria"][1]["selector"]["end"]["contextPageType"], "!Z")
-		self.assertFalse(renameReferences(data, "A", "Z"))
+		assert renameReferences(data, "A", "Z")
+		assert data["criteria"][0]["selector"]["contextParent"] == "Z | B"
+		assert data["criteria"][1]["selector"]["start"]["contextParent"] == "Z"
+		assert data["criteria"][1]["selector"]["end"]["contextPageType"] == "!Z"
+		assert not renameReferences(data, "A", "Z")
 
 	def test_graphAndDependents(self):
 		rules = {
@@ -173,116 +171,120 @@ class TestReferences(unittest.TestCase):
 			"C": rule({"contextParent": "B"}, {"contextParent": "!B"}),
 			"T": rule({}),
 		}
-		self.assertEqual(buildDependencyGraph(rules), {"A": {"B"}, "B": {"T"}, "C": {"B"}, "T": set()})
+		assert buildDependencyGraph(rules) == {"A": {"B"}, "B": {"T"}, "C": {"B"}, "T": set()}
 		dependents = getDependents(rules, "B")
-		self.assertEqual(sorted(dependents), ["A", "C"])
-		self.assertEqual(len(dependents["C"]), 2)
-		self.assertEqual(getDependents(rules, "A"), {})
+		assert sorted(dependents) == ["A", "C"]
+		assert len(dependents["C"]) == 2
+		assert getDependents(rules, "A") == {}
 
 	def test_dangling(self):
 		rules = {"A": rule({"contextParent": "B | X"}), "B": rule({})}
 		dangling = findDanglingReferences(rules, rules)
-		self.assertEqual(list(dangling), ["A"])
-		self.assertEqual([ref.name for ref in dangling["A"]], ["X"])
+		assert list(dangling) == ["A"]
+		assert [ref.name for ref in dangling["A"]] == ["X"]
 
 	def test_danglingWithOtherLayers(self):
 		rules = {"A": rule({"contextParent": "Base"})}
-		self.assertEqual(findDanglingReferences(rules, {"A", "Base"}), {})
+		assert findDanglingReferences(rules, {"A", "Base"}) == {}
 
 
-class TestCycles(unittest.TestCase):
-	def test_none(self):
-		self.assertEqual(findCycles({"A": {"B"}, "B": {"C"}, "C": set()}), [])
-
-	def test_diamondIsNotACycle(self):
-		self.assertEqual(findCycles({"A": {"B", "C"}, "B": {"D"}, "C": {"D"}, "D": set()}), [])
-
-	def test_selfReference(self):
-		self.assertEqual(findCycles({"A": {"A"}, "B": set()}), [["A"]])
-
-	def test_twoAndThree(self):
-		graph = {"A": {"B"}, "B": {"A"}, "C": {"D"}, "D": {"E"}, "E": {"C"}, "F": {"A"}}
-		self.assertEqual(findCycles(graph), [["A", "B"], ["C", "D", "E"]])
-
-	def test_missingTargets(self):
-		self.assertEqual(findCycles({"A": {"Missing"}}), [])
+class TestCycles:
+	@pytest.mark.parametrize(
+		("graph", "expected"),
+		[
+			pytest.param({"A": {"B"}, "B": {"C"}, "C": set()}, [], id="none"),
+			pytest.param(
+				{"A": {"B", "C"}, "B": {"D"}, "C": {"D"}, "D": set()},
+				[],
+				id="diamond-is-not-a-cycle",
+			),
+			pytest.param({"A": {"A"}, "B": set()}, [["A"]], id="self-reference"),
+			pytest.param(
+				{"A": {"B"}, "B": {"A"}, "C": {"D"}, "D": {"E"}, "E": {"C"}, "F": {"A"}},
+				[["A", "B"], ["C", "D", "E"]],
+				id="two-and-three",
+			),
+			pytest.param({"A": {"Missing"}}, [], id="missing-targets"),
+		],
+	)
+	def test_findCycles(self, graph, expected):
+		assert findCycles(graph) == expected
 
 	def test_deepGraphDoesNotRecurse(self):
 		graph = {f"R{i}": {f"R{i + 1}"} for i in range(5000)}
 		graph["R5000"] = {"R0"}
-		self.assertEqual(len(findCycles(graph)), 1)
+		assert len(findCycles(graph)) == 1
 
 	def test_cyclePath(self):
 		graph = {"A": {"B"}, "B": {"C"}, "C": {"A"}, "D": {"A"}}
-		self.assertEqual(findCyclePath(graph, "A"), ["A", "B", "C", "A"])
-		self.assertIsNone(findCyclePath(graph, "D"))
-		self.assertEqual(findCyclePath({"A": {"A"}}, "A"), ["A", "A"])
+		assert findCyclePath(graph, "A") == ["A", "B", "C", "A"]
+		assert findCyclePath(graph, "D") is None
+		assert findCyclePath({"A": {"A"}}, "A") == ["A", "A"]
 
 	def test_cyclePathShortest(self):
 		graph = {"A": {"B", "C"}, "B": {"D"}, "D": {"A"}, "C": {"A"}}
-		self.assertEqual(findCyclePath(graph, "A"), ["A", "C", "A"])
+		assert findCyclePath(graph, "A") == ["A", "C", "A"]
 
 
-class TestCyclePathIfSaved(unittest.TestCase):
-	RULES: ClassVar[dict] = {
-		"A": rule({"contextParent": "B"}),
-		"B": rule({}),
-	}
-
-	def test_newCycle(self):
-		self.assertEqual(
-			findCyclePathIfSaved(self.RULES, "B", rule({"contextPageType": "A"})),
-			["B", "A", "B"],
-		)
-
-	def test_selfReference(self):
-		self.assertEqual(findCyclePathIfSaved(self.RULES, "C", rule({"contextParent": "C"})), ["C", "C"])
-
-	def test_noCycle(self):
-		self.assertIsNone(findCyclePathIfSaved(self.RULES, "C", rule({"contextParent": "A"})))
-
-	def test_renamedRuleNoLongerReferred(self):
-		# "B" renamed "Z": "A" still refers to "B", hence no cycle
-		self.assertIsNone(findCyclePathIfSaved(self.RULES, "Z", rule({"contextParent": "A"}), oldName="B"))
-		self.assertEqual(
-			findCyclePathIfSaved(self.RULES, "B", rule({"contextParent": "A"}), oldName="B"),
-			["B", "A", "B"],
-		)
-
-
-class TestSubModuleReferences(unittest.TestCase):
-	def test_dependents(self):
-		rules = {
-			"Z1": {"name": "Z1", "type": "zone", "properties": {"subModule": "Sub"}, "criteria": [{}]},
-			"Z2": {"name": "Z2", "type": "zone", "criteria": [{}, {"properties": {"subModule": "Sub"}}]},
-			"Z3": {"name": "Z3", "type": "zone", "properties": {"subModule": "Other"}, "criteria": [{}]},
-			"Z4": {
-				"name": "Z4",
-				"type": "zone",
-				"properties": {"subModule": "Sub"},
-				"criteria": [{"properties": {"subModule": ""}}],
-			},
+class TestCyclePathIfSaved:
+	@pytest.fixture
+	def rules(self):
+		return {
+			"A": rule({"contextParent": "B"}),
+			"B": rule({}),
 		}
-		self.assertEqual(findSubModuleDependents(rules, "Sub"), ["Z1", "Z2", "Z4"])
-		self.assertEqual(findSubModuleDependents(rules, "Missing"), [])
+
+	def test_newCycle(self, rules):
+		assert findCyclePathIfSaved(rules, "B", rule({"contextPageType": "A"})) == ["B", "A", "B"]
+
+	def test_selfReference(self, rules):
+		assert findCyclePathIfSaved(rules, "C", rule({"contextParent": "C"})) == ["C", "C"]
+
+	def test_noCycle(self, rules):
+		assert findCyclePathIfSaved(rules, "C", rule({"contextParent": "A"})) is None
+
+	def test_renamedRuleNoLongerReferred(self, rules):
+		# "B" renamed "Z": "A" still refers to "B", hence no cycle
+		assert findCyclePathIfSaved(rules, "Z", rule({"contextParent": "A"}), oldName="B") is None
+		assert findCyclePathIfSaved(rules, "B", rule({"contextParent": "A"}), oldName="B") == ["B", "A", "B"]
 
 
-class TestNames(unittest.TestCase):
-	def test_valid(self):
-		for name in ("Menu", "Main menu", "Price (€)", "A!", "Q&A?".replace("&", "and")):
-			self.assertIsNone(getRuleNameError(name), name)
+def test_subModuleDependents():
+	rules = {
+		"Z1": {"name": "Z1", "type": "zone", "properties": {"subModule": "Sub"}, "criteria": [{}]},
+		"Z2": {"name": "Z2", "type": "zone", "criteria": [{}, {"properties": {"subModule": "Sub"}}]},
+		"Z3": {"name": "Z3", "type": "zone", "properties": {"subModule": "Other"}, "criteria": [{}]},
+		"Z4": {
+			"name": "Z4",
+			"type": "zone",
+			"properties": {"subModule": "Sub"},
+			"criteria": [{"properties": {"subModule": ""}}],
+		},
+	}
+	assert findSubModuleDependents(rules, "Sub") == ["Z1", "Z2", "Z4"]
+	assert findSubModuleDependents(rules, "Missing") == []
 
-	def test_invalid(self):
-		for name in ("", " ", " Menu", "Menu ", "A & B", "A|B", "!A"):
-			self.assertIsNotNone(getRuleNameError(name), name)
+
+class TestNames:
+	@pytest.mark.parametrize("name", ["Menu", "Main menu", "Price (€)", "A!", "QandA?"])
+	def test_valid(self, name):
+		assert getRuleNameError(name) is None
+
+	@pytest.mark.parametrize(
+		"name",
+		[
+			pytest.param("", id="empty"),
+			pytest.param(" ", id="blank"),
+			pytest.param(" Menu", id="leading-space"),
+			pytest.param("Menu ", id="trailing-space"),
+			"A & B",
+			"A|B",
+			"!A",
+		],
+	)
+	def test_invalid(self, name):
+		assert getRuleNameError(name) is not None
 
 	def test_caseInsensitiveHomonyms(self):
-		self.assertEqual(
-			findCaseInsensitiveHomonyms("Menu", ["menu", "MENU", "Menu", "Other"]),
-			["MENU", "menu"],
-		)
-		self.assertEqual(findCaseInsensitiveHomonyms("Menu", ["Menu"]), [])
-
-
-if __name__ == "__main__":
-	unittest.main()
+		assert findCaseInsensitiveHomonyms("Menu", ["menu", "MENU", "Menu", "Other"]) == ["MENU", "menu"]
+		assert findCaseInsensitiveHomonyms("Menu", ["Menu"]) == []

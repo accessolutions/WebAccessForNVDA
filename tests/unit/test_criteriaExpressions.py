@@ -20,10 +20,9 @@
 
 """Tests for `criteriaExpressions`."""
 
-import unittest
 from itertools import chain, combinations
-from typing import ClassVar
 
+import pytest
 from webAccess.criteriaExpressions import (
 	And,
 	ExpressionSyntaxError,
@@ -47,6 +46,8 @@ from webAccess.criteriaExpressions import (
 	toCnf,
 )
 
+LEGACY_UNIVERSE = ["a", "b", "c", "d", "xe"]
+
 
 def holds(values):
 	"""A predicate for a node whose property has the given values (eg. classes)."""
@@ -68,104 +69,131 @@ def subsets(universe):
 	return chain.from_iterable(combinations(universe, r) for r in range(len(universe) + 1))
 
 
-class TestParse(unittest.TestCase):
+def assertSameSelection(legacyText, spaceIsAnd=False):
+	"""The migrated expression selects exactly what the legacy one did."""
+	legacy = parseLegacyExpression(legacyText, spaceIsAnd)
+	migrated = migrateLegacyExpression(legacyText, spaceIsAnd)
+	current = parseExpression(migrated if migrated is not None else legacyText, spaceIsAnd=spaceIsAnd)
+	for values in subsets(LEGACY_UNIVERSE):
+		assert check(current, set(values)) == check(legacy, set(values)), (
+			f"{legacyText!r} -> {migrated!r} on {values}"
+		)
+	return migrated
+
+
+class TestParse:
 	def test_empty(self):
-		self.assertIsNone(parseExpression(None))
-		self.assertIsNone(parseExpression("  "))
+		assert parseExpression(None) is None
+		assert parseExpression("  ") is None
 
-	def test_precedence(self):
-		# NOT, then AND, then OR
-		self.assertEqual(
-			parseExpression("a & b | !c & d"),
-			Or((And((Value("a"), Value("b"))), And((Not(Value("c")), Value("d"))))),
-		)
+	@pytest.mark.parametrize(
+		("text", "kwargs", "expected"),
+		[
+			pytest.param(
+				"a & b | !c & d",
+				{},
+				Or((And((Value("a"), Value("b"))), And((Not(Value("c")), Value("d"))))),
+				id="precedence-not-and-or",
+			),
+			pytest.param(
+				"(a & b) & (a & c)",
+				{},
+				And((And((Value("a"), Value("b"))), And((Value("a"), Value("c"))))),
+				id="parentheses",
+			),
+			pytest.param(
+				"a & (b | (c & !(d | e)))",
+				{},
+				And((Value("a"), Or((Value("b"), And((Value("c"), Not(Or((Value("d"), Value("e")))))))))),
+				id="nested-parentheses",
+			),
+			pytest.param(
+				" check box | link ",
+				{},
+				Or((Value("check box"), Value("link"))),
+				id="spaces-in-values",
+			),
+			pytest.param(
+				"a b | c",
+				{"spaceIsAnd": True},
+				Or((And((Value("a"), Value("b"))), Value("c"))),
+				id="spaceIsAnd",
+			),
+			pytest.param(
+				"a (b | c) !d",
+				{"spaceIsAnd": True},
+				And((Value("a"), Or((Value("b"), Value("c"))), Not(Value("d")))),
+				id="spaceIsAnd-parentheses-not",
+			),
+			pytest.param("*foo*", {}, Value("foo", True), id="partial-both-ends"),
+			pytest.param("foo*", {}, Value("foo", True), id="partial-trailing"),
+			pytest.param("foo*", {"partial": False}, Value("foo*"), id="partial-disabled"),
+			pytest.param(r"image\(1\).png", {}, Value("image(1).png"), id="escaped-parentheses"),
+			pytest.param(r"a\&b", {}, Value("a&b"), id="escaped-operator"),
+			pytest.param(r"\*foo", {}, Value("*foo", partial=False), id="escaped-leading-wildcard"),
+			pytest.param(r"foo\*", {}, Value("foo*", partial=False), id="escaped-trailing-wildcard"),
+			pytest.param(r"\*", {}, Value("*", partial=False), id="escaped-wildcard-only"),
+			pytest.param(r"*\*", {}, Value("*", partial=True), id="partial-escaped-wildcard"),
+		],
+	)
+	def test_parse(self, text, kwargs, expected):
+		assert parseExpression(text, **kwargs) == expected
 
-	def test_parentheses(self):
-		self.assertEqual(
-			parseExpression("(a & b) & (a & c)"),
-			And((And((Value("a"), Value("b"))), And((Value("a"), Value("c"))))),
-		)
-		self.assertEqual(
-			parseExpression("a & (b | (c & !(d | e)))"),
-			And((Value("a"), Or((Value("b"), And((Value("c"), Not(Or((Value("d"), Value("e")))))))))),
-		)
-
-	def test_spacesInValues(self):
-		self.assertEqual(parseExpression(" check box | link "), Or((Value("check box"), Value("link"))))
-
-	def test_spaceIsAnd(self):
-		self.assertEqual(
-			parseExpression("a b | c", spaceIsAnd=True),
-			Or((And((Value("a"), Value("b"))), Value("c"))),
-		)
-		self.assertEqual(
-			parseExpression("a (b | c) !d", spaceIsAnd=True),
-			And((Value("a"), Or((Value("b"), Value("c"))), Not(Value("d")))),
-		)
-
-	def test_partial(self):
-		self.assertEqual(parseExpression("*foo*"), Value("foo", True))
-		self.assertEqual(parseExpression("foo*"), Value("foo", True))
-		self.assertEqual(parseExpression("foo*", partial=False), Value("foo*"))
-
-	def test_escapes(self):
-		self.assertEqual(parseExpression(r"image\(1\).png"), Value("image(1).png"))
-		self.assertEqual(parseExpression(r"a\&b"), Value("a&b"))
-		self.assertEqual(parseExpression(r"\*foo"), Value("*foo", partial=False))
-		self.assertEqual(parseExpression(r"foo\*"), Value("foo*", partial=False))
-		self.assertEqual(parseExpression(r"\*"), Value("*", partial=False))
-		self.assertEqual(parseExpression(r"*\*"), Value("*", partial=True))
-
-	def test_errors(self):
-		for text in ("(", "a)", "(a", "a &", "& a", "a | | b", "!", "a !b", "()", "a\\", "(a))"):
-			with self.assertRaises(ExpressionSyntaxError, msg=text):
-				parseExpression(text)
+	@pytest.mark.parametrize(
+		"text",
+		["(", "a)", "(a", "a &", "& a", "a | | b", "!", "a !b", "()", "a\\", "(a))"],
+	)
+	def test_errors(self, text):
+		with pytest.raises(ExpressionSyntaxError):
+			parseExpression(text)
 
 	def test_errorPosition(self):
-		with self.assertRaises(ExpressionSyntaxError) as ctx:
+		with pytest.raises(ExpressionSyntaxError) as excinfo:
 			parseExpression("a & (b | c")
-		self.assertEqual(ctx.exception.position, 4)
+		assert excinfo.value.position == 4
 
 
-class TestFormat(unittest.TestCase):
-	def test_minimalParentheses(self):
-		for text, expected in (
+class TestFormat:
+	@pytest.mark.parametrize(
+		("text", "expected"),
+		[
 			("a&b|c", "a & b | c"),
 			("a&(b|c)", "a & (b | c)"),
 			("(a|b)&c", "(a | b) & c"),
 			("!(a|b)", "!(a | b)"),
 			("!a&!b", "!a & !b"),
 			("((a))", "a"),
-		):
-			self.assertEqual(formatExpression(parseExpression(text)), expected, text)
+		],
+	)
+	def test_minimalParentheses(self, text, expected):
+		assert formatExpression(parseExpression(text)) == expected
 
 	def test_roundTripKeepsValuesAsWritten(self):
-		self.assertEqual(formatExpression(parseExpression(r"x\(1\) | *foo")), r"x\(1\) | *foo")
+		assert formatExpression(parseExpression(r"x\(1\) | *foo")) == r"x\(1\) | *foo"
 		for literal in ("*:flex", "**:flex", "foo*", "*", "*a*b*"):
 			escaped = escapeValue(literal, escapeWildcards=True)
-			self.assertEqual(parseExpression(escaped), Value(literal, partial=False), literal)
-			self.assertEqual(parseExpression(formatExpression(Value(literal))), Value(literal, partial=False))
+			assert parseExpression(escaped) == Value(literal, partial=False), literal
+			assert parseExpression(formatExpression(Value(literal))) == Value(literal, partial=False), literal
 
 	def test_mapValues(self):
 		node = mapValues(parseExpression("a | !b"), lambda v: Value(v.text.upper()))
-		self.assertEqual(formatExpression(node), "A | !B")
-		self.assertEqual([v.text for v in iterValues(node)], ["A", "B"])
+		assert formatExpression(node) == "A | !B"
+		assert [v.text for v in iterValues(node)] == ["A", "B"]
 
 
-class TestEvaluate(unittest.TestCase):
-	def test_evaluate(self):
-		node = parseExpression("(a & b) | (c & !d)")
-		self.assertTrue(check(node, {"a", "b"}))
-		self.assertTrue(check(node, {"c"}))
-		self.assertFalse(check(node, {"c", "d"}))
-		self.assertFalse(check(node, {"a"}))
-		self.assertTrue(evaluate(None, holds(set())))
+def test_evaluate():
+	node = parseExpression("(a & b) | (c & !d)")
+	assert check(node, {"a", "b"})
+	assert check(node, {"c"})
+	assert not check(node, {"c", "d"})
+	assert not check(node, {"a"})
+	assert evaluate(None, holds(set()))
 
 
-class TestCnf(unittest.TestCase):
-	def test_equivalence(self):
-		universe = ["a", "b", "c", "d"]
-		for text in (
+class TestCnf:
+	@pytest.mark.parametrize(
+		"text",
+		[
 			"a",
 			"!a",
 			"a & b",
@@ -176,117 +204,103 @@ class TestCnf(unittest.TestCase):
 			"!(a | (b & !c))",
 			"a | !a",
 			"(a | b) & (a | c) & !d",
-		):
-			node = parseExpression(text)
-			cnf = toCnf(node)
-			for values in subsets(universe):
-				expected = check(node, set(values))
-				actual = all(
-					any(
-						(value.text not in values) if negated else (value.text in values)
-						for negated, value in clause
-					)
-					for clause in cnf
+		],
+	)
+	def test_equivalence(self, text):
+		node = parseExpression(text)
+		cnf = toCnf(node)
+		for values in subsets(["a", "b", "c", "d"]):
+			expected = check(node, set(values))
+			actual = all(
+				any(
+					(value.text not in values) if negated else (value.text in values)
+					for negated, value in clause
 				)
-				self.assertEqual(actual, expected, f"{text} on {values}")
+				for clause in cnf
+			)
+			assert actual == expected, values
 
 	def test_tautologyAndSubsumedClausesDropped(self):
-		self.assertEqual(toCnf(parseExpression("a | !a")), [])
-		self.assertEqual(toCnf(parseExpression("(a & b) | a")), [[(False, Value("a"))]])
-		self.assertEqual(toCnf(parseExpression("(a | b) & a")), [[(False, Value("a"))]])
+		assert toCnf(parseExpression("a | !a")) == []
+		assert toCnf(parseExpression("(a & b) | a")) == [[(False, Value("a"))]]
+		assert toCnf(parseExpression("(a | b) & a")) == [[(False, Value("a"))]]
 
 	def test_tooComplex(self):
 		text = " | ".join(f"(a{i} & b{i})" for i in range(8))  # 2^8 clauses
-		with self.assertRaises(ExpressionTooComplex):
+		with pytest.raises(ExpressionTooComplex):
 			toCnf(parseExpression(text))
 
 
-class TestSearchKwargs(unittest.TestCase):
+class TestSearchKwargs:
 	def test_kinds(self):
 		kwargs = buildSearchKwargs("className", parseExpression("(a | b) & !c & (d | *e*) & (f | !g)"))
-		self.assertEqual(
-			kwargs,
-			{
-				"eq_className#0": ["a", "b"],
-				"notEq_className#1": ["c"],
-				"any_className#2": [("eq", "d"), ("in", "e")],
-				"any_className#3": [("eq", "f"), ("notEq", "g")],
-			},
-		)
+		assert kwargs == {
+			"eq_className#0": ["a", "b"],
+			"notEq_className#1": ["c"],
+			"any_className#2": [("eq", "d"), ("in", "e")],
+			"any_className#3": [("eq", "f"), ("notEq", "g")],
+		}
 
 	def test_negatedPartial(self):
-		self.assertEqual(buildSearchKwargs("src", parseExpression("!*.gif*")), {"notIn_src#0": [".gif"]})
+		assert buildSearchKwargs("src", parseExpression("!*.gif*")) == {"notIn_src#0": [".gif"]}
 
 	def test_convert(self):
-		self.assertEqual(
-			buildSearchKwargs("role", parseExpression("8 | 9", partial=False), convert=int),
-			{"eq_role#0": [8, 9]},
-		)
-		with self.assertRaises(ValueError):
+		assert buildSearchKwargs("role", parseExpression("8 | 9", partial=False), convert=int) == {
+			"eq_role#0": [8, 9],
+		}
+		with pytest.raises(ValueError):
 			buildSearchKwargs("role", parseExpression("*8*", partial=False), convert=int)
 
 
-class TestLegacy(unittest.TestCase):
-	UNIVERSE: ClassVar[list[str]] = ["a", "b", "c", "d", "xe"]
+class TestLegacy:
+	@pytest.mark.parametrize("text", ["a", "a | b", "!a", "a & b", "a & !b", "*e*", "a & b & !c", " a |b "])
+	def test_unchanged(self, text):
+		assert assertSameSelection(text) is None
 
-	def assertSameSelection(self, legacyText, spaceIsAnd=False):
-		"""The migrated expression selects exactly what the legacy one did."""
-		legacy = parseLegacyExpression(legacyText, spaceIsAnd)
-		migrated = migrateLegacyExpression(legacyText, spaceIsAnd)
-		current = parseExpression(migrated if migrated is not None else legacyText, spaceIsAnd=spaceIsAnd)
-		for values in subsets(self.UNIVERSE):
-			self.assertEqual(
-				check(current, set(values)),
-				check(legacy, set(values)),
-				f"{legacyText!r} -> {migrated!r} on {values}",
-			)
-		return migrated
-
-	def test_unchanged(self):
-		for text in ("a", "a | b", "!a", "a & b", "a & !b", "*e*", "a & b & !c", " a |b "):
-			self.assertIsNone(self.assertSameSelection(text), text)
-
-	def test_rewritten(self):
-		for text, expected in (
+	@pytest.mark.parametrize(
+		("text", "expected"),
+		[
 			("a | !b", "a & !b"),
 			("!a | !b", "!a & !b"),
 			("a | *e*", "a & *e*"),
 			("a & b | c", "a & (b | c)"),
 			("a | b & c", "(a | b) & c"),
 			("a | b | *e* | !c", "(a | b) & *e* & !c"),
-		):
-			self.assertEqual(self.assertSameSelection(text), expected, text)
+		],
+	)
+	def test_rewritten(self, text, expected):
+		assert assertSameSelection(text) == expected
 
 	def test_className(self):
-		self.assertIsNone(self.assertSameSelection("a b", spaceIsAnd=True))
-		self.assertEqual(self.assertSameSelection("a b|c", spaceIsAnd=True), "a & (b | c)")
+		assert assertSameSelection("a b", spaceIsAnd=True) is None
+		assert assertSameSelection("a b|c", spaceIsAnd=True) == "a & (b | c)"
 
 	def test_specialCharsEscaped(self):
-		self.assertEqual(migrateLegacyExpression("image(1).png"), r"image\(1\).png")
-		self.assertEqual(parseExpression(r"image\(1\).png"), Value("image(1).png"))
+		assert migrateLegacyExpression("image(1).png") == r"image\(1\).png"
+		assert parseExpression(r"image\(1\).png") == Value("image(1).png")
 
 	def test_context(self):
-		self.assertIsNone(migrateLegacyContextExpression("A | B"))
-		self.assertIsNone(migrateLegacyContextExpression("A & !B"))
-		self.assertEqual(migrateLegacyContextExpression("!A | B"), "!(A | B)")
-		self.assertEqual(migrateLegacyContextExpression("A | B & C"), "(A | B) & C")
+		assert migrateLegacyContextExpression("A | B") is None
+		assert migrateLegacyContextExpression("A & !B") is None
+		assert migrateLegacyContextExpression("!A | B") == "!(A | B)"
+		assert migrateLegacyContextExpression("A | B & C") == "(A | B) & C"
 		legacy = parseLegacyContextExpression("!A | B & C")
-		self.assertEqual(legacy, And((Not(Or((Value("A"), Value("B")))), Value("C"))))
+		assert legacy == And((Not(Or((Value("A"), Value("B")))), Value("C")))
 
 	def test_contextNamesAreNotPartial(self):
-		self.assertIsNone(migrateLegacyContextExpression("Menu*"))
+		assert migrateLegacyContextExpression("Menu*") is None
 
 	def test_operatorOnlyCleared(self):
 		for text in ("|", "!", "*", "&", "! | *"):
-			self.assertEqual(migrateLegacyExpression(text), "", text)
-		self.assertEqual(migrateLegacyContextExpression("|"), "")
+			assert migrateLegacyExpression(text) == "", text
+		assert migrateLegacyContextExpression("|") == ""
 		rules = {"R": {"criteria": [{"selector": {"tag": "li", "className": "|", "contextParent": "!"}}]}}
 		messages = migrateLegacyRules(rules)
-		self.assertEqual(rules["R"]["criteria"][0]["selector"], {"tag": "li"})
-		self.assertEqual(len(messages), 2)
+		assert rules["R"]["criteria"][0]["selector"] == {"tag": "li"}
+		assert len(messages) == 2
 
 
-class TestMigrateRules(unittest.TestCase):
+class TestMigrateRules:
 	def test_rules(self):
 		rules = {
 			"R": {
@@ -313,23 +327,23 @@ class TestMigrateRules(unittest.TestCase):
 		}
 		messages = migrateLegacyRules(rules)
 		crit0 = rules["R"]["criteria"][0]["selector"]
-		self.assertEqual(crit0["tag"], "li")
-		self.assertEqual(crit0["className"], "a & (b | c)")
-		self.assertEqual(crit0["role"], "8 & !9")
+		assert crit0["tag"] == "li"
+		assert crit0["className"] == "a & (b | c)"
+		assert crit0["role"] == "8 & !9"
 		# Not concerned: URL (own syntax) and text (a single string)
-		self.assertEqual(crit0["url"], "a|!b")
-		self.assertEqual(crit0["text"], "x | !y")
+		assert crit0["url"] == "a|!b"
+		assert crit0["text"] == "x | !y"
 		# Wildcards in integer fields (role/states) are stripped under partial=False
 		intRules = {"R": {"criteria": [{"selector": {"states": "*32*"}}]}}
-		self.assertEqual(len(migrateLegacyRules(intRules)), 1)
-		self.assertEqual(intRules["R"]["criteria"][0]["selector"]["states"], "32")
+		assert len(migrateLegacyRules(intRules)) == 1
+		assert intRules["R"]["criteria"][0]["selector"]["states"] == "32"
 		start = rules["R"]["criteria"][1]["selector"]["start"]
-		self.assertEqual(start["id"], "x & !y")
-		self.assertEqual(start["states"], 16)
+		assert start["id"] == "x & !y"
+		assert start["states"] == 16
 		end = rules["R"]["criteria"][1]["selector"]["end"]
-		self.assertEqual(end["relativePath"], "u{'className': 'a & !b'}d")
-		self.assertEqual(len(messages), 4)
-		self.assertIn("alternative #2 (end), relativePath", messages[-1])
+		assert end["relativePath"] == "u{'className': 'a & !b'}d"
+		assert len(messages) == 4
+		assert "alternative #2 (end), relativePath" in messages[-1]
 
 	def test_contexts(self):
 		rules = {
@@ -346,22 +360,15 @@ class TestMigrateRules(unittest.TestCase):
 			},
 		}
 		messages = migrateLegacyRules(rules)
-		self.assertEqual(rules["R"]["criteria"][0]["selector"]["contextParent"], "!(A | B)")
-		self.assertEqual(
-			rules["R"]["criteria"][0]["selector"]["contextPageType"],
-			"(Home | Search) & Results",
-		)
-		self.assertEqual(rules["R"]["criteria"][1]["selector"]["contextParent"], "(A | B) & !C")
-		self.assertEqual(len(messages), 3)
+		assert rules["R"]["criteria"][0]["selector"]["contextParent"] == "!(A | B)"
+		assert rules["R"]["criteria"][0]["selector"]["contextPageType"] == "(Home | Search) & Results"
+		assert rules["R"]["criteria"][1]["selector"]["contextParent"] == "(A | B) & !C"
+		assert len(messages) == 3
 
 	def test_nothingToMigrate(self):
 		rules = {"R": {"criteria": [{"selector": {"className": "a b", "tag": "li|ul"}}]}}
-		self.assertEqual(migrateLegacyRules(rules), [])
-		self.assertEqual(rules["R"]["criteria"][0]["selector"], {"className": "a b", "tag": "li|ul"})
+		assert migrateLegacyRules(rules) == []
+		assert rules["R"]["criteria"][0]["selector"] == {"className": "a b", "tag": "li|ul"}
 
 	def test_relativePathUnchanged(self):
-		self.assertEqual(migrateLegacyRelativePath("u{'tag': 'li'}d"), "u{'tag': 'li'}d")
-
-
-if __name__ == "__main__":
-	unittest.main()
+		assert migrateLegacyRelativePath("u{'tag': 'li'}d") == "u{'tag': 'li'}d"

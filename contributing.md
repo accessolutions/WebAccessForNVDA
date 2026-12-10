@@ -166,7 +166,7 @@ Unit tests live in the `tests/unit` folder, outside of the add-on package (they 
 included in the `.nvda-addon` file).
 
 They run without NVDA: only the add-on modules that do not depend on NVDA at import time
-can be tested this way (see `tests/unit/__init__.py`).
+can be tested this way, or with NVDA stubs (see `tests/unit/conftest.py`).
 
 ```
 uv run pytest

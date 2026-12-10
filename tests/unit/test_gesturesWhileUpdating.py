@@ -20,63 +20,62 @@
 
 """Tests for `RuleManager.getScript` while an update is pending."""
 
-import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
+import pytest
 
+from .support import DummyObj
 
-class TestRuleGestureNotReady(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
-
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
-
-	def setUp(self):
-		self.webModule = _DummyObj(name="TestModule", layers=[])
-		self.mgr = mgr = self.rh.RuleManager(self.webModule)
-		self.rule = rule = self.rh.Rule(
-			mgr,
-			{
-				"name": "R",
-				"type": "marker",
-				"gestures": {"kb:a": ("normal", "moveto")},
-				"criteria": [{"selector": {}}],
-			},
-		)
-		mgr.getActiveRules = lambda: [rule]
-		self.gesture = SimpleNamespace(normalizedIdentifiers=["kb:a"])
-		self.unbound = SimpleNamespace(normalizedIdentifiers=["kb:z"])
-
-	def test_ruleGestureDeferredUntilReady(self):
-		mgr = self.mgr
-		self.assertFalse(mgr.isReady)
-		script = mgr.getScript(self.gesture)
-		self.assertIsNotNone(script)
-		self.assertNotEqual(script, self.rule.script_notFound)
-		resolved = Mock()
-
-		def catchUp(catchUp=False):
-			self.assertTrue(catchUp)
-			mgr.getScript = lambda gesture: resolved
-			return True
-
-		with patch.object(mgr, "checkReady", side_effect=catchUp, create=True):
-			script(self.gesture)
-		resolved.assert_called_once_with(self.gesture)
-
-	def test_stillNotReady(self):
-		script = self.mgr.getScript(self.gesture)
-		with patch.object(self.mgr, "checkReady", return_value=False, create=True):
-			script(self.gesture)
-
-	def test_unboundGestureNotReady(self):
-		self.assertIsNone(self.mgr.getScript(self.unbound))
+GESTURE = SimpleNamespace(normalizedIdentifiers=["kb:a"])
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.fixture
+def mgr(ruleHandler):
+	webModule = DummyObj(name="TestModule", layers=[])
+	mgr = ruleHandler.RuleManager(webModule)
+	rule = ruleHandler.Rule(
+		mgr,
+		{
+			"name": "R",
+			"type": "marker",
+			"gestures": {"kb:a": ("normal", "moveto")},
+			"criteria": [{"selector": {}}],
+		},
+	)
+	mgr.getActiveRules = lambda: [rule]
+	mgr._keepAlive = (webModule, rule)
+	return mgr
+
+
+def test_ruleGestureDeferredUntilReady(mgr, monkeypatch):
+	rule = mgr.getActiveRules()[0]
+	assert not mgr.isReady
+	script = mgr.getScript(GESTURE)
+	assert script is not None
+	assert script != rule.script_notFound
+	resolved = Mock()
+
+	def catchUp(catchUp=False):
+		assert catchUp
+		mgr.getScript = lambda gesture: resolved
+		return True
+
+	monkeypatch.setattr(mgr, "checkReady", catchUp)
+	script(GESTURE)
+	resolved.assert_called_once_with(GESTURE)
+
+
+def test_stillNotReady(mgr, monkeypatch):
+	script = mgr.getScript(GESTURE)
+	checkReady = Mock(return_value=False)
+	getScript = Mock()
+	monkeypatch.setattr(mgr, "checkReady", checkReady)
+	monkeypatch.setattr(mgr, "getScript", getScript)
+	script(GESTURE)
+	checkReady.assert_called_once_with(catchUp=True)
+	getScript.assert_not_called()
+
+
+def test_unboundGestureNotReady(mgr):
+	assert mgr.getScript(SimpleNamespace(normalizedIdentifiers=["kb:z"])) is None

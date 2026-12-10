@@ -21,65 +21,41 @@
 """Tests for the scheduling of `RuleManager.checkAutoAction`."""
 
 import threading
-import unittest
 from unittest.mock import Mock
 
-from .test_alternatives import _DummyObj, _loadRuleHandlerModule
+from .support import makeReadyRuleManager
 
 
-class TestAutoActionCheck(unittest.TestCase):
-	@classmethod
-	def setUpClass(cls):
-		cls.rh, cls._cleanup = _loadRuleHandlerModule()
+def test_cancelledCallDoesNothing(ruleHandler):
+	func = Mock()
+	call = ruleHandler._CancellableCall(func)
+	call()
+	func.assert_called_once_with()
+	call.cancel()
+	call()
+	func.assert_called_once_with()
 
-	@classmethod
-	def tearDownClass(cls):
-		cls._cleanup()
 
-	def test_cancelledCallDoesNothing(self):
-		func = Mock()
-		call = self.rh._CancellableCall(func)
-		call()
-		func.assert_called_once_with()
-		call.cancel()
-		call()
-		func.assert_called_once_with()
+def test_checkSkippedDuringUpdate(ruleHandler):
+	mgr = makeReadyRuleManager(ruleHandler)
+	mgr.getResults = Mock(return_value=[])
+	locked = threading.Event()
+	release = threading.Event()
 
-	def _makeReadyManager(self):
-		self.webModule = _DummyObj(name="TestModule", layers=[])
-		mgr = self.rh.RuleManager(self.webModule)
-		mgr.isReady = True
-		mgr.getResults = Mock(return_value=[])
-		return mgr
+	def hold():
+		with mgr.lock:
+			locked.set()
+			release.wait()
 
-	def test_checkRunsWhenIdle(self):
-		mgr = self._makeReadyManager()
+	thread = threading.Thread(target=hold)
+	thread.start()
+	try:
+		locked.wait()
 		mgr.checkAutoAction()
-		mgr.getResults.assert_called_once_with()
-
-	def test_checkSkippedDuringUpdate(self):
-		mgr = self._makeReadyManager()
-		locked = threading.Event()
-		release = threading.Event()
-
-		def hold():
-			with mgr.lock:
-				locked.set()
-				release.wait()
-
-		thread = threading.Thread(target=hold)
-		thread.start()
-		try:
-			locked.wait()
-			mgr.checkAutoAction()
-		finally:
-			release.set()
-			thread.join()
-		mgr.getResults.assert_not_called()
-		# The lock has been released
-		mgr.checkAutoAction()
-		mgr.getResults.assert_called_once_with()
-
-
-if __name__ == "__main__":
-	unittest.main()
+	finally:
+		release.set()
+		thread.join()
+	mgr.getResults.assert_not_called()
+	# Once the lock is released, the check runs
+	mgr.checkAutoAction()
+	mgr.getResults.assert_called_once_with()

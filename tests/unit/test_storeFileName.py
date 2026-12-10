@@ -20,47 +20,45 @@
 
 """Tests for the validation of WebModule names used as file names."""
 
-import sys
-import types
-import unittest
-
-sys.modules.setdefault("api", types.ModuleType("api"))
-
+import pytest
 from webAccess.store import isValidFileName
 
 
-class TestIsValidFileName(unittest.TestCase):
-	def test_valid(self):
-		for name in ("Gmail", "example.com", "My web module", "Été", "a-b_c (2)"):
-			with self.subTest(name=name):
-				self.assertTrue(isValidFileName(name))
-
-	def test_empty(self):
-		self.assertFalse(isValidFileName(""))
-
-	def test_pathComponents(self):
-		for name in ("a/b", "a\\b", "..\\x", "../x", "..", ".", "c:x", "a:b"):
-			with self.subTest(name=name):
-				self.assertFalse(isValidFileName(name))
-
-	def test_forbiddenCharacters(self):
-		for name in ("a*b", "a?b", 'a"b', "a<b", "a>b", "a|b", "a\nb", "a\tb", "a\x00b"):
-			with self.subTest(name=name):
-				self.assertFalse(isValidFileName(name))
-
-	def test_trailingDotOrSpace(self):
-		for name in ("abc.", "abc ", "abc. "):
-			with self.subTest(name=name):
-				self.assertFalse(isValidFileName(name))
-
-	def test_reservedNames(self):
-		for name in ("CON", "con", "Nul", "COM1", "lpt9", "aux.txt", "PRN .x"):
-			with self.subTest(name=name):
-				self.assertFalse(isValidFileName(name))
-		for name in ("CONSOLE", "COM10", "LPT0", "auxiliary"):
-			with self.subTest(name=name):
-				self.assertTrue(isValidFileName(name))
+@pytest.mark.parametrize(
+	"name",
+	[
+		"Gmail",
+		"example.com",
+		"My web module",
+		"Été",
+		"a-b_c (2)",
+		# Not reserved names
+		"CONSOLE",
+		"COM10",
+		"LPT0",
+		"auxiliary",
+	],
+)
+def test_valid(name):
+	assert isValidFileName(name)
 
 
-if __name__ == "__main__":
-	unittest.main()
+@pytest.mark.parametrize(
+	"name",
+	[
+		pytest.param("", id="empty"),
+		# Path components
+		*("a/b", "a\\b", "..\\x", "../x", "..", ".", "c:x", "a:b"),
+		# Forbidden characters
+		*("a*b", "a?b", 'a"b', "a<b", "a>b", "a|b"),
+		pytest.param("a\nb", id="newline"),
+		pytest.param("a\tb", id="tab"),
+		pytest.param("a\x00b", id="nul"),
+		# Trailing dot or space
+		*("abc.", "abc ", "abc. "),
+		# Reserved names
+		*("CON", "con", "Nul", "COM1", "lpt9", "aux.txt", "PRN .x"),
+	],
+)
+def test_invalid(name):
+	assert not isValidFileName(name)
