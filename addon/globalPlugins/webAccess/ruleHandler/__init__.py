@@ -102,6 +102,10 @@ builtinActions = {
 }
 
 
+QUICK_NAV_SOUND_DELAY = 200
+"""Milliseconds between a quick navigation sound (loop or error) and the speech following it."""
+
+
 class _CancellableCall:
 	"""A callable that does nothing once cancelled.
 
@@ -1058,24 +1062,26 @@ class RuleManager(ScriptableObject):
 			if result:
 				if not relative:
 					playWebAccessSound("loop")
-					time.sleep(0.2)
+					# Let the sound be heard before speaking, without blocking the main thread
+					core.callLater(QUICK_NAV_SOUND_DELAY, result.script_moveto, None, fromQuickNav=True)
+					return True
 				break
 		else:
 			playWebAccessSound("keyError")
-			time.sleep(0.2)
 			if quiet:
 				return False
 			elif types == (ruleTypes.ZONE,):
 				if self.zone:
 					if previous:
 						# Translator: Error message in quickNav (page up/down)
-						ui.message(_("No previous zone"))
+						msg = _("No previous zone")
 					else:
 						# Translator: Error message in quickNav (page up/down)
-						ui.message(_("No next zone"))
+						msg = _("No next zone")
 				else:
 					# Translator: Error message in quickNav (page up/down)
-					ui.message(_("No zone"))
+					msg = _("No zone")
+				core.callLater(QUICK_NAV_SOUND_DELAY, ui.message, msg)
 				return False
 			if name:
 				if cycle:
@@ -1103,7 +1109,7 @@ class RuleManager(ScriptableObject):
 				msg += " "
 				# Translators: Hint on how to cancel zone restriction.
 				msg += _("Press escape to cancel zone restriction.")
-			ui.message(msg)
+			core.callLater(QUICK_NAV_SOUND_DELAY, ui.message, msg)
 			return False
 		result.script_moveto(None, fromQuickNav=True)
 		return True
@@ -1555,9 +1561,14 @@ class Result(ScriptableObject):
 		if self.properties.sayName:
 			speech.speakMessage(self.label)
 		self.activate()
-		time.sleep(0.1)
+		# Let the activation produce its events before choosing the mode,
+		# without blocking the main thread
+		core.callLater(100, self._afterActivate, treeInterceptor, self.properties.formMode)
+
+	@staticmethod
+	def _afterActivate(treeInterceptor, formMode):
 		api.processPendingEvents()
-		treeInterceptor.passThrough = self.properties.formMode
+		treeInterceptor.passThrough = formMode
 		browseMode.reportPassThrough.last = treeInterceptor.passThrough
 
 	def script_speak(self, gesture):

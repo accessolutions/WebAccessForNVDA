@@ -115,6 +115,23 @@ def ruleData(name, css, ruleType="marker", criteriaProperties=None, gestures=Non
 	return data
 
 
+def runShortDeferrals(env):
+	"""A `core.callLater` running at once the short deferrals (eg. after a sound), with their delay.
+
+	The longer ones (eg. the check of auto actions) are only recorded.
+	"""
+	env.delays = []
+
+	def callLater(delay, func, *args, **kwargs):
+		if delay < 1000:
+			env.delays.append(delay)
+			func(*args, **kwargs)
+		else:
+			env.callLater.append(func)
+
+	return callLater
+
+
 @pytest.fixture
 def env(ruleHandler, monkeypatch):
 	"""Patches the NVDA stubs used by `ruleHandler` and records what is reported."""
@@ -280,7 +297,7 @@ def nav(ruleHandler, env, monkeypatch):
 
 	monkeypatch.setattr(ruleHandler.Result, "script_moveto", script_moveto)
 	monkeypatch.setattr(ruleHandler.textInfos, "UNIT_CHARACTER", "character", raising=False)
-	monkeypatch.setattr(ruleHandler.time, "sleep", lambda seconds: None)
+	monkeypatch.setattr(ruleHandler.core, "callLater", runShortDeferrals(env))
 	monkeypatch.setattr(ruleHandler.wx, "Bell", lambda: env.sounds.append("bell"), raising=False)
 	return env
 
@@ -334,6 +351,8 @@ def test_quickNavRelative(ruleHandler, nav, caret, previous, expected):
 	assert quickNav(page, caret, previous=previous, types=ruleHandler.ruleTypes.ACTION_TYPES) is True
 	assert nav.moves == [expected]
 	assert nav.sounds == []
+	# No delay without sound
+	assert nav.delays == []
 
 
 @pytest.mark.parametrize(
@@ -346,6 +365,8 @@ def test_quickNavCycles(ruleHandler, nav, caret, previous, expected):
 	assert quickNav(page, caret, previous=previous) is True
 	assert nav.moves == [expected]
 	assert nav.sounds == ["loop"]
+	# Moved after the sound, without blocking
+	assert nav.delays == [ruleHandler.QUICK_NAV_SOUND_DELAY]
 
 
 @pytest.mark.parametrize(

@@ -116,6 +116,23 @@ def ruleData(name, css, ruleType="marker", criteriaProperties=None, gestures=Non
 	return data
 
 
+def runShortDeferrals(env):
+	"""A `core.callLater` running at once the short deferrals (eg. after a sound), with their delay.
+
+	The longer ones (eg. the check of auto actions) are only recorded.
+	"""
+	env.delays = []
+
+	def callLater(delay, func, *args, **kwargs):
+		if delay < 1000:
+			env.delays.append(delay)
+			func(*args, **kwargs)
+		else:
+			env.callLater.append(func)
+
+	return callLater
+
+
 @pytest.fixture
 def env(ruleHandler, monkeypatch):
 	"""Patches the NVDA stubs used by `ruleHandler` and records what is reported."""
@@ -252,7 +269,7 @@ def scriptEnv(ruleHandler, env, monkeypatch):
 	)
 	monkeypatch.setattr(rh.api, "getFocusObject", lambda: None, raising=False)
 	monkeypatch.setattr(rh.api, "processPendingEvents", lambda: None, raising=False)
-	monkeypatch.setattr(rh.time, "sleep", lambda seconds: None)
+	monkeypatch.setattr(rh.core, "callLater", runShortDeferrals(env))
 	monkeypatch.setattr(rh.scriptHandler, "getLastScriptRepeatCount", lambda: 0, raising=False)
 	return env
 
@@ -419,6 +436,8 @@ def test_activate(ruleHandler, scriptEnv):
 	(result,) = page.mgr.getResultsByName("B")
 	result.script_activate(None)
 	assert activated == [(20, 25)]
+	# The mode is set once the activation produced its events
+	assert scriptEnv.delays == [100]
 	assert page.ti.passThrough is True
 
 
