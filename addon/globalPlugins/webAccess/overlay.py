@@ -806,9 +806,17 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			# multiple focusable elements: It causes a core freeze.
 			# TODO: This does not support yielding items made focusable by mutation.
 			try:
-				yield next(superIter)
+				item = next(superIter)
 			except StopIteration:
 				return
+			zone = self.webAccess.zone
+			if not zone or (
+				zone.result.startOffset
+				<= item.textInfo._startOffset
+				< zone.result.endOffset
+			):
+				yield item
+			return
 		mgr = self.webAccess.rootRuleManager
 		if not mgr:
 			yield from superIter
