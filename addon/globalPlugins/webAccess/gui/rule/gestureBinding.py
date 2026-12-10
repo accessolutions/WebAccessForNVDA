@@ -277,7 +277,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 	
 	@logException
 	def _captureFunc(self, gesture):
-		data = self.getData()
+		# Called on the input thread: Defer any UI work to the main thread.
 		if gesture.isModifier:
 			return False
 		it = iter(gesture.normalizedIdentifiers)
@@ -286,15 +286,24 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		for candidate in it:
 			if len(candidate) < len(id):
 				id = candidate
-		inputCore._captureFunc = None
+		inputCore.manager._captureFunc = None
 		if id in ("kb:enter", "kb:escape", "kb:tab", "kb:shift+tab"):
-			self.updateGestureInput()
+			wx.CallAfter(self._onCaptureEnded, None)
 			return True
-		data["newId"] = id
-		self.updateGestureInput()
-		ui.message(self.gestureInput.Value)
-		wx.CallAfter(self.actionChoice.SetFocus)
+		wx.CallAfter(self._onCaptureEnded, id)
 		return False
+
+	@guarded
+	def _onCaptureEnded(self, id):
+		if not self:
+			# The gesture closed the dialog
+			return
+		if id:
+			self.getData()["newId"] = id
+		self.updateGestureInput()
+		if id:
+			ui.message(self.gestureInput.Value)
+			self.actionChoice.SetFocus()
 
 
 def show(context: Mapping[str, Any], parent: wx.Window):
