@@ -138,9 +138,16 @@ def _installStubs():
 def setUpModule():
 	_installStubs()
 	global profiles, webModuleMod, configMod
-	from webAccess import profiles as _profiles
-	from webAccess.webModuleHandler import webModule as _webModuleMod
-	import config as _configMod
+	try:
+		from webAccess import profiles as _profiles
+		from webAccess.webModuleHandler import webModule as _webModuleMod
+		import config as _configMod
+	except BaseException as e:
+		# `tearDownModule` is not called when `setUpModule` fails
+		tearDownModule()
+		if isinstance(e, ModuleNotFoundError) and e.name == "configobj":
+			raise unittest.SkipTest("configobj is not installed")
+		raise
 	profiles = _profiles
 	webModuleMod = _webModuleMod
 	configMod = _configMod
