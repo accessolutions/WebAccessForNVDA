@@ -729,6 +729,23 @@ def test_getDocumentUrlFromOtherThreadIsDeferred(nodeHandler, urlNode, monkeypat
 	assert scheduler.events == [{"eventName": "nodeManagerUpdated", "nodeManager": mgr, "force": True}]
 
 
+def test_terminateForgetsDocumentUrls(nodeHandler, urlNode, monkeypatch, scheduler):
+	monkeypatch.setitem(sys.modules, "wx", SimpleNamespace(CallAfter=lambda func: None))
+	mgr = nodeHandler.NodeManager(None)
+	node, fetched = urlNode
+	other = DummyObj(controlIdentifier=(1, 43), _fetchUrl=lambda: fetched.append(2))
+	assert mgr.getDocumentUrl(node) == "https://example.com/"
+	thread = threading.Thread(target=mgr.getDocumentUrl, args=(other,))
+	thread.start()
+	thread.join()
+	mgr.terminate()
+	assert mgr._urls == {}
+	# A resolution already queued on the main thread finds nothing left to do
+	mgr._resolvePendingUrls()
+	assert fetched == [1]
+	assert mgr._urls == {}
+
+
 def test_resolvePendingUrlsSkipsDeadNodes(nodeHandler, urlNode, scheduler):
 	mgr = nodeHandler.NodeManager(None)
 	node, _fetched = urlNode

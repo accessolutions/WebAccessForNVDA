@@ -165,6 +165,9 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.devNode = None
 		self.callbackNodeMoveto = None
 		self.updating = False
+		with self._pendingUrlsLock:
+			self._pendingUrls = {}
+		self._urls = {}
 
 	def getDocumentUrl(self, node):
 		"""The URL of a document node, cached by control identifier.
