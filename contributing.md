@@ -82,6 +82,13 @@ To run them on all files:
 uv run prek run --all-files
 ```
 
+Commits that only reformat the code are listed in `.git-blame-ignore-revs`.
+To have `git blame` skip them:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 
 #### (Optional) Inject references
 

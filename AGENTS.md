@@ -78,14 +78,17 @@ Python version of the targeted NVDA releases.
 ## Code
 
 - Code, comments and identifiers in English. Indent with tabs. Lint and format with
-  ruff (configured in `pyproject.toml`, run by prek).
+  ruff (configured in `pyproject.toml`, run by prek). Fix its findings in the code rather than
+  silencing them with `# noqa`. Code must run on Python 3.11 (NVDA 2024.1).
 - Do not over-comment: comment only what the code cannot say (the why, a non-obvious constraint).
 - Translatable strings:
   - Wrap them with `_()` before formatting: `_("Found {count} results").format(count=n)`, never
     `_("...".format(...))` nor `_(f"...")`.
   - Use named placeholders, `ngettext` / `npgettext` for plurals, and do not concatenate
     translated fragments.
-  - Precede each one with a `# Translators:` comment.
+  - Precede each one with a `# Translators:` comment, on the line right before the string literal
+    itself (inside the call if it spans several lines, before the message of `pgettext`):
+    xgettext ignores it otherwise.
   - Escape `&` as `&&` in names inserted in menu labels.
 - Message boxes: do not call `gui.messageBox` (deprecated since NVDA 2025.1) nor `wx.MessageBox`
   directly. Use the add-on helper that falls back for NVDA 2024.x, and pass the current dialog as

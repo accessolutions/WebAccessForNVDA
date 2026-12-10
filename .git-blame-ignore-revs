@@ -1,0 +1,5 @@
+# Commits that only reformat the code, ignored by `git blame` once configured with:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Style: Format the code with ruff
+cf3f258670f03265d8bfb148e307898fa7b591d9
