@@ -35,6 +35,7 @@ import re
 import sys
 
 import config
+from fileUtils import FaultTolerantFile
 import globalVars
 from logHandler import log
 import NVDAState
@@ -205,7 +206,8 @@ class WebModuleJsonFileDataStore(Store):
 
 	def read(self, path):
 		try:
-			with open(path, "r") as f:
+			# "utf-8-sig" also accepts files saved with a BOM by some text editors.
+			with open(path, "r", encoding="utf-8-sig") as f:
 				return json.load(f)
 		except Exception:
 			log.exception("Failed reading file: {}".format(path))
@@ -218,8 +220,8 @@ class WebModuleJsonFileDataStore(Store):
 			dir = os.path.dirname(path)
 			if not os.path.isdir(dir):
 				os.makedirs(dir)
-			with open(path, "w") as f:
-				f.write(text)
+			with FaultTolerantFile(path) as f:
+				f.write(text.encode("utf-8"))
 		except Exception:
 			log.exception(
 				"Failed writing file: {path}".format(path=path)

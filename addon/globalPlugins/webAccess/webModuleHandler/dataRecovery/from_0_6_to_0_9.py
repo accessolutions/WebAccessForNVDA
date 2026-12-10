@@ -364,7 +364,7 @@ def recoverFrom_0_8_to_0_9(data):
 
 def process_file(file: str) -> None:
 	print(f"Processing file: {file}")
-	with open(file, "r") as f:
+	with open(file, "r", encoding="utf-8-sig") as f:
 		data = json.load(f)
 
 	convert(data)
