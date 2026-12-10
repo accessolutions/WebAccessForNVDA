@@ -692,10 +692,14 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			# `IAccessibleObject` is bound to the main STA thread: return the last
 			# cached identifier instead of failing over cross-thread COM (and caching
 			# `None`) when `NodeManager` normalizes links on the scheduler thread.
-			return getattr(self, "_lastCachedDocumentConstantIdentifier", None)
+			return getattr(
+				self,
+				"_webAccessLastDocumentConstantIdentifier",
+				getattr(self, "_lastCachedDocumentConstantIdentifier", None)
+			)
 		docId = super().documentConstantIdentifier
 		if docId:
-			self._lastCachedDocumentConstantIdentifier = docId
+			self._webAccessLastDocumentConstantIdentifier = docId
 		return docId
 
 	def _get_isAlive(self):
