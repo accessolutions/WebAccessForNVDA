@@ -749,6 +749,11 @@ class RuleManager(ScriptableObject):
 			for result in self._results:
 				if not (isinstance(result, SingleNodeResult) and result.properties.mutation):
 					continue
+				if result.properties.mutation not in MUTATIONS:
+					self.reportRuleError(
+						result.rule, f"Unknown mutation: {result.properties.mutation!r}"
+					)
+					continue
 				controlId = result.node.controlIdentifier
 				entry = self._mutatedControlsById.get(controlId)
 				if entry is None:
