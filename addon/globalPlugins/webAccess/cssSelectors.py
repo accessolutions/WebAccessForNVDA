@@ -742,9 +742,15 @@ def _generateSelector(
 			siblings = getElementSiblings(current)
 			compiled = getCompiledSelector(step)
 			if any(sibling is not current and compiled(sibling) for sibling in siblings):
-				sameTag = [sibling for sibling in siblings if getTag(sibling) == getTag(current)]
-				position = next(i for i, sibling in enumerate(sameTag) if sibling is current) + 1
-				step += f":nth-of-type({position})"
+				tag = getTag(current)
+				if tag:
+					sameTag = [sibling for sibling in siblings if getTag(sibling) == tag]
+					position = next(i for i, sibling in enumerate(sameTag) if sibling is current) + 1
+					step += f":nth-of-type({position})"
+				else:
+					# The step starts with "*": `:nth-of-type()` would also match siblings of any type.
+					position = next(i for i, sibling in enumerate(siblings) if sibling is current) + 1
+					step += f":nth-child({position})"
 		steps.insert(0, step)
 		current = getElementParent(current)
 	if ancestor is not None and current is not ancestor:
@@ -780,8 +786,8 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 	"""Generate a CSS selector designating the given element.
 
 	`unique`:
-	 - `True`: The selector designates this very element, adding `:nth-of-type()` when
-	   needed to distinguish it from similar siblings, and starting from the closest
+	 - `True`: The selector designates this very element, adding `:nth-of-type()`
+	   (`:nth-child()` for an element without tag) when needed to distinguish it from similar siblings, and starting from the closest
 	   ancestor having a unique ID, if any.
 	 - `False`: The selector designates similar elements (same tags and classes along
 	   the same path), eg. all the items of a list.

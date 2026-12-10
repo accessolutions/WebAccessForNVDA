@@ -248,10 +248,6 @@ class TestGenerateEdgeCases:
 		root = Elem("div", Elem("p"), target)
 		assert generated(root, target) == ("*.x", [target])
 
-	@pytest.mark.xfail(
-		strict=True,
-		reason="'*:nth-of-type()' for an element without tag also designates elements of other types",
-	)
 	def test_taglessAmongOtherTypes(self):
 		# Elements without tag exist in the virtual buffer (no tag attribute reported)
 		target = Elem(None)
