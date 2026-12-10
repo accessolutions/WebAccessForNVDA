@@ -868,11 +868,6 @@ def test_mouseMoveWithoutLocation(doc, nodeHandler, monkeypatch):
 	assert len(messages) == 1
 
 
-@pytest.mark.xfail(
-	strict=True,
-	raises=AttributeError,
-	reason="NodeField.innerText calls the missing _get_innerText",
-)
 def test_innerText(doc):
 	assert doc.ul.innerText.split() == ["Apple", "Banana"]
 

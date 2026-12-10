@@ -1171,22 +1171,18 @@ class NodeField(TrackedObject):
 	def __len__(self):
 		return self.size
 
-	# FIXME: Deprecated in favor of getTreeInterceptorText?
 	@property
 	def innerText(self):
-		txt = ""
+		"""The text of this node and its descendants, each text followed by a space.
+
+		Deprecated: Prefer `getTreeInterceptorText`.
+		"""
 		if hasattr(self, "text"):
-			txt = self.customText
-		log.info(f"Txt is {txt}")
-		if len(txt) > 0:
-			if not txt.endswith("\n"):
-				txt += " "
-			return txt
-		if hasattr(self, "children"):
-			for child in self.children:
-				txt += child._get_innerText()
-			return txt
-		return ""
+			text = self.text
+			if text and not text.endswith("\n"):
+				text += " "
+			return text
+		return "".join(child.innerText for child in self.children)
 
 	def getTextInfo(self):
 		if not self.isReady():
