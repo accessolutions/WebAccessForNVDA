@@ -867,10 +867,6 @@ def test_cancelCheckAutoActionIncludesSubModules(subModulePage):
 	assert child.ruleManager.timerCheckAutoAction is None
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="Zone.equals ignores the RuleManager: a homonym zone of a sub-module is taken for the current zone",
-)
 def test_previousZoneOfSubModuleWithHomonym(ruleHandler, makeSubModulePage, monkeypatch):
 	monkeypatch.setattr(ruleHandler.textInfos, "UNIT_CHARACTER", "character", raising=False)
 	parentRules = {**PARENT_RULES, "Main": ruleData("Main", "#main", ruleType="zone")}

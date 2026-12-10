@@ -2437,7 +2437,13 @@ class Zone(AutoPropertyObject):
 		operate on identity as it stores the instance as key in a `WeakKeyDictionnary`
 		in order to later invalidate property cache.
 		"""
-		return isinstance(other, type(self)) and self.name == other.name and self.index == other.index
+		return (
+			isinstance(other, type(self))
+			and self.ruleManager is other.ruleManager
+			and self.layer == other.layer
+			and self.name == other.name
+			and self.index == other.index
+		)
 
 	def getRule(self):
 		return self.ruleManager.getRule(self.name, layer=self.layer)
