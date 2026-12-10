@@ -147,7 +147,7 @@ class WebModuleJsonFileDataStore(Store):
 		else:
 			try:
 				os.lstat(path)
-			except Exception as e:
+			except OSError as e:
 				# Malformed path
 				if e.errno == errno.EINVAL:
 					raise MalformedRefError(

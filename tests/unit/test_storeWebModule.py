@@ -239,6 +239,12 @@ def test_json_createRefusesNameDifferingOnlyByCase(jsonStore, env, caseInsensiti
 	assert readModule(path) == makeData("Mod")
 
 
+def test_json_newPathWithNullCharacterIsMalformed(jsonStore, env):
+	env.userDir.mkdir(parents=True)
+	with pytest.raises(MalformedRefError):
+		jsonStore.getCheckedPath("a\0b", new=True)
+
+
 def test_json_getErrors(jsonStore, env):
 	env.userDir.mkdir(parents=True)
 	(env.userDir / "Dir.json").mkdir()
