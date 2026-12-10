@@ -363,6 +363,11 @@ class WebAccessBmdtiHelper(TrackedObject):
 	@property
 	@logException
 	def rootWebModule(self):
+		"""The root WebModule, loaded on first access from the main thread.
+
+		From other threads, only the already loaded instance is returned (see
+		`loadedRootWebModule`).
+		"""
 		from . import canHaveWebAccessSupport, webAccessEnabled
 		if not webAccessEnabled:
 			return None
@@ -371,7 +376,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			self._rootWebModule = None
 			return None
 		webModule = self._rootWebModule
-		if not webModule:
+		if not webModule and threading.current_thread() is threading.main_thread():
 			obj = ti.rootNVDAObject
 			if not canHaveWebAccessSupport(obj):
 				return None
