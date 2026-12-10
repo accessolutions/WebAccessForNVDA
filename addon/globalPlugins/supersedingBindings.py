@@ -101,17 +101,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 
 def getSupersededBinding(moduleName, className, scriptName, gestureIdentifier):
-	try:
-		module = sys.modules[moduleName]
-		cls = getattr(module, className)
-	except (KeyError, AttributeError):
-		log.exception()
+	# Entries of the user's `gestures.ini` may target modules not loaded (yet),
+	# such as App Modules, or classes which no longer exist.
+	module = sys.modules.get(moduleName)
+	cls = getattr(module, className, None) if module is not None else None
+	if cls is None:
+		log.debugWarning(f"Class not found: {moduleName}.{className}")
 		return None
 	# As in `scriptHandler._getObjScript`, a missing script method is not an error:
 	# Key emulation bindings (`kb:…` script names) have none, nor have stale entries
 	# in the user's `gestures.ini`. Either way, nothing is superseded.
 	func = getattr(cls, f"script_{scriptName}", None)
-	return getattr(func, "supersedes", {}).get(gestureIdentifier)
+	supersedes = getattr(func, "supersedes", None)
+	if not supersedes:
+		return None
+	try:
+		gestureIdentifier = inputCore.normalizeGestureIdentifier(gestureIdentifier)
+	except Exception:
+		log.debugWarning(f"Invalid gesture identifier: {gestureIdentifier}", exc_info=True)
+		return None
+	return supersedes.get(gestureIdentifier)
 
 
 def userGestureMap_add(self, gesture, module, className, script, replace=False):
