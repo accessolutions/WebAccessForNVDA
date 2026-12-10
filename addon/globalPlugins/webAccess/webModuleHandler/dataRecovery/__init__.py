@@ -587,8 +587,12 @@ def recoverFrom_0_8_to_0_9(data):
 
 	def process(container, chainMap):
 		container["properties"] = {
-			k: v for k, v in chainMap.items() if v not in (None, "") and v != chainMap.parents[k]
+			k: v
+			for k, v in chainMap.items()
+			if k in DEFAULTS and v not in (None, "") and v != chainMap.parents[k]
 		}
+		# Keep unknown keys where they are defined, to be reported when loading the rule
+		container["properties"].update((k, v) for k, v in chainMap.maps[0].items() if k not in DEFAULTS)
 		if not container["properties"]:
 			del container["properties"]
 

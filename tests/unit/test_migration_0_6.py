@@ -156,9 +156,19 @@ class TestConvertDetails:
 	def test_noAlternatives(self, converter):
 		assert converter.process_alternatives([], []) == {}
 
-	def test_unknownRuleKeyRejected(self, convert):
-		with pytest.raises(ValueError, match="Unknown property"):
-			convert([{"name": "R", "type": "marker", "text": "a", "bogus": 1}])
+	def test_unknownRuleKeyDroppedAndReported(self, convert):
+		data = convert([{"name": "R", "type": "marker", "text": "a", "bogus": 1}])
+		rule = data["Rules"]["R"]
+		assert all("bogus" not in alternative for alternative in rule["criteria"])
+		assert "bogus" in data["WebModule"]["comment"]
+
+	def test_unknownPropertyKeptForTheLoader(self, converter):
+		data = {"Rules": {"R": {"properties": {"bogus": 1}, "criteria": [{"properties": {"other": None}}]}}}
+		converter.recoverFrom_0_8_to_0_9(data)
+		assert data["Rules"]["R"] == {
+			"properties": {"bogus": 1},
+			"criteria": [{"properties": {"other": None}}],
+		}
 
 	def test_abandonedKeysDropped(self, convert):
 		rule = convert(

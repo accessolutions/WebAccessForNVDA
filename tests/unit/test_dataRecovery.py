@@ -417,6 +417,11 @@ class TestFrom_0_8_to_0_9:
 		# In format 0.8, an empty value at criteria level meant "not set", not "cancel"
 		assert rule["criteria"] == [{"properties": {"multiple": False, "customName": "x"}}, {}, {}]
 
+	def test_unknownPropertyKeptForTheLoader(self, recovery):
+		data = {"Rules": {"R": {"properties": {"bogus": 1}, "criteria": [{"properties": {"other": 2}}]}}}
+		recovery.recoverFrom_0_8_to_0_9(data)
+		assert data["Rules"]["R"] == {"properties": {"bogus": 1}, "criteria": [{"properties": {"other": 2}}]}
+
 
 class TestFrom_0_10_to_0_11:
 	def test_gestureScopes(self, recovery):

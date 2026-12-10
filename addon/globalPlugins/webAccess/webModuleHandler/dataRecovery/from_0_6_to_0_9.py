@@ -223,7 +223,8 @@ def process_alternatives(
 	for alternative in alternatives:
 		for key in list(alternative.keys()):
 			if key not in known_fields:
-				raise ValueError(f"Unknown property: {key} in {alternative}")
+				log_msgs.append(f"! Dropping unknown property {key!r} of rule {alternative.get('name')!r}")
+				del alternative[key]
 
 	new_rule["criteria"] = alternatives
 	return new_rule
@@ -351,6 +352,11 @@ def recoverFrom_0_8_to_0_9(data):
 	def process(container, chainMap, keepFalsyOverrides):
 		props = {}
 		for k, v in chainMap.items():
+			if k not in DEFAULTS:
+				# Kept where defined, to be reported when loading the rule
+				if k in chainMap.maps[0]:
+					props[k] = v
+				continue
 			v = normalize(k, v)
 			if v == normalize(k, chainMap.parents[k]):
 				continue
