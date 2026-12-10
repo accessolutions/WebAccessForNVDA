@@ -1078,7 +1078,7 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 		criteriaEditor.testCriteria(context)
 		del context["data"]["criteria"]
 	
-	def spaceIsPressedOnTreeNode(self):
+	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.contextMacroDropDown.SetFocus()
 
 
@@ -1152,8 +1152,8 @@ class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
 	def pasteAlternative(self):
 		self.summaryPanel.pasteAlternative()
 	
-	def spaceIsPressedOnTreeNode(self):
-		self.shownPanel.spaceIsPressedOnTreeNode()
+	def spaceIsPressedOnTreeNode(self, withShift=False):
+		self.shownPanel.spaceIsPressedOnTreeNode(withShift=withShift)
 	
 	def switchToAppropriatePanel(self):
 		data = self.getData()
