@@ -31,6 +31,7 @@ import addonHandler
 import config
 import gui
 import winUser
+from logHandler import log
 
 
 from gui import guiHelper
