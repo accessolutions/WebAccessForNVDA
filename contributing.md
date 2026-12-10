@@ -27,7 +27,7 @@ See the file COPYING.txt at the root of this distribution for more details.
 
 ## Setting-up the build environment
 
-All commands in this section must be run from the root folder of this project.
+All commands in this document must be run from the root folder of this project.
 
 
 ### Requirements
@@ -35,46 +35,39 @@ All commands in this section must be run from the root folder of this project.
 The following software is required in order to build this add-on:
 
 
-#### Python
+#### uv
 
-NVDA currently uses Python 3.11 32 bits. However, NVDA 2021.1 used Python 3.7 32 bits.
-This add-on does not include binary files, hence any version greater or equal to 3.7 can be used.  
-Check the [Python website](http://www.python.org) for Windows Installers.
+The Python environment of this project is managed with [uv](https://docs.astral.sh/uv/).
+See its documentation for installation instructions.
 
-This guide assumes you installed the Python Launcher alongside your distribution of Python as this is
-a default option with modern Windows distributions.
-If not, amend accordingly.
+uv downloads, if necessary, the version of Python targeted by NVDA (see `requires-python` in
+`pyproject.toml`).
 
 
 #### GNU Gettext tools
 
-You can either use the version bundled with the NVDA source code (detailed later on) or download it from
-[here](https://mlocati.github.io/articles/gettext-iconv-windows.html) and ensure the `bin` folder is in your
-`PATH` environment variable.
+You can either use the version bundled with the NVDA source code, in its `miscDeps\tools` folder,
+or download it from [here](https://mlocati.github.io/articles/gettext-iconv-windows.html).
+In both cases, ensure the folder containing the binaries is in your `PATH` environment variable.
 
 
 ### Virtual environment
 
-The recommended way to setup a Python build environment is to use a virtual environment.
-
-It is especially true when using different versions and flavours of the Python
-interpreter or working on projects that might have conflicting dependencies. 
-
-If you plan on contributing to several add-ons for NVDA, we advise you create a unique virtual
-environment in a separate folder. For simplicity, this guide assume the virtual environment
-is created in the root folder of this project.
-
-
-#### Creation
+Create the virtual environment in the `.venv` folder and install the development dependencies
+(SCons, Markdown, pytest, pre-commit, and the version of ConfigObj used by NVDA):
 
 ```sh
-py -3.11-32 -m venv .venv
+uv sync
 ```
 
-	
+
+Any command can then be run in this environment by prefixing it with `uv run`.
+Most IDEs can also use `.venv` as the interpreter for the project.
+
+
 #### (Optional) Inject references
 
-We will inject in the new virtual environment references to the targetted
+We will inject in the virtual environment references to the targetted
 NVDA source code and its Python dependencies.
 
 This step is not strictly necessary, but it eases IDE integration and the
@@ -86,102 +79,12 @@ the following content, amending according to the actual location on your system:
 
 ```
 D:\dev\src\nvda\source
-D:\dev\src\nvda\miscDeps\python
 ```
-
-
-#### (Optional) Use GNU Gettext bundled with the NVDA source code
-
-The source of NVDA comes with the necessary binaries from GNU Gettext.
-
-If you did not download GNU Gettext and set its `bin` folder in your `PATH` environment variable,
-you can modify the activation script of the virtual environment to use the version bundled
-with the NVDA source code.
-
-##### If using the Windows Command Prompt
-
-Edit the file `.venv\Scripts\activate.bat` with a text editor and locate the line
-
-```
-set PATH=%VIRTUAL_ENV%\Scripts;%PATH%
-```
-
-Replace it with (amend according to the actual path on your system):
-
-```
-set PATH=%VIRTUAL_ENV%\Scripts;D:\dev\src\nvda\miscDeps\tools;%PATH%
-```
-
-
-##### If using Git Bash
-
-Edit the file `.venv\Scripts\activate` with a text editor and locate the line:
-
-```
-PATH="$VIRTUAL_ENV/Scripts:$PATH"
-```
-
-Replace it with (amend according to the actual path on your system):
-
-```
-PATH="$VIRTUAL_ENV/Scripts:/d/dev/src/nvda/miscDeps/tools:$PATH"
-```
-
-
-#### Activate the virtual environment
-
-If using the Windows Command Prompt:
-
-```sh
-.venv\Scripts\activate.bat
-```
-
-If using Git Bash:
-```sh
-. .venv/Scripts/activate
-```
-
-Note the leading period, meaning the script is sourced, not run.
-
-
-In both cases, your command prompt should now be prefixed with the name of the virtual
-environment in parenthesis, eg. `(.venv)`.
-
-
-Any subsequent command will be run in the context of this virtual
-environment.
-
-The corresponding `python.exe` is now the first in your `PATH` environment
-variable, whether another one was already present or not.
-
-Invocation using the Python Launcher (`py.exe`) also uses this very interpreter.
-
-Furthermore, packages installed via `pip` will land in this virtual
-environment instead of the base Python installation.
-
-
-To leave this virtual environment, you can later run `deactivate` or simply
-close the console window, but let's first finish to set it up.
-
-
-#### Install dependancies
-
-```sh
-pip install -r requirements.txt
-```
-
-
-The virtual environment is now ready to build our addon.
-
-
-Note that it can also be used by many IDEs, such as PyDev for Eclipse, as
-the interpreter for the project. 
 
 
 ## Building
 
-All commands in this section must be run from the base directory of the source code for this project
-after first activating the virtual environment.
+All commands in this section must be run from the root folder of this project.
 
 
 This add-on is based upon the
@@ -192,7 +95,7 @@ from the NVDA Add-ons Team and, as such, is built using SCons.
 ### Generate Gettext POT translation file
 
 ```
-scons pot
+uv run scons pot
 ```
 
 
@@ -203,7 +106,7 @@ root folder.
 ### Build the installation package
 
 ```
-scons
+uv run scons
 ```
 
 
@@ -220,7 +123,7 @@ source tree, instead of a separate `build` folder.
 To get rid of them:
 
 ```
-scons -c
+uv run scons -c
 ```
 
 
@@ -228,7 +131,7 @@ scons -c
 To also get rid of the generated Gettext POT translation file:
 
 ```
-scons -c pot
+uv run scons -c pot
 ```
 
 
@@ -238,10 +141,10 @@ Unit tests live in the `tests/unit` folder, outside of the add-on package (they 
 included in the `.nvda-addon` file).
 
 They run without NVDA: only the add-on modules that do not depend on NVDA at import time
-can be tested this way (see `tests/unit/__init__.py`). Python 3.11 or greater is required.
+can be tested this way (see `tests/unit/__init__.py`).
 
 ```
-python -m unittest discover -s tests -t .
+uv run pytest
 ```
 
 

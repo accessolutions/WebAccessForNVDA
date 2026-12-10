@@ -32,7 +32,7 @@ can be imported with regular import statements, e.g.:
 
 Run from the repository root:
 
-	python -m unittest discover -s tests -t .
+	uv run pytest
 """
 
 

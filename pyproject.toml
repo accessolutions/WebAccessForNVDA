@@ -1,0 +1,26 @@
+[project]
+name = "webAccess"
+description = "Web application modules support for modern or complex web sites."
+version = "0"
+# Same as the targeted NVDA versions
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# Same revision as NVDA
+configobj = { git = "https://github.com/DiffSK/configobj", rev = "9c8a0a80c767bf8a3d6493ed01df6c351bddca42" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "configobj",
+    "markdown==3.8.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "scons==4.5.2",
+]
