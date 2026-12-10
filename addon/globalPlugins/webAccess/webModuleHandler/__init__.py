@@ -340,7 +340,8 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 				+ os.linesep
 				+ "\t" + "\\ / : * ? \" | "
 			),
-			caption=prompt,
+			# Translators: The title of an error message dialog
+			caption=_("Error"),
 			style=wx.OK | wx.ICON_EXCLAMATION
 		)
 		return False
