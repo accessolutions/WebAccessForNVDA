@@ -42,9 +42,17 @@ from gui import guiHelper
 from logHandler import log
 
 from ... import profiles
-from ...store import INVALID_FILE_NAME_CHARS, isValidFileName
+from ...store import isValidFileName
 from ...utils import guarded, messageBox
-from ...webModuleHandler import WebModule, getEditableWebModule, getUrl, getWindowTitle, save, store
+from ...webModuleHandler import (
+	WebModule,
+	getEditableWebModule,
+	getInvalidNameMessage,
+	getUrl,
+	getWindowTitle,
+	save,
+	store,
+)
 from .. import ContextualDialog, showContextualDialog
 
 addonHandler.initTranslation()
@@ -307,15 +315,7 @@ class Dialog(ContextualDialog):
 			return
 		if not isValidFileName(name):
 			messageBox(
-				# Translators: Error message while naming a web module.
-				_("The web module name should be a valid file name.")
-				+ " "
-				+ os.linesep
-				# Translators: Introduces the list of characters not allowed in a web module name.
-				+ _("It should not contain any of the following:")
-				+ os.linesep
-				+ "\t"
-				+ " ".join(INVALID_FILE_NAME_CHARS),
+				getInvalidNameMessage(),
 				_("Error"),
 				wx.OK | wx.ICON_ERROR,
 				self,

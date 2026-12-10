@@ -38,7 +38,7 @@ from logHandler import log
 
 from ..lib.packaging import version
 from ..overlay import WebAccessBmdti
-from ..store import DuplicateRefError, MalformedRefError
+from ..store import INVALID_FILE_NAME_CHARS, DuplicateRefError, MalformedRefError
 from ..utils import messageBox, notifyError
 from .webModule import InvalidApiVersion, WebModule
 
@@ -54,6 +54,21 @@ _webModules = None
 
 def canDelete(webModule) -> bool:
 	return store is not None and store.canDelete(webModule)
+
+
+def getInvalidNameMessage() -> str:
+	"""The message reporting a web module name that is not a valid file name."""
+	# Two whole sentences: Kept apart to keep their existing translations.
+	return (
+		# Translators: Error message while naming a web module.
+		_("The web module name should be a valid file name.")
+		+ os.linesep
+		# Translators: Introduces the list of characters not allowed in a web module name.
+		+ _("It should not contain any of the following:")
+		+ os.linesep
+		+ "\t"
+		+ " ".join(INVALID_FILE_NAME_CHARS)
+	)
 
 
 def delete(webModule, prompt=True):
@@ -342,15 +357,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		return False
 	except MalformedRefError:
 		prompt and messageBox(
-			message=(
-				_("The web module name should be a valid file name.")
-				+ " "
-				+ os.linesep
-				+ _("It should not contain any of the following:")
-				+ os.linesep
-				+ "\t"
-				+ '\\ / : * ? " | '
-			),
+			message=getInvalidNameMessage(),
 			# Translators: The title of an error message dialog
 			caption=_("Error"),
 			style=wx.OK | wx.ICON_EXCLAMATION,
