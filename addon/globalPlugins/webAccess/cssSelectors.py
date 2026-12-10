@@ -657,7 +657,11 @@ def escapeIdentifier(value: str) -> str:
 		return "\\-"
 	chars = []
 	for index, char in enumerate(value):
-		if (char.isascii() and char.isalnum()) or char in "-_" or ord(char) >= 0x80:
+		if char == "\0":
+			chars.append("�")
+		elif char <= "\x1f" or char == "\x7f":
+			chars.append(f"\\{ord(char):x} ")
+		elif (char.isascii() and char.isalnum()) or char in "-_" or ord(char) >= 0x80:
 			if char.isdigit() and (index == 0 or (index == 1 and value[0] == "-")):
 				# An identifier cannot start with a digit: Hexadecimal escape
 				chars.append(f"\\{ord(char):x} ")

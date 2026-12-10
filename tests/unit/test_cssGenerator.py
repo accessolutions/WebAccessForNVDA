@@ -92,11 +92,20 @@ class TestEscape(unittest.TestCase):
 		self.assertEqual(escapeIdentifier("a b"), r"a\ b")
 		self.assertEqual(escapeIdentifier("é"), "é")
 
+	def test_controlCharacters(self):
+		self.assertEqual(escapeIdentifier("a\nb"), r"a\a b")
+		self.assertEqual(escapeIdentifier("a\tb"), r"a\9 b")
+		self.assertEqual(escapeIdentifier("a\x7fb"), r"a\7f b")
+		self.assertEqual(escapeIdentifier("a\0b"), "a�b")
+
 	def test_roundTrip(self):
 		for value in ("md:flex", "123", "a.b", "x[y]", "-2", "_a", "a#b"):
 			node = Elem("div", cls=value, id=value)
 			self.assertTrue(compileSelector("." + escapeIdentifier(value))(node), value)
 			self.assertTrue(compileSelector("#" + escapeIdentifier(value))(node), value)
+		for value in ("a\nb", "a\r\nb", "\fa", "a\tb", "a\x01b", "a\x7f"):
+			node = Elem("div", id=value)
+			self.assertTrue(compileSelector("#" + escapeIdentifier(value))(node), repr(value))
 
 
 class TestGenerate(unittest.TestCase):
