@@ -806,11 +806,6 @@ def test_activate(doc):
 	assert doc.ti.activated == [(5, 11)]
 
 
-@pytest.mark.xfail(
-	strict=True,
-	raises=NameError,
-	reason="NodeField.sayAll references the undefined name sayAllHandler",
-)
 def test_sayAll(doc, nodeHandler, monkeypatch):
 	reads = []
 	cursor = SimpleNamespace(CARET=0)

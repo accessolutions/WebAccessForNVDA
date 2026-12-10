@@ -1071,7 +1071,7 @@ class NodeField(TrackedObject):
 
 	def sayAll(self):
 		if self.moveto():
-			speech.sayAll.SayAllHandler.readText(sayAllHandler.CURSOR_CARET)
+			speech.sayAll.SayAllHandler.readText(speech.sayAll.CURSOR.CARET)
 			return True
 		else:
 			return False
