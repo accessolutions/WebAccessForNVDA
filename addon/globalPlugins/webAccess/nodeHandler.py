@@ -1156,18 +1156,17 @@ class NodeField(TrackedObject):
 	# 		return False
 
 	def __contains__(self, node):
-		children = self.children
 		start = node.offset
 		end = start + node.size
-		while True:
-			for child in children:
+		# An empty node is within the bounds of both siblings around it: explore every candidate.
+		candidates = [self]
+		while candidates:
+			for child in candidates.pop().children:
 				if child == node:
 					return True
 				if child.offset <= start and child.offset + child.size >= end:
-					children = child.children
-					break
-			else:
-				break
+					candidates.append(child)
+		return False
 
 	def __len__(self):
 		return self.size

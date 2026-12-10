@@ -311,10 +311,6 @@ def test_getDeepest(nodeHandler, doc, first, second, expected):
 	assert result is (getattr(doc, expected) if expected else None)
 
 
-@pytest.mark.xfail(
-	strict=True,
-	reason="NodeField.__contains__ descends into a preceding sibling ending where an empty node starts",
-)
 def test_getDeepestWithEmptyControlAfterSibling(nodeHandler, makeManager):
 	mgr, _ti = makeManager(ctrl(1, ctrl(2, text("ab"), tag="li"), ctrl(3, tag="span"), tag="ul"))
 	ul = mgr.mainNode
