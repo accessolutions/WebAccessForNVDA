@@ -82,12 +82,16 @@ class WebModuleJsonFileDataStore(Store):
 	def catalog(self, errors=None):
 		if not os.path.isdir(self.path):
 			return
+		refs = set()
 		for f in os.listdir(self.path):
 			if os.path.isfile(os.path.join(self.path, f)):
-				matches = re.match(r"^(.*)\.json$", f)
+				matches = re.match(r"^(.*)\.json$", f, re.IGNORECASE)
 				if not matches:
 					continue
 				ref = matches.group(1)
+				if ref in refs:
+					continue
+				refs.add(ref)
 				try:
 					data = self.get(ref).data
 					meta = {}
@@ -161,7 +165,16 @@ class WebModuleJsonFileDataStore(Store):
 		return item.data["WebModule"]["name"]
 
 	def getPath(self, ref):
-		return os.path.join(self.path, f"{ref}.json")
+		path = os.path.join(self.path, f"{ref}.json")
+		if os.path.lexists(path) or not os.path.isdir(self.path):
+			return path
+		# `catalog` accepts the extension in any case, which only a case-sensitive
+		# file system distinguishes.
+		for f in os.listdir(self.path):
+			stem, ext = os.path.splitext(f)
+			if stem == ref and ext.lower() == ".json":
+				return os.path.join(self.path, f)
+		return path
 
 	def getRef(self, item):
 		ref = item.storeRef

@@ -273,6 +273,33 @@ def test_json_catalogIgnoresOtherEntries(jsonStore, env):
 	assert [ref for ref, meta in jsonStore.catalog()] == ["Mod"]
 
 
+@pytest.mark.parametrize("extension", [".JSON", ".Json"])
+def test_json_extensionInAnyCase(jsonStore, env, extension):
+	writeModule(env.userDir, "Mod").rename(env.userDir / f"Mod{extension}")
+	assert [ref for ref, meta in jsonStore.catalog()] == ["Mod"]
+	layer = jsonStore.get("Mod")
+	assert layer.data == makeData("Mod")
+	layer.data["WebModule"]["url"] = ["new"]
+	jsonStore.update(layer)
+	(fileName,) = os.listdir(env.userDir)
+	assert fileName.lower() == "mod.json"
+	assert readModule(env.userDir / fileName)["WebModule"]["url"] == ["new"]
+	with pytest.raises(DuplicateRefError):
+		jsonStore.create(FakeDataLayer("user", makeData("Mod"), None))
+	layer.data["WebModule"]["name"] = "Renamed"
+	jsonStore.update(layer)
+	assert os.listdir(env.userDir) == ["Renamed.json"]
+	jsonStore.delete(jsonStore.get("Renamed"))
+	assert os.listdir(env.userDir) == []
+
+
+def test_json_extensionInAnyCaseDelete(jsonStore, env):
+	writeModule(env.userDir, "Keep")
+	writeModule(env.userDir, "Mod").rename(env.userDir / "Mod.JSON")
+	jsonStore.delete(None, ref="Mod")
+	assert os.listdir(env.userDir) == ["Keep.json"]
+
+
 def test_json_catalogWithoutDirectory(jsonStore):
 	assert list(jsonStore.catalog()) == []
 
