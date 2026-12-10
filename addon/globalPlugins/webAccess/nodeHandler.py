@@ -154,9 +154,6 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.abortedMidParse = False
 		self.treeInterceptor = None
 		self.treeInterceptorSize = 0
-		for node in (self.mainNode, self._previousMainNode):
-			if node is not None:
-				node.recursiveDelete()
 		self.mainNode = None
 		self._previousMainNode = None
 		self.devNode = None
@@ -374,7 +371,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 				return False
 			# Keep the previous tree alive until the next analysis, as it might still be
 			# in use from the main thread (eg. a script that checked readiness just before).
-			previous = self._previousMainNode
+			# Older trees are simply released: Nodes only hold weak references to their
+			# parent and siblings, so there is no cycle to break.
 			self._previousMainNode = self.mainNode
 			# Swap the tree before changing the identifier: In-between, the RuleManagers
 			# report being ready and still refer to nodes of the previous tree, kept alive.
@@ -383,8 +381,6 @@ class NodeManager(baseObject.AutoPropertyObject):
 			if self.identifier is not None and now <= self.identifier:
 				now = self.identifier + 1e-6
 			self.identifier = now
-			if previous is not None:
-				previous.recursiveDelete()
 			if ruleManager:
 				# Synchronous update, eg. from WebAccessBmdti.script_refreshResults
 				self._lastXMLSignature = signature
@@ -635,22 +631,6 @@ class NodeField(TrackedObject):
 			return False
 		else:
 			return True
-
-	def recursiveDelete(self):
-		n = 1
-		if hasattr(self, "children"):
-			for child in self.children:
-				n = n + child.recursiveDelete()
-			self.children = []
-		self._nodeManager = None
-		self._previousTextNode = None
-		self._parent = None
-		self.format = None
-		self.control = None
-		self.text = None
-		self.customText = None
-		self.controlIdentifier = None
-		return n
 
 	def searchString(self, text, exclude=None, limit=None):
 		"""Searches the current node and its sub-tree for a match with the given text.
