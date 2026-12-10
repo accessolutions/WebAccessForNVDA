@@ -448,6 +448,7 @@ class ProfileManager:
 		try:
 			offset = ti.makeTextInfo(textInfos.POSITION_CARET)._startOffset
 		except Exception:
+			log.debug("Cannot get the caret offset", exc_info=True)
 			return
 		if not self.isInInterval(ti, offset):
 			self.update()
@@ -659,6 +660,7 @@ class ProfileManager:
 			try:
 				offset = ti.makeTextInfo(textInfos.POSITION_CARET)._startOffset
 			except Exception:
+				log.debug("Cannot get the caret offset", exc_info=True)
 				offset = None
 		webModules = [root]
 		if offset is not None:

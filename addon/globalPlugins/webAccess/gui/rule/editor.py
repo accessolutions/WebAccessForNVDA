@@ -32,7 +32,7 @@ from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from functools import partial
-from typing import Any
+from typing import Any, ClassVar
 
 import addonHandler
 import config
@@ -312,7 +312,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 			if childPrm.fieldName == "name":
 				break
 		else:
-			raise Exception("Could not find child TreeNode for updating")
+			raise RuntimeError("Could not find child TreeNode for updating")
 			return
 		nodeId = prm.tree.getXChild(prm.treeNode, index)
 		nodeInfo = prm.tree.getTreeNodeInfo(nodeId)
@@ -334,7 +334,7 @@ class GeneralPanel(RuleEditorTreeContextualPanel):
 			if childPrm.fieldName == "type":
 				break
 		else:
-			raise Exception("Could not find child TreeNode for updating")
+			raise RuntimeError("Could not find child TreeNode for updating")
 			return
 		nodeId = prm.tree.getXChild(prm.treeNode, index)
 		nodeInfo = prm.tree.getTreeNodeInfo(nodeId)
@@ -652,7 +652,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 
 		try:
 			data = json.loads(data)
-		except Exception:
+		except ValueError:
 			wx.Bell()
 			return
 		if not (isinstance(data, dict) and len(data) == 1):
@@ -824,7 +824,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 					if self.getRuleData()["name"] == result.rule.name:
 						index = self.getData().index(result.criteria.dump())
 				except Exception:
-					pass
+					log.debug("Could not select the alternative at caret", exc_info=True)
 			index = max(index, 0)
 		ctrl.Clear()
 		for criteria in data:
@@ -1193,13 +1193,13 @@ class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
 
 class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 	INITIAL_SIZE = (750, 520)
-	categoryInitList = [
+	categoryInitList: ClassVar[list[tuple[type, str]]] = [
 		(GeneralPanel, "getGeneralChildren"),
 		(AlternativesPanel, "getAlternativesChildren"),
 		(GesturesPanel, "getGesturesChildren"),
 		(PropertiesPanel, "getPropertiesChildren"),
 	]
-	categoryClasses = [
+	categoryClasses: ClassVar[list[type]] = [
 		GeneralPanel,
 		AlternativesPanel,
 		GesturesPanel,
@@ -1272,7 +1272,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 		)
 
 	def getSimpleCriteriaChildren(self):
-		return tuple()
+		return ()
 
 	def getGesturesChildren(self):
 		# Gesture bindings are listed and edited on the Gestures panel itself
@@ -1401,6 +1401,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			try:
 				node = self.context["webModule"].ruleManager.nodeManager.getCaretNode().parent
 			except Exception:
+				log.debug("Could not retrieve the caret node", exc_info=True)
 				wx.Bell()
 				return
 			show(parent=self, node=node)

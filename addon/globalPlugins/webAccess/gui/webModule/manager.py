@@ -155,7 +155,7 @@ class Dialog(ContextualDialog):
 
 	def initData(self, context):
 		super().initData(context)
-		module = context["webModule"] if "webModule" in context else None
+		module = context.get("webModule", None)
 		self.refreshModulesList(selectItem=module)
 
 	@guarded
@@ -270,7 +270,7 @@ class Dialog(ContextualDialog):
 		self.profilesManagerButton.Enable(hasSelection)
 		self.moduleDeleteButton.Enable(hasSelection)
 
-	def refreshModulesList(self, selectIndex: int = None, selectItem: "WebModule" = None):
+	def refreshModulesList(self, selectIndex: int | None = None, selectItem: "WebModule" = None):
 		ctrl = self.modulesList
 		ctrl.DeleteAllItems()
 		contextModule = self.context.get("webModule")
@@ -289,9 +289,9 @@ class Dialog(ContextualDialog):
 			if selectIndex is None and module.equals(selectItem):
 				selectIndex = index
 			module = contextModules.get((module.name, module.layers[0].storeRef), module)
-			trigger = (" %s " % _("and")).join(
-				(["url=%s" % url for url in (module.url if module.url else [])])
-				+ (["title=%s" % module.windowTitle] if module.windowTitle else []),
+			trigger = " {} ".format(_("and")).join(
+				([f"url={url}" for url in (module.url if module.url else [])])
+				+ ([f"title={module.windowTitle}"] if module.windowTitle else []),
 			)
 			ctrl.Append(
 				(

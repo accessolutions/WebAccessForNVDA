@@ -35,7 +35,7 @@ import addonHandler
 
 addonHandler.initTranslation()
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import api
 import baseObject
@@ -109,9 +109,10 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 			elif storeName == "scratchpad":
 				if not config.conf["webAccess"]["devMode"]:
 					return True
-			elif storeName == "addons":
-				if not (config.conf["webAccess"]["devMode"] and config.conf["webAccess"]["writeInAddons"]):
-					return True
+			elif storeName == "addons" and not (
+				config.conf["webAccess"]["devMode"] and config.conf["webAccess"]["writeInAddons"]
+			):
+				return True
 		return False
 
 
@@ -497,7 +498,7 @@ class WebModule(baseObject.ScriptableObject):
 		# Translators: Speak name of current web module
 		ui.message(_("Current web module is: {name}").format(name=self.name))
 
-	__gestures = {
+	__gestures: ClassVar[dict[str, str]] = {
 		"kb:nvda+h": "contextualHelp",
 		"kb:nvda+t": "title",
 		"kb:nvda+shift+t": "sayWebModuleName",

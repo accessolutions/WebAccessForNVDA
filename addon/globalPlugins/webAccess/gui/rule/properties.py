@@ -148,7 +148,7 @@ class Property:
 		elif issubclass(self.valueType, str):
 			return EditorType.TEXT
 		else:
-			raise Exception(f"Unable to determine EditorType for property {self.name!r}")
+			raise TypeError(f"Unable to determine EditorType for property {self.name!r}")
 
 	@property
 	@logException
@@ -223,13 +223,13 @@ class Properties(PropertiesBase):
 		elif isinstance(item, str):
 			return self.getProperty(item)
 		else:
-			raise ValueError(f"item: {item!r}")
+			raise TypeError(f"item: {item!r}")
 
 	def __iter__(self) -> Iterator[Property]:
 		yield from (
 			self.getProperty(name)
 			for name in self.getSupportedPropertiesName()
-			if not self._iterOnlyFirstMap or name in self._map.maps[0].keys()
+			if not self._iterOnlyFirstMap or name in self._map.maps[0]
 		)
 
 	@logException
@@ -537,7 +537,7 @@ class PropertiesPanelBase(SinglePropertyEditorPanelBase, metaclass=guiHelper.SIP
 		listCtrl = self.listCtrl
 		index = listCtrl.GetFirstSelected()
 		if index == -1:
-			raise Exception("wut?")  # FIXME
+			raise RuntimeError("No property selected")
 		prop = self.props[index]
 		listCtrl.SetStringItem(index, 1, prop.displayValue)
 		self.listCtrl_setColumnWidthAutoSize()

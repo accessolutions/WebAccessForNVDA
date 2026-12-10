@@ -84,7 +84,7 @@ class DispatchStore(Store):
 		elif not hasattr(self, "stores"):
 			self.stores = []
 		if not hasattr(self, "storeDic"):
-			self.storeDic = dict()
+			self.storeDic = {}
 		super().__init__(*args, **kwargs)
 
 	def catalog(self, errors=None):
@@ -118,7 +118,7 @@ class DispatchStore(Store):
 
 	def route(self, ref=None, item=None, **kwargs):
 		if ref is None and item is None:
-			raise Exception("At least one of ref or item should be specified.")
+			raise ValueError("At least one of ref or item should be specified.")
 		if ref is None:
 			ref = item.storeRef
 		hasNestedRef = False
@@ -143,7 +143,7 @@ class DispatchStore(Store):
 					store = candidate
 					break
 			if store is None:
-				raise Exception(
+				raise UnknownRefError(
 					f"Unknown store: {storeKey}",
 				)
 			self.storeDic[storeKey] = store
@@ -165,7 +165,7 @@ class DispatchStore(Store):
 
 	def track(self, store, item=None, **kwargs):
 		if "ref" not in kwargs and item is None:
-			raise Exception("At lease one of ref or item should be specified.")
+			raise ValueError("At lease one of ref or item should be specified.")
 		storeKey = self.getStoreKey(store)
 		self.storeDic[storeKey] = store
 		if "ref" in kwargs:
@@ -173,7 +173,7 @@ class DispatchStore(Store):
 		elif hasattr(item, "storeRef"):
 			ref = item.storeRef
 		else:
-			ref = tuple()
+			ref = ()
 		ref = (storeKey,) + (ref if isinstance(ref, tuple) else (ref,))
 		if "ref" in kwargs:
 			kwargs["ref"] = ref

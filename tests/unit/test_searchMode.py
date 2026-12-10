@@ -26,8 +26,6 @@ from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import normalizeRuleData
 from webAccess.ruleHandler.searchMode import SearchMode, getSearchMode, normalizeSelectorData
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 class TestNormalizeSelector(unittest.TestCase):
 	def test_simpleIsDefault(self):

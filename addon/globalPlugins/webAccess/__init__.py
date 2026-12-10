@@ -150,7 +150,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._terminated:
 			return
 		webModuleHandler.initialize()
-		log.info("Web Access for NVDA version %s initialized" % getVersion())
+		log.info(f"Web Access for NVDA version {getVersion()} initialized")
 		showWebModulesLoadErrors()
 		for ti in list(treeInterceptorHandler.runningTable):
 			if isinstance(ti, overlay.WebAccessBmdti) and ti.isReady:
@@ -449,7 +449,6 @@ In your user configuration folder:
 
 
 def getActiveWebModule():
-	global activeWebModule
 	return activeWebModule
 
 
@@ -468,7 +467,7 @@ def sendWebModuleEvent(eventName, obj, webModule=None):
 def eventExecuter_gen(self, eventName, obj):
 	# log.info("Event %s : %s : %s" % (eventName, obj.name, obj.value))
 
-	funcName = "event_%s" % eventName
+	funcName = f"event_{eventName}"
 
 	# Global plugin level.
 	for plugin in globalPluginHandler.runningPlugins:
@@ -536,6 +535,8 @@ def appModule_nvda_event_NVDAObject_init(self, obj):
 
 
 def showWebModulesLoadErrors():
+	from .webModuleHandler.dataRecovery import NewerFormatVersion
+
 	errors = []
 	webModuleHandler.getWebModules(errors=errors)
 	if not errors:
@@ -550,7 +551,7 @@ def showWebModulesLoadErrors():
 
 	cases = (
 		Case(
-			webModuleHandler.NewerFormatVersion,
+			NewerFormatVersion,
 			_(
 				"This web module has been created by a newer version of "
 				"Web Access for NVDA and could not be loaded:",

@@ -30,7 +30,6 @@ from webAccess.cssSelectors import (
 	suggestSelectors,
 )
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from .test_cssSelectors import Elem, Format, Text
 
 

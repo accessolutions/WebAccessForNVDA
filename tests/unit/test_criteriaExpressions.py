@@ -22,6 +22,7 @@
 
 import unittest
 from itertools import chain, combinations
+from typing import ClassVar
 
 from webAccess.criteriaExpressions import (
 	And,
@@ -45,8 +46,6 @@ from webAccess.criteriaExpressions import (
 	parseLegacyExpression,
 	toCnf,
 )
-
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 def holds(values):
@@ -228,7 +227,7 @@ class TestSearchKwargs(unittest.TestCase):
 
 
 class TestLegacy(unittest.TestCase):
-	UNIVERSE = ["a", "b", "c", "d", "xe"]
+	UNIVERSE: ClassVar[list[str]] = ["a", "b", "c", "d", "xe"]
 
 	def assertSameSelection(self, legacyText, spaceIsAnd=False):
 		"""The migrated expression selects exactly what the legacy one did."""

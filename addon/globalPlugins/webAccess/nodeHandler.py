@@ -45,7 +45,7 @@ from logHandler import log
 try:
 	# NVDA >= 2026.1 (package layout)
 	from NVDAHelper.localLib import VBuf_getTextInRange
-except Exception:
+except ImportError:
 	# NVDA <= 2025.x (legacy module layout)
 	import NVDAHelper
 
@@ -72,7 +72,7 @@ def _compileRelativePathCriteria(rawExpr: str) -> tuple[tuple[str, Any], ...]:
 
 	critData = literal_eval(rawExpr)
 	if not isinstance(critData, Mapping):
-		raise ValueError("Expected a mapping of criteria")
+		raise TypeError("Expected a mapping of criteria")
 	return tuple(getSimpleSearchKwargs(critData, raiseOnUnsupported=True).items())
 
 
@@ -207,7 +207,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 	def formatAttributes(self, attrs):
 		s = ""
 		for a in attrs:
-			s = s + "     %s: %s\n" % (a, attrs[a])
+			s = s + f"     {a}: {attrs[a]}\n"
 		return s
 
 	# Attributes triggering recursive VBuf/COM queries in `_normalizeControlField`
@@ -268,7 +268,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			self._textParts = []
 			self._textHasSurrogates = False
 		else:
-			raise ValueError("Unknown tag name: %s" % tagName)
+			raise ValueError(f"Unknown tag name: {tagName}")
 		self.currentParentNode = node
 		if self._parsedMainNode is None:
 			self._parsedMainNode = node
@@ -290,7 +290,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 				parent.size += self.currentParentNode.size
 			self.currentParentNode = parent
 		else:
-			raise ValueError("unknown tag name: %s" % tagName)
+			raise ValueError(f"unknown tag name: {tagName}")
 
 	def _CharacterDataHandler(self, data):
 		TRACE(f"_CharacterDataHandler(data={data})")
@@ -465,9 +465,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			return True
 
 	def _get_isReady(self):
-		if not self._ready or not self.treeInterceptor or not self.treeInterceptor.isReady:
-			return False
-		return True
+		return bool(self._ready and self.treeInterceptor and self.treeInterceptor.isReady)
 
 	def searchString(self, text):
 		if not self.isReady:
@@ -507,6 +505,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
 			return self.searchOffset(info._startOffset)
 		except Exception:
+			log.debug("Cannot get the caret node", exc_info=True)
 			return None
 
 	def getControlIdToPosition(self):
@@ -619,13 +618,9 @@ class NodeField(TrackedObject):
 
 	def __repr__(self):
 		if hasattr(self, "text"):
-			return "Node text: %s" % repr(self.text)
+			return f"Node text: {self.text!r}"
 		elif hasattr(self, "control"):
-			return "Node %s: id=%s, className=%s" % (
-				self.tag,
-				self.id,
-				self.className,
-			)
+			return f"Node {self.tag}: id={self.id}, className={self.className}"
 		elif hasattr(self, "format"):
 			return "Node format"
 		else:
@@ -659,11 +654,13 @@ class NodeField(TrackedObject):
 			try:
 				obj = obj.parent
 			except Exception:
+				log.debug("Cannot get the parent object", exc_info=True)
 				obj = None
 		if obj is not None:
 			try:
 				url = obj.IAccessibleObject.accValue(obj.IAccessibleChildID)
 			except Exception:
+				log.debug("Cannot get the document URL", exc_info=True)
 				url = None
 		return url
 
@@ -828,11 +825,12 @@ class NodeField(TrackedObject):
 				elif test == "notEq":
 					if candidateValue in searchedValues:
 						return []
-				elif test == "notIn":
-					if candidateValue and any(
-						True for searchedValue in searchedValues if searchedValue in candidateValue
-					):
-						return []
+				elif (
+					test == "notIn"
+					and candidateValue
+					and any(True for searchedValue in searchedValues if searchedValue in candidateValue)
+				):
+					return []
 			else:  # no break
 				if test in ("eq", "in"):
 					found = False
@@ -985,12 +983,12 @@ class NodeField(TrackedObject):
 					while True:
 						try:
 							node = node.children[0]
-						except Exception:
+						except IndexError:
 							while True:
 								try:
 									node = node.parent.children[node.index + 1]
 									break
-								except Exception:
+								except (AttributeError, IndexError):
 									node = node.parent
 									if node is None:
 										return None
@@ -1001,7 +999,7 @@ class NodeField(TrackedObject):
 				elif step == "d":
 					try:
 						node = node.children[0]
-					except Exception:
+					except IndexError:
 						return None
 				elif step == "l":
 					if node.index == 0 or node.parent is None:
@@ -1010,7 +1008,7 @@ class NodeField(TrackedObject):
 				elif step == "r":
 					try:
 						node = node.parent.children[node.index + 1]
-					except Exception:
+					except (AttributeError, IndexError):
 						return None
 				elif step == "c" or step.isupper():
 					assert searchKwargs is None
@@ -1028,7 +1026,7 @@ class NodeField(TrackedObject):
 						return None
 					try:
 						searchKwargs = dict(_compileRelativePathCriteria(match.group()))
-					except (ValueError, SyntaxError) as e:
+					except (ValueError, SyntaxError, TypeError) as e:
 						log.error(
 							f"Invalid criteria in relative path expression at position {index} ({e}): {path}",
 						)
@@ -1089,7 +1087,7 @@ class NodeField(TrackedObject):
 			return obj
 		try:
 			docHandle, objId = self.controlIdentifier
-		except Exception:
+		except (AttributeError, TypeError, ValueError):
 			return None
 		if not docHandle or not objId:
 			return None
@@ -1104,6 +1102,7 @@ class NodeField(TrackedObject):
 				objId,
 			)
 		except Exception:
+			log.debug("Cannot get the NVDAObject from event", exc_info=True)
 			return None
 
 	def mouseMove(self):
@@ -1115,6 +1114,7 @@ class NodeField(TrackedObject):
 		try:
 			(left, top, width, height) = obj.location
 		except Exception:
+			log.debug("Cannot get the object location", exc_info=True)
 			# Translators: Announced when failing to move the mouse to the Result
 			ui.message(_("Unable to determine mouse target location"))
 			return False
@@ -1177,12 +1177,8 @@ class NodeField(TrackedObject):
 	def innerText(self):
 		txt = ""
 		if hasattr(self, "text"):
-			txt = self.text
-			try:
-				txt = self.customText
-			except Exception:
-				pass
-		log.info("Txt is %s" % txt)
+			txt = self.customText
+		log.info(f"Txt is {txt}")
 		if len(txt) > 0:
 			if not txt.endswith("\n"):
 				txt += " "

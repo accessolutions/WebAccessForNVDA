@@ -25,8 +25,6 @@ import unittest
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import DEFAULT_VALUES, PropertiesBase, suggestOverrideValue
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 class FakeProperties(PropertiesBase):
 	__slots__ = ("_ruleType",)
@@ -57,12 +55,12 @@ class TestInheritance(unittest.TestCase):
 			self.assertEqual(getattr(crit, name), value)
 
 	def test_inheritsFromRule(self):
-		rule, crit = makeRuleAndCriteria(ruleData={"autoAction": "moveto", "sayName": True})
+		_rule, crit = makeRuleAndCriteria(ruleData={"autoAction": "moveto", "sayName": True})
 		self.assertEqual(crit.autoAction, "moveto")
 		self.assertIs(crit.sayName, True)
 
 	def test_falsyOverridesWin(self):
-		rule, crit = makeRuleAndCriteria(
+		_rule, crit = makeRuleAndCriteria(
 			ruleData={
 				"autoAction": "moveto",
 				"sayName": True,
@@ -77,11 +75,11 @@ class TestInheritance(unittest.TestCase):
 		self.assertIsNone(crit.mutation)
 
 	def test_ruleDumpOmitsDefaults(self):
-		rule, crit = makeRuleAndCriteria(ruleData={"sayName": False, "skip": True})
+		rule, _crit = makeRuleAndCriteria(ruleData={"sayName": False, "skip": True})
 		self.assertEqual(rule.dump(), {"skip": True})
 
 	def test_criteriaDumpKeepsFalsyOverrides(self):
-		rule, crit = makeRuleAndCriteria(
+		_rule, crit = makeRuleAndCriteria(
 			ruleData={"autoAction": "moveto", "formMode": True},
 			critData={"autoAction": None, "formMode": False},
 		)

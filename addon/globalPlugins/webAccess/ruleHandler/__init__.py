@@ -260,9 +260,9 @@ class RuleManager(ScriptableObject):
 			others = [name for name in self._layers if name != layer]
 			order = others[:index] + [layer] + others[index:]
 			self._layers = {name: self._layers[name] for name in order}
-		self._layersIndex = dict(
-			((layerName, layerIndex) for layerIndex, layerName in enumerate(self._layers.keys()))
-		)
+		self._layersIndex = {
+			layerName: layerIndex for layerIndex, layerName in enumerate(self._layers.keys())
+		}
 
 	def loadRule(self, layer: str, name: str, data: Mapping[str, Any]) -> "Rule":
 		if layer not in self._layers:
@@ -333,8 +333,9 @@ class RuleManager(ScriptableObject):
 
 	def getRule(self, name, layer=None):
 		if layer is None:
-			for layer in list(self._layers.keys()):
-				if layer != "user" or len(self._layers) == 1:
+			for candidate in list(self._layers.keys()):
+				layer = candidate
+				if candidate != "user" or len(self._layers) == 1:
 					break
 		ruleLayers = self._rules[name]
 		if layer not in (None, False):
@@ -360,17 +361,21 @@ class RuleManager(ScriptableObject):
 		layersIndex = self._layersIndex
 		return max(ruleLayers.values(), key=lambda rule: layersIndex.get(rule.layer, -1))
 
-	def reportRuleError(self, rule: "Rule", message: str, exc_info: bool = False) -> None:
+	def reportRuleError(self, rule: "Rule", message: str) -> None:
 		"""Log, once per WebModule load, an error preventing a rule from being evaluated."""
+		if self._isNewRuleError(rule):
+			log.warning(self._formatRuleError(rule, message))
+
+	def _isNewRuleError(self, rule: "Rule") -> bool:
+		"""Whether no error was reported yet for this rule since the WebModule was loaded."""
 		key = (rule.layer, rule.name)
 		if key in self._reportedRuleErrors:
-			return
+			return False
 		self._reportedRuleErrors.add(key)
-		msg = f"WebModule {self.webModule.name!r}, rule {rule.name!r} ({rule.layer}): {message}"
-		if exc_info:
-			log.exception(msg)
-		else:
-			log.warning(msg)
+		return True
+
+	def _formatRuleError(self, rule: "Rule", message: str) -> str:
+		return f"WebModule {self.webModule.name!r}, rule {rule.name!r} ({rule.layer}): {message}"
 
 	def reportMissingReference(self, rule: "Rule", field: str, name: str) -> None:
 		"""Log, once per WebModule load, a reference to a missing rule."""
@@ -402,8 +407,9 @@ class RuleManager(ScriptableObject):
 		if not self.isReady:
 			return
 		if layer is None:
-			for layer in list(self._layers.keys()):
-				if layer != "user" or len(self._layers) == 1:
+			for candidate in list(self._layers.keys()):
+				layer = candidate
+				if candidate != "user" or len(self._layers) == 1:
 					break
 		for result in self.getResults():
 			rule = result.rule
@@ -416,7 +422,7 @@ class RuleManager(ScriptableObject):
 
 	def iterMutatedControls(self, direction="next", offset=None):
 		if self.parentZone is not None:
-			raise Exception("Supported on the root RuleManager only")
+			raise RuntimeError("Supported on the root RuleManager only")
 		for entry in (
 			self._mutatedControlsByOffset if direction == "next" else reversed(self._mutatedControlsByOffset)
 		):
@@ -438,7 +444,7 @@ class RuleManager(ScriptableObject):
 
 	def getMutatedControl(self, controlId):
 		if self.parentZone is not None:
-			raise Exception("Supported on the root RuleManager only")
+			raise RuntimeError("Supported on the root RuleManager only")
 		return self._mutatedControlsById.get(controlId)
 
 	def removeResults(self, rule):
@@ -511,7 +517,7 @@ class RuleManager(ScriptableObject):
 		if scripts:
 
 			def sortKey(pair):
-				ctx, script = pair
+				ctx, _script = pair
 				return ctx.endOffset - ctx.startOffset, ctx.startOffset
 
 			scripts.sort(key=sortKey)
@@ -577,7 +583,7 @@ class RuleManager(ScriptableObject):
 
 	def getWebModuleForControlId(self, controlId):
 		if self.parentZone is not None:
-			raise Exception("Supported on the root RuleManager only")
+			raise RuntimeError("Supported on the root RuleManager only")
 		if not self.isReady:
 			return None
 		if self.subModules.isEmpty:
@@ -599,14 +605,12 @@ class RuleManager(ScriptableObject):
 		return webModule
 
 	def _get_isReady(self):
-		if (
+		return not (
 			not self._ready
 			or not self.nodeManager
 			or not self.nodeManager.isReady
 			or self.nodeManager.identifier != self.nodeManagerIdentifier
-		):
-			return False
-		return True
+		)
 
 	def _catchUp(self) -> bool:
 		"""Update right away if only the update by the scheduler is pending.
@@ -653,7 +657,7 @@ class RuleManager(ScriptableObject):
 		self.subModules.terminate()
 		try:
 			self.timerCheckAutoAction.cancel()
-		except Exception:
+		except AttributeError:
 			pass
 		self.timerCheckAutoAction = None
 		self._nodeManager = None
@@ -761,11 +765,13 @@ class RuleManager(ScriptableObject):
 					self._controlIdToPosition = nodeManager.getControlIdToPosition()
 			self._ready = True
 			# Zone update check can be performed only once ready
-			if self.zone is not None:
-				if not self.zone.update() or not self.zone.containsTextInfo(
+			if self.zone is not None and (
+				not self.zone.update()
+				or not self.zone.containsTextInfo(
 					nodeManager.treeInterceptor.makeTextInfo(textInfos.POSITION_CARET),
-				):
-					self.zone = None
+				)
+			):
+				self.zone = None
 			# logTime("update marker", t)
 			if self.isReady:
 				webAppScheduler.scheduler.send(eventName="ruleManagerUpdated", ruleManager=self)
@@ -819,7 +825,7 @@ class RuleManager(ScriptableObject):
 						),
 					).text
 					autoActionName = result.properties.autoAction
-					func = getattr(result, "script_%s" % autoActionName, None)
+					func = getattr(result, f"script_{autoActionName}", None)
 					if func is None:
 						log.error(
 							f"In rule {result.rule.name!r}: Unknown Auto Action {autoActionName!r}",
@@ -831,19 +837,18 @@ class RuleManager(ScriptableObject):
 						if autoActionName == "speak":
 							playWebAccessSound("errorMessage")
 						elif autoActionName == "moveto":
-							if lastText is None:
-								# only if it's a new identifier
-								if funcMoveto is None:
-									ruleKey = (result.rule.layer, result.rule.name)
-									if (
-										ruleKey == self.lastAutoMoveto
-										and time.time() - self.lastAutoMovetoTime < 4
-									):
-										# no autoMoveto of same rule before 4 seconds
-										continue
-									else:
-										funcMoveto = func
-										movetoRuleKey = ruleKey
+							# only if it's a new identifier
+							if lastText is None and funcMoveto is None:
+								ruleKey = (result.rule.layer, result.rule.name)
+								if (
+									ruleKey == self.lastAutoMoveto
+									and time.time() - self.lastAutoMovetoTime < 4
+								):
+									# no autoMoveto of same rule before 4 seconds
+									continue
+								else:
+									funcMoveto = func
+									movetoRuleKey = ruleKey
 							func = None
 						if func:
 							if firstCancelSpeech:
@@ -987,8 +992,7 @@ class RuleManager(ScriptableObject):
 		if ti is None:
 			return
 		info = ti.makeTextInfo(textInfos.POSITION_CARET)
-		for result in self.iterResultsAtTextInfo(info):
-			yield result
+		yield from self.iterResultsAtTextInfo(info)
 
 	def iterResultsAtObject(self, obj):
 		"""Includes Results from all WebModules active on the document"""
@@ -996,8 +1000,7 @@ class RuleManager(ScriptableObject):
 			info = obj.treeInterceptor.makeTextInfo(obj)
 		except AttributeError:
 			return
-		for result in self.iterResultsAtTextInfo(info):
-			yield result
+		yield from self.iterResultsAtTextInfo(info)
 
 	def iterResultsAtTextInfo(self, info):
 		"""Includes Results from all WebModules active on the document"""
@@ -1008,7 +1011,7 @@ class RuleManager(ScriptableObject):
 		if not results:
 			return
 		if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-			raise ValueError(f"Not supported {type(info)}")
+			raise TypeError(f"Not supported {type(info)}")
 		offset = info._startOffset
 		for r in reversed(results):
 			if r.startOffset <= offset <= r.endOffset:
@@ -1436,6 +1439,7 @@ class Result(ScriptableObject):
 		try:
 			return f"<{type(self).__name__} of {self.rule.name!r} at {self.startOffset, self.endOffset}>"
 		except Exception:
+			log.debug("Cannot represent the Result", exc_info=True)
 			return super().__repr__()
 
 	def _get_criteria(self):
@@ -1512,6 +1516,7 @@ class Result(ScriptableObject):
 		try:
 			resultObject = self.getTextInfo().NVDAObjectAtStart
 		except Exception:
+			log.debug("Cannot get the object of the Result", exc_info=True)
 			resultObject = None
 		if resultObject == focusObject and focusObject is not None:
 			focusObject.reportFocus()
@@ -1645,6 +1650,7 @@ class Result(ScriptableObject):
 		try:
 			(left, top, width, height) = obj.location
 		except Exception:
+			log.debug("Cannot get the object location", exc_info=True)
 			# Translators: Announced when failing to move the mouse to the Result
 			ui.message(_("Unable to determine mouse target location"))
 			return
@@ -2224,7 +2230,9 @@ class Rule(ScriptableObject):
 					self._results = self._getResults()
 				except Exception:
 					# Do not prevent the other rules from being evaluated
-					self.ruleManager.reportRuleError(self, "Error while evaluating", exc_info=True)
+					ruleManager = self.ruleManager
+					if ruleManager._isNewRuleError(self):
+						log.exception(ruleManager._formatRuleError(self, "Error while evaluating"))
 					self._results = []
 				finally:
 					self._computingResults = False
@@ -2421,7 +2429,7 @@ class Zone(AutoPropertyObject):
 			return self.containsOffsets(info._startOffset, info._endOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError(f"Not supported {type(info)}")
+				raise TypeError(f"Not supported {type(info)}")
 			raise
 
 	def equals(self, other):
@@ -2450,7 +2458,7 @@ class Zone(AutoPropertyObject):
 			return self.isOffsetAtStart(info._startOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError(f"Not supported {type(info)}")
+				raise TypeError(f"Not supported {type(info)}")
 			raise
 
 	def isTextInfoAtEnd(self, info):
@@ -2458,12 +2466,12 @@ class Zone(AutoPropertyObject):
 			return self.isOffsetAtEnd(info._endOffset)
 		except AttributeError:
 			if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-				raise ValueError(f"Not supported {type(info)}")
+				raise TypeError(f"Not supported {type(info)}")
 			raise
 
 	def restrictTextInfo(self, info):
 		if not isinstance(info, textInfos.offsets.OffsetsTextInfo):
-			raise ValueError(f"Not supported {type(info)}")
+			raise TypeError(f"Not supported {type(info)}")
 		result = self.result
 		if not result:
 			return False

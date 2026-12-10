@@ -32,6 +32,7 @@ __authors__ = (
 import threading
 import time
 import weakref
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import addonHandler
@@ -75,7 +76,7 @@ def getDynamicClass(bases):
 	cache = NVDAObjects.DynamicNVDAObjectType._dynamicClassCache
 	dynCls = cache.get(bases)
 	if not dynCls:
-		name = "Dynamic_%s" % "".join([x.__name__ for x in bases])
+		name = "Dynamic_" + "".join([x.__name__ for x in bases])
 		dynCls = type(name, bases, {})
 		cache[bases] = dynCls
 	return dynCls
@@ -104,7 +105,7 @@ def mutateObj(obj, clsList):
 			initFunc(obj)
 		# Bind gestures specified on the class.
 		try:
-			obj.bindGestures(getattr(cls, "_%s__gestures" % cls.__name__))
+			obj.bindGestures(getattr(cls, f"_{cls.__name__}__gestures"))
 		except AttributeError:
 			pass
 
@@ -191,7 +192,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			try:
 				timer.Stop()
 			except Exception:
-				pass
+				log.debug("Failed to stop the update timer", exc_info=True)
 
 	def _scheduleDispatch(self, delay: float | None):
 		if delay is None or self._terminated:
@@ -271,7 +272,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if generation is not None:
 			# Refresh cached document URL on the main thread before background parsing
 			# so `State.INTERNAL_LINK` (NVDA >= 2024.4) sees up-to-date SPA URLs off-thread.
-			ti.documentConstantIdentifier  # noqa: B018
+			_ = ti.documentConstantIdentifier
 			self.getWindowTitle()
 			from .webAppScheduler import scheduler
 
@@ -476,7 +477,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		try:
 			info = self.treeInterceptor.makeTextInfo(textInfos.POSITION_CARET)
 		except Exception:
-			# log.exception(stack_info=True)
+			log.debug("Failed to get the caret position", exc_info=True)
 			return root
 		return root.ruleManager.subModules.atPosition(info._startOffset) or root
 
@@ -718,9 +719,12 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			except KeyError:
 				continue
 			break
-		if attr and not isinstance(attr, baseObject.Getter):
-			if issubclass(attr, textInfos.offsets.OffsetsTextInfo):
-				self.TextInfo = getDynamicClass((WebAccessBmdtiTextInfo, attr))
+		if (
+			attr
+			and not isinstance(attr, baseObject.Getter)
+			and issubclass(attr, textInfos.offsets.OffsetsTextInfo)
+		):
+			self.TextInfo = getDynamicClass((WebAccessBmdtiTextInfo, attr))
 
 	def terminate(self):
 		self.webAccess.terminate()
@@ -961,12 +965,12 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			attrs = [
 				{
 					"role": [controlTypes.Role.EDITABLETEXT],
-					"states": [set((controlTypes.State.EDITABLE,))],
+					"states": [{controlTypes.State.EDITABLE}],
 				},
 				{
-					"states": [set((controlTypes.State.EDITABLE,))],
+					"states": [{controlTypes.State.EDITABLE}],
 					"parent::states::not": [
-						set((controlTypes.State.EDITABLE,)),
+						{controlTypes.State.EDITABLE},
 					],
 				},
 			]
@@ -986,7 +990,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			attrs = {"role": [controlTypes.Role.INTERNALFRAME]}
 		elif itemType == "focusable":
 			attrs = {
-				"states": [set((controlTypes.State.FOCUSABLE,))],
+				"states": [{controlTypes.State.FOCUSABLE}],
 			}
 		elif itemType == "formField":
 			attrs = [
@@ -1001,19 +1005,19 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 						controlTypes.Role.TOGGLEBUTTON,
 						controlTypes.Role.TREEVIEW,
 					],
-					"states::not": [set((controlTypes.State.READONLY,))],
+					"states::not": [{controlTypes.State.READONLY}],
 				},
 				{
 					"role": [
 						controlTypes.Role.COMBOBOX,
 						controlTypes.Role.EDITABLETEXT,
 					],
-					"states": [set((controlTypes.State.EDITABLE,))],
+					"states": [{controlTypes.State.EDITABLE}],
 				},
 				{
-					"states": [set((controlTypes.State.EDITABLE,))],
+					"states": [{controlTypes.State.EDITABLE}],
 					"parent::states::not": [
-						set((controlTypes.State.EDITABLE,)),
+						{controlTypes.State.EDITABLE},
 					],
 				},
 			]
@@ -1286,7 +1290,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		if script:
 			if not webModule and getattr(script, "passThroughIfNoWebModule", False):
 				if getattr(script, "supersedes", False) and script.supersedes:
-					scriptName = "script_%s" % list(script.supersedes.values())[0]
+					scriptName = f"script_{next(iter(script.supersedes.values()))}"
 					script = getattr(self, scriptName, None)
 					if script:
 						return script
@@ -1311,9 +1315,12 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 		profiles.onFocusChanging()
 		self.webAccess.flushIfDirty()
 		webModule = self.webAccess.webModule
-		if webModule and hasattr(webModule, "event_treeInterceptor_gainFocus"):
-			if webModule.event_treeInterceptor_gainFocus():
-				return
+		if (
+			webModule
+			and hasattr(webModule, "event_treeInterceptor_gainFocus")
+			and webModule.event_treeInterceptor_gainFocus()
+		):
+			return
 		super().event_treeInterceptor_gainFocus()
 
 	def event_gainFocus(self, obj, nextHandler):
@@ -1428,7 +1435,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 
 	script_quickNavToNextResultLevel2.ignoreTreeInterceptorPassThrough = True
 	script_quickNavToNextResultLevel2.passThroughIfNoWebModule = True
-	script_quickNavToNextResultLevel2.supersedes = {"kb:pagedown": "moveByPage_forward"}
+	script_quickNavToNextResultLevel2.supersedes = MappingProxyType({"kb:pagedown": "moveByPage_forward"})
 
 	@script(
 		# Translators: The description for the quickNavToPreviousResultLevel2 script
@@ -1442,7 +1449,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 	script_quickNavToPreviousResultLevel2.category = SCRCAT_WEBACCESS
 	script_quickNavToPreviousResultLevel2.ignoreTreeInterceptorPassThrough = True
 	script_quickNavToPreviousResultLevel2.passThroughIfNoWebModule = True
-	script_quickNavToPreviousResultLevel2.supersedes = {"kb:pageup": "moveByPage_back"}
+	script_quickNavToPreviousResultLevel2.supersedes = MappingProxyType({"kb:pageup": "moveByPage_back"})
 
 	@script(
 		# Translators: The description for the quickNavToNextResultLevel3 script
@@ -1592,6 +1599,7 @@ class WebAccessObjectHelper(TrackedObject):
 			try:
 				obj = ti.rootNVDAObject.parent
 			except Exception:
+				log.debug("Failed to get the parent of a tree interceptor root", exc_info=True)
 				return None
 
 	@property

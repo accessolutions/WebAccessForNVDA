@@ -24,8 +24,6 @@ import sys
 import types
 import unittest
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 sys.modules.setdefault("api", types.ModuleType("api"))
 
 from webAccess.store import isValidFileName

@@ -31,7 +31,7 @@ __authors__ = (
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
-from typing import Any
+from typing import Any, ClassVar
 
 import addonHandler
 import controlTypes
@@ -72,7 +72,7 @@ from ...ruleHandler.searchMode import (
 	getSearchMode,
 	normalizeSelectorData,
 )
-from ...utils import guarded, messageBox, notifyError, updateOrDrop
+from ...utils import guarded, messageBox, updateOrDrop
 from .. import (
 	ContextualMultiCategorySettingsDialog,
 	DropDownWithHideableChoices,
@@ -658,7 +658,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 	# The semi-column is part of the labels because some localizations
 	# (ie. French) require it to be prepended with one space.
-	FIELDS = OrderedDict(
+	FIELDS: ClassVar[OrderedDict[str, str]] = OrderedDict(
 		(
 			# Translator: The label for a Rule Criteria field
 			("contextPageTitle", pgettext("webAccess.ruleCriteria", "Page &title:")),
@@ -691,7 +691,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		),
 	)
 
-	CONTEXT_FIELDS = ["contextPageTitle", "contextPageType", "contextParent"]
+	CONTEXT_FIELDS: ClassVar[list[str]] = ["contextPageTitle", "contextPageType", "contextParent"]
 
 	searchModeAvailable: bool = True
 	"""Whether the search mode can be chosen, unless the Criteria editor is in simple mode.
@@ -1114,7 +1114,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		value = self.indexText.Value
 		try:
 			value = int(value) if value.strip() else None
-		except Exception:
+		except ValueError:
 			value = InvalidValue(value)
 		updateOrDrop(data, "index", value)
 		# The values of the fields not relevant to the search mode are kept while editing,
@@ -1154,7 +1154,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 
 		try:
 			data = json.loads(data)
-		except Exception:
+		except ValueError:
 			wx.Bell()
 			return
 		if not (isinstance(data, dict) and len(data) == 1):
@@ -1181,19 +1181,18 @@ class CriteriaPanel(CriteriaEditorPanel):
 		if not data or set(data.keys()) == {"start", "end"}:
 			wx.Bell()
 			return
-		if self.getData():
-			if (
-				messageBox(
-					# Translators: A prompt for confirmation on the Criteria Editor
-					message=_("Replace editor content with data from the clipboard?"),
-					# Translators: The title of a prompt for confirmation on the Criteria Editor
-					caption=_("Paste"),
-					style=wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
-					parent=self,
-				)
-				!= wx.YES
-			):
-				return
+		if self.getData() and (
+			messageBox(
+				# Translators: A prompt for confirmation on the Criteria Editor
+				message=_("Replace editor content with data from the clipboard?"),
+				# Translators: The title of a prompt for confirmation on the Criteria Editor
+				caption=_("Paste"),
+				style=wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
+				parent=self,
+			)
+			!= wx.YES
+		):
+			return
 		self.getData().clear()
 		self.getData().update(data)
 
@@ -1310,7 +1309,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			try:
 				ctrl.SetInsertionPoint(min(position, len(text)))
 			except Exception:
-				pass
+				log.debug("Could not set the insertion point", exc_info=True)
 		return False
 
 	def isValid_contextSyntax(self) -> bool:
@@ -1641,9 +1640,8 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 				# running out of stock.
 				wx.Window.UnreserveControlId(startId, len(overrideable))
 			except Exception:
-				pass
-			notifyError()
-			return
+				log.debug("Could not unreserve control ids", exc_info=True)
+			raise  # Notified by @guarded
 		prop = menuIdProp[menuId] if menuId != wx.ID_NONE else None
 		if not prop:
 			return
@@ -1687,7 +1685,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 	# Translators: The title of the Criteria Editor dialog.
 	title = _("WebAccess Criteria Set editor")
-	categoryClasses = [GeneralPanel, CriteriaPanel, GesturesPanel, PropertiesPanel]
+	categoryClasses: ClassVar[list[type]] = [GeneralPanel, CriteriaPanel, GesturesPanel, PropertiesPanel]
 	INITIAL_SIZE = (900, 580)
 
 	def __init__(
@@ -1757,6 +1755,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 			try:
 				node = self.context["webModule"].ruleManager.nodeManager.getCaretNode().parent
 			except Exception:
+				log.debug("Could not retrieve the caret node", exc_info=True)
 				wx.Bell()
 				return
 			show(parent=self, node=node)
@@ -1828,11 +1827,13 @@ Do you want to proceed?""",
 		critData = self.getData()
 		ruleData = self.context["data"]["rule"]
 
-		if set(critData.get("selector", {}).keys()) == {"start", "end"} and (
-			any(key == "mutation" and value for key, value in critData.get("properties", {}).items())
-			or any(key == "mutation" and value for key, value in ruleData.get("properties", {}).items())
-		):
-			if (
+		if (
+			set(critData.get("selector", {}).keys()) == {"start", "end"}
+			and (
+				any(key == "mutation" and value for key, value in critData.get("properties", {}).items())
+				or any(key == "mutation" and value for key, value in ruleData.get("properties", {}).items())
+			)
+			and (
 				messageBox(
 					_(
 						# Translators: A warning message on the Criteria editor
@@ -1847,8 +1848,9 @@ Do you want to proceed anyway?
 					parent=self,
 				)
 				!= wx.YES
-			):
-				raise ValidationError()  # Cancels closing of the dialog
+			)
+		):
+			raise ValidationError()  # Cancels closing of the dialog
 
 		if createMissingSubModule(self.context, self.getData(), self) is False:
 			raise ValidationError()  # Cancels closing of the dialog

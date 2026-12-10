@@ -147,7 +147,7 @@ SCOPE_LABELS = {
 def getGesturesSummary(
 	context: Mapping[str, Any],
 	own: Mapping[str, Sequence[str] | None],
-	inherited: Mapping[str, Sequence[str]] = None,
+	inherited: Mapping[str, Sequence[str]] | None = None,
 ) -> list[str]:
 	"""The labels of the bindings defined at the summarized level, omitting inherited ones."""
 	actions = context["webModule"].ruleManager.getActions()
@@ -325,7 +325,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	def onGestureChange(self, change: Change, id: str):
 		self.updateGesturesListBox(selectId=id, focus=True)
 
-	def updateGesturesListBox(self, selectId: str = None, focus: bool = False):
+	def updateGesturesListBox(self, selectId: str | None = None, focus: bool = False):
 		mgr = self.getRuleManager()
 		if selectId is None:
 			selectId = self.getSelectedGesture()

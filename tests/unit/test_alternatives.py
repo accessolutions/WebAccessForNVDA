@@ -443,8 +443,8 @@ class TestRuleAndZoneIntegration(unittest.TestCase):
 		withAction = WithAction()
 		withAction.calls = []
 		withoutAction = WithoutAction()
-		resultWith, keepAliveWith = makeResult(withAction)
-		resultWithout, keepAliveWithout = makeResult(withoutAction)
+		resultWith, _keepAliveWith = makeResult(withAction)
+		resultWithout, _keepAliveWithout = makeResult(withoutAction)
 
 		self.assertIsInstance(resultWith, self.rh.SingleNodeResult)
 		self.assertIsNotNone(getattr(type(resultWith), "script_foo", None))

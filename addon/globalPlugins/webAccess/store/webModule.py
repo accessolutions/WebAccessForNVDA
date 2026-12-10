@@ -43,7 +43,14 @@ from ..webModuleHandler import (
 	getWebModuleFactory,
 )
 from ..webModuleHandler.webModule import WebModuleDataLayer
-from . import DispatchStore, DuplicateRefError, MalformedRefError, Store, isValidFileName
+from . import (
+	DispatchStore,
+	DuplicateRefError,
+	MalformedRefError,
+	Store,
+	UnknownRefError,
+	isValidFileName,
+)
 from .addons import AddonsStore
 
 
@@ -124,7 +131,7 @@ class WebModuleJsonFileDataStore(Store):
 		path = self.getPath(ref)
 		if os.path.lexists(path):
 			if not os.path.isfile(path):
-				raise Exception(
+				raise FileExistsError(
 					f"Non-file resource found at path: {path}",
 				)
 			elif new and not force:
@@ -132,7 +139,7 @@ class WebModuleJsonFileDataStore(Store):
 					f"File already exists: {path}",
 				)
 		elif not new:
-			raise Exception(f"File not found: {path}")
+			raise UnknownRefError(f"File not found: {path}")
 		else:
 			try:
 				os.lstat(path)
@@ -310,20 +317,20 @@ class WebModuleStore(DispatchStore):
 		if layerName is not None:
 			layer = item.getLayers(layerName, raiseIfMissing=True)
 		else:
-			for layerName in ("user", "scratchpad", "addon"):
-				layer = item.getLayer(layerName)
+			for candidateName in ("user", "scratchpad", "addon"):
+				layer = item.getLayer(candidateName)
 				if layer is not None:
 					break
 			else:
-				raise Exception("No data layer candidate for deletion")
+				raise LookupError("No data layer candidate for deletion")
 		if ref is not None and layer.storeRef != ref:
-			raise ValueError("References mismatch: layer.storeRef={!r} != {ref}")
+			raise ValueError(f"References mismatch: {layer.storeRef=!r} != {ref!r}")
 		ref = layer.storeRef
 		if self._isUserConfig(ref):
 			if config.conf["webAccess"]["disableUserConfig"]:
-				raise Exception("UserConfig is disabled")
+				raise PermissionError("UserConfig is disabled")
 		elif not config.conf["webAccess"]["devMode"]:
-			raise Exception("This action is allowed only in Developer Mode")
+			raise PermissionError("This action is allowed only in Developer Mode")
 		super().delete(layer, ref=ref, **kwargs)
 
 	def get(self, ref):
@@ -331,7 +338,7 @@ class WebModuleStore(DispatchStore):
 		alternatives = self.alternatives(keyRef)
 		if self._isUserConfig(ref):
 			if config.conf["webAccess"]["disableUserConfig"]:
-				raise Exception("User Configuration is disabled")
+				raise PermissionError("User Configuration is disabled")
 			baseRef = None
 			userRef = ref
 			for alternative in alternatives:
@@ -353,7 +360,7 @@ class WebModuleStore(DispatchStore):
 		if baseRef is not None:
 			try:
 				baseLayerName = "addon" if baseRef[0] == "addons" else baseRef[0]
-			except Exception:
+			except (LookupError, TypeError):
 				baseLayerName = str(baseRef)
 			layers.append((baseLayerName, baseRef))
 		if userRef is not None:
@@ -373,17 +380,20 @@ class WebModuleStore(DispatchStore):
 				if len(item.layers) == 1:
 					item = item.layers[0]
 				else:
-					raise Exception(f"item={item!r}")
+					raise ValueError(f"item={item!r}")
 			elif not isinstance(item, WebModuleDataLayer):
 				raise TypeError(f"item={item!r}")
 			layerName = item.name
 			if layerName == "user":
 				if self.userStore.supports(operation):
 					return (self.userStore,)
-			elif layerName == "scratchpad":
-				if self.scratchpadStore and self.scratchpadStore.supports(operation):
-					return (self.scratchpadStore,)
-			return tuple()
+			elif (
+				layerName == "scratchpad"
+				and self.scratchpadStore
+				and self.scratchpadStore.supports(operation)
+			):
+				return (self.scratchpadStore,)
+			return ()
 		return super().getSupportingStores(operation, **kwargs)
 
 	@invalidatesAlternatives
@@ -406,9 +416,9 @@ class WebModuleStore(DispatchStore):
 		ref = layer.storeRef
 		if self._isUserConfig(ref):
 			if config.conf["webAccess"]["disableUserConfig"]:
-				raise Exception("UserConfig is disabled")
+				raise PermissionError("UserConfig is disabled")
 		elif not config.conf["webAccess"]["devMode"]:
-			raise Exception("This action is allowed only in Developer Mode")
+			raise PermissionError("This action is allowed only in Developer Mode")
 		layer = item.dump(layer.name)
 		super().update(layer, ref=ref, **kwargs)
 
@@ -438,6 +448,5 @@ class WebModuleStore(DispatchStore):
 	def _isUserConfig(self, ref):
 		try:
 			return ref[0] == "userConfig"
-		except Exception:
-			pass
-		return False
+		except (LookupError, TypeError):
+			return False

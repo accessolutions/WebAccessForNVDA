@@ -21,11 +21,11 @@
 """Tests for `ruleHandler.properties.normalizeRuleData`, used when saving a Rule."""
 
 import unittest
+from typing import Any, ClassVar
 
 from webAccess.ruleHandler import ruleTypes
 from webAccess.ruleHandler.properties import normalizeRuleData
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from .test_ruleProperties import makeRuleAndCriteria
 
 
@@ -47,7 +47,7 @@ def makeData(ruleType=ruleTypes.MARKER, ruleProps=None, *critProps, **extra):
 class TestFalsyOverridesAreKept(unittest.TestCase):
 	"""Regression tests: Overrides cancelling a Rule level value used to be dropped on save."""
 
-	RULE_PROPS = {
+	RULE_PROPS: ClassVar[dict[str, Any]] = {
 		"autoAction": "moveto",
 		"multiple": True,
 		"formMode": True,
@@ -58,7 +58,7 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 		"mutation": "heading.2",
 		"profile": "someProfile",
 	}
-	CANCELLING_OVERRIDES = {
+	CANCELLING_OVERRIDES: ClassVar[dict[str, Any]] = {
 		"autoAction": None,
 		"multiple": False,
 		"formMode": False,
@@ -84,7 +84,7 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 	def test_effectiveValuesAfterReload(self):
 		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
 		normalizeRuleData(data)
-		rule, crit = makeRuleAndCriteria(
+		_rule, crit = makeRuleAndCriteria(
 			ruleTypes.MARKER,
 			data["properties"],
 			data["criteria"][0]["properties"],
@@ -199,7 +199,7 @@ class TestUnavailableGestures(unittest.TestCase):
 
 class TestLoadTolerance(unittest.TestCase):
 	def test_nullTextPropertyLoadsAsEmpty(self):
-		rule, crit = makeRuleAndCriteria(
+		_rule, crit = makeRuleAndCriteria(
 			ruleTypes.MARKER,
 			{"customName": "Foo"},
 			{"customName": None},

@@ -43,7 +43,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import product
-from typing import Any, Union
+from typing import Any
 
 
 class ExpressionSyntaxError(ValueError):
@@ -114,7 +114,7 @@ class Or:
 	operands: tuple["Node", ...]
 
 
-Node = Union[Value, Not, And, Or]
+Node = Value | Not | And | Or
 
 
 def makeAnd(operands) -> Node:
@@ -581,7 +581,7 @@ def migrateLegacyRelativePath(path: str) -> str:
 	def replace(match):
 		try:
 			criteria = literal_eval(match.group())
-		except Exception:
+		except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
 			return match.group()
 		if not isinstance(criteria, dict) or not _migrateCriteria(criteria):
 			return match.group()

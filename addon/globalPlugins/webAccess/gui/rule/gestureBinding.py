@@ -266,7 +266,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		ctrl = self.gestureInput
 		id = data.get("newId")
 		if id:
-			source, main = inputCore.getDisplayTextForGestureIdentifier(id)
+			_source, main = inputCore.getDisplayTextForGestureIdentifier(id)
 			ctrl.Value = main
 		else:
 			# Translators: Displayed when no gesture as been entered on the Input Gesture dialog

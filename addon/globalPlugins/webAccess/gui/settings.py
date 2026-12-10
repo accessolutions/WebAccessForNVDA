@@ -109,7 +109,7 @@ class WebAccessSettingsDialog(SettingsDialog):
 
 	def _doSave(self):
 		if self.panel.isValid() is False:
-			raise ValueError("Validation for %s blocked saving settings" % self.panel.__class__.__name__)
+			raise ValueError(f"Validation for {self.panel.__class__.__name__} blocked saving settings")
 		self.panel.onSave()
 		self.panel.postSave()
 

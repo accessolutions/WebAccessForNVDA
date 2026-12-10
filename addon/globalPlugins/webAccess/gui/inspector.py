@@ -80,7 +80,7 @@ def getText(node, truncate=False):
 	elif len(textList) == 1:
 		return textList[0]
 	else:
-		desc = "%d %s\r\n" % (
+		desc = "{} {}\r\n".format(
 			len(textList),
 			pgettext("webAccess.inspector", "elements"),
 		)
@@ -451,7 +451,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			# Translators: An error message from the Inspector dialog
 			self.message(_("First mark an origin node by hitting F9."))
 			return
-		markedNode, markedRoot, markedIdentifier = marked
+		markedNode, markedRoot, _markedIdentifier = marked
 		sameMgr = markedNode.nodeManager is self.mgr
 		if markedRoot is not self.root:
 			markedNode = refresh(markedNode, markedRoot, self.root)
@@ -495,7 +495,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 				# Translators: An error message from the Inspector dialog
 				self.message(_("First mark an ancestor node by hitting F9."))
 				return
-			markedNode, markedRoot, markedIdentifier = marked
+			markedNode, markedRoot, _markedIdentifier = marked
 			if markedRoot is not self.root:
 				markedNode = refresh(markedNode, markedRoot, self.root)
 			ancestor = getElementParent(node)
@@ -520,9 +520,9 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			wx.Bell()
 			return
 		output = self.output
-		lineNum = output.PositionToXY(output.GetInsertionPoint())[2]
+		startLineNum = output.PositionToXY(output.GetInsertionPoint())[2]
 		foundBreak = False
-		for lineNum in range(lineNum, -1, -1):
+		for lineNum in range(startLineNum, -1, -1):
 			line = output.GetLineText(lineNum).strip()
 			if not line and not foundBreak:
 				foundBreak = True

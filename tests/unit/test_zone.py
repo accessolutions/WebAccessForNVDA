@@ -22,7 +22,6 @@
 
 import unittest
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 
 

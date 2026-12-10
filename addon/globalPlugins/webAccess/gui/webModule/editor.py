@@ -231,7 +231,7 @@ class Dialog(ContextualDialog):
 				choice = choice.rsplit("/", 1)[0]
 				urlChoices.insert(0, choice)
 			# Reverse order for local resources (most specific first)
-			if url.startswith("file:") or url.startswith("/"):
+			if url.startswith(("file:", "/")):
 				urlChoices.reverse()
 			urlsChoices.extend(urlChoices)
 		urlsChoicesSet = set()

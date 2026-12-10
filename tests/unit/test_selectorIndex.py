@@ -25,7 +25,6 @@ import weakref
 
 from webAccess.nodeMatching import matchesOnSameNode
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 from .test_alternatives import _DummyObj, _loadRuleHandlerModule
 from .test_cssSelectors import Elem, Text
 

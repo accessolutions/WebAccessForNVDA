@@ -25,8 +25,6 @@ from types import SimpleNamespace
 
 from webAccess.nodeMatching import matchesOnSameNode
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 def node(text="", **attrs):
 	attrs.setdefault("role", 0)

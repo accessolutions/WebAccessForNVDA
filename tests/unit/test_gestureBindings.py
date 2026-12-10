@@ -30,8 +30,6 @@ from webAccess.ruleHandler.gestureBindings import (
 	splitGestures,
 )
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 def normalize(gestureId):
 	"""Simplified stand-in for `inputCore.normalizeGestureIdentifier`."""

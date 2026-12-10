@@ -53,13 +53,14 @@ from gui.settingsDialogs import (
 from logHandler import log
 from wx.lib.scrolledpanel import ScrolledPanel
 
-from ..utils import guarded, logException, notifyError, updateOrDrop
+from ..utils import guarded, logException, updateOrDrop
 
 # TabbableScrolledPanel was removed in NVDA 2026.1 (wxPython 4.2.3 update).
 # Fall back to wx.lib.scrolledpanel.ScrolledPanel which now has the fix built-in.
 _TabbableScrolledPanel = getattr(nvdaControls, "TabbableScrolledPanel", ScrolledPanel)
 
-from collections.abc import Iterable, Mapping, Sequence, Set
+from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 
 addonHandler.initTranslation()
 
@@ -168,11 +169,10 @@ class ListCtrlAccessible(wx.Accessible):
 
 	@logException
 	def GetDescription(self, childId):
-		if childId == winUser.CHILDID_SELF:
-			if self.Window.GetItemCount() == 0:
-				# Translators: Announced when a list is empty
-				desc = getattr(self.Window, "descriptionIfEmpty", _("Empty"))
-				return (wx.ACC_OK, desc)
+		if childId == winUser.CHILDID_SELF and self.Window.GetItemCount() == 0:
+			# Translators: Announced when a list is empty
+			desc = getattr(self.Window, "descriptionIfEmpty", _("Empty"))
+			return (wx.ACC_OK, desc)
 		return super().GetDescription(childId)
 
 
@@ -392,7 +392,7 @@ def configuredSettingsDialogType(hasApplyButton: bool) -> type(SettingsDialog):
 
 	class Type(SettingsDialog):
 		def __init__(self, *args, **kwargs):
-			buttons: Set[int] = kwargs.get("buttons", {wx.OK, wx.CANCEL})
+			buttons: AbstractSet[int] = kwargs.get("buttons", {wx.OK, wx.CANCEL})
 			if not hasApplyButton:
 				buttons -= {wx.APPLY}
 			super().__init__(*args, **kwargs)
@@ -452,9 +452,12 @@ class ContextualMultiCategorySettingsDialog(
 	def initData(self, context: Mapping[str, Any]) -> None:
 		self.context = context
 		panel = self.currentCategory
-		if isinstance(panel, ContextualSettingsPanel):
-			if not getattr(panel.initData, "onPanelActivated", False):
-				panel.initData(context)
+		if isinstance(panel, ContextualSettingsPanel) and not getattr(
+			panel.initData,
+			"onPanelActivated",
+			False,
+		):
+			panel.initData(context)
 
 	# Changed from NVDA's MultiCategorySettingsDialog:
 	#  - Use ValidationError instead of ValueError, in order to not
@@ -468,14 +471,12 @@ class ContextualMultiCategorySettingsDialog(
 			# ContextualSettingsPanel.isValid is expected to have properly notified the user about
 			# the reason why the panel data is not valid.
 			evt.StopPropagation()
-		except Exception:
-			notifyError()
+			return
+		if self.IsModal():
+			self.EndModal(wx.ID_OK)
 		else:
-			if self.IsModal():
-				self.EndModal(wx.ID_OK)
-			else:
-				self.DestroyLater()
-				self.SetReturnCode(wx.ID_OK)
+			self.DestroyLater()
+			self.SetReturnCode(wx.ID_OK)
 
 	def selectPanel(self, panel: ContextualSettingsPanel):
 		index = self.categoryClasses.index(type(panel))
@@ -506,7 +507,7 @@ class ContextualMultiCategorySettingsDialog(
 		for panel in self.catIdToInstanceMap.values():
 			if not panel.isValid():
 				self.selectPanel(panel)
-				raise ValidationError("Validation for %s blocked saving settings" % panel.__class__.__name__)
+				raise ValidationError(f"Validation for {panel.__class__.__name__} blocked saving settings")
 
 
 class TreeContextualPanel(ContextualSettingsPanel):
@@ -965,7 +966,7 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 	"""
 
 	@classmethod
-	def getFieldDisplayValue(cls, value: Any, choices: Mapping[Any, str] = None) -> str:
+	def getFieldDisplayValue(cls, value: Any, choices: Mapping[Any, str] | None = None) -> str:
 		if choices is not None:
 			try:
 				index = tuple(choices.keys()).index(value)
@@ -1142,7 +1143,7 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 		"""
 
 	@classmethod
-	def getTreeNodeLabel(cls, displayName: str, value: Any, choices: Mapping[Any, str] = None) -> str:
+	def getTreeNodeLabel(cls, displayName: str, value: Any, choices: Mapping[Any, str] | None = None) -> str:
 		displayName = stripAccel(displayName).strip().rstrip(":").rstrip()
 		displayValue = cls.getFieldDisplayValue(value, choices=choices)
 		# Translators: The label for a node in the category tree on a multi-category dialog

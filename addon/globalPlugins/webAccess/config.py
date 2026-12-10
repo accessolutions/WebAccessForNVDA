@@ -90,10 +90,8 @@ _UI_MODES_SECTION = "uiModes"
 
 
 def _optionSpec(values: Iterable[StrEnum], default: StrEnum) -> str:
-	return "option(%s, default=%r)" % (
-		", ".join(repr(str(v)) for v in values),
-		str(default),
-	)
+	options = ", ".join(repr(str(v)) for v in values)
+	return f"option({options}, default={str(default)!r})"
 
 
 def _first(enumCls: type[_E]) -> _E:
@@ -190,18 +188,20 @@ def getUiMode(name: UiMode, canPrefer: bool = True) -> UiModeChoice:
 
 def handleConfigChange():
 	global _cache
-	if _cache is not None:
-		if (
+	if _cache is not None and (
+		(
 			config.conf["webAccess"]["disableUserConfig"]
 			!= _cache.get("webAccess", {}).get("disableUserConfig")
-		) or (
+		)
+		or (
 			config.conf["development"]["enableScratchpadDir"]
 			!= _cache.get("development", {}).get("enableScratchpadDir")
-		):
-			webModuleHandler.terminate()
-			webModuleHandler.initialize()
-			webModuleHandler.getWebModules(refresh=True)
-			webModuleHandler.resetRunningModules()
+		)
+	):
+		webModuleHandler.terminate()
+		webModuleHandler.initialize()
+		webModuleHandler.getWebModules(refresh=True)
+		webModuleHandler.resetRunningModules()
 	_cache = {"webAccess": config.conf["webAccess"].dict()}
 	_cache["development"] = config.conf["development"].dict()
 

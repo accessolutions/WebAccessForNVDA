@@ -68,7 +68,7 @@ class WebAppScheduler(threading.Thread):
 				eventName = event.pop("eventName")
 				# log.info (u"eventName : %s" % eventName)
 				# self.checkTreeInterceptor (eventName)
-				func = getattr(self, "event_%s" % eventName, None)
+				func = getattr(self, f"event_{eventName}", None)
 				if func:
 					try:
 						func(**event)
@@ -76,7 +76,7 @@ class WebAppScheduler(threading.Thread):
 						log.exception(f"Error executing event {eventName}")
 
 				else:
-					log.info("event %s is not found" % eventName)
+					log.info(f"event {eventName} is not found")
 		log.info("webAppScheduler stopped!")
 
 	def send(self, **kwargs):
@@ -92,7 +92,7 @@ class WebAppScheduler(threading.Thread):
 		return True
 
 	def event_webModule(self, name=None, obj=None, webModule=None):
-		funcName = "event_%s" % name
+		funcName = f"event_{name}"
 		# log.info("webModule %s will handle the event %s" % (webModule.name, name))
 		func = getattr(webModule, funcName, None)
 		if func:

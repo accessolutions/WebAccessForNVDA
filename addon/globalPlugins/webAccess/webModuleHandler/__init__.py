@@ -39,7 +39,6 @@ from ..lib.packaging import version
 from ..overlay import WebAccessBmdti
 from ..store import DuplicateRefError, MalformedRefError
 from ..utils import messageBox, notifyError
-from .dataRecovery import NewerFormatVersion  # noqa: F401 (re-exported)
 from .webModule import InvalidApiVersion, WebModule
 
 addonHandler.initTranslation()
@@ -204,13 +203,13 @@ def _getOriginalName(obj):
 		else:
 			res = obj.name
 	except Exception:
-		pass
+		log.debug("Failed to get the name of an object", exc_info=True)
 	if res:
 		return res
 	try:
 		res = obj.IAccessibleObject.accName(obj.IAccessibleChildID)
 	except Exception:
-		pass
+		log.debug("Failed to get the accName of an object", exc_info=True)
 	return res or None
 
 
@@ -221,6 +220,7 @@ def _getHostingDocumentName(obj, maxDepth=50):
 	try:
 		ancestor = obj.parent
 	except Exception:
+		log.debug("Failed to get the parent of an object", exc_info=True)
 		return None
 	depth = 0
 	while ancestor is not None and depth < maxDepth:
@@ -235,6 +235,7 @@ def _getHostingDocumentName(obj, maxDepth=50):
 					return res
 			ancestor = ancestor.parent
 		except Exception:
+			log.debug("Failed to walk up to the hosting document", exc_info=True)
 			return None
 		depth += 1
 	return None
@@ -253,6 +254,7 @@ def _getTopLevelWindowText(obj):
 			return None
 		return winUser.getWindowText(topLevel) or None
 	except Exception:
+		log.debug("Failed to get the top-level window text", exc_info=True)
 		return None
 
 
@@ -260,6 +262,7 @@ def getUrl(obj):
 	try:
 		url = obj.IAccessibleObject.accValue(obj.IAccessibleChildID)
 	except Exception:
+		log.debug("Failed to get the accValue of an object", exc_info=True)
 		url = None
 	if url:
 		return url
@@ -308,7 +311,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 			# Nothing to save
 			return True
 		elif len(layers) != 1:
-			raise Exception(
+			raise ValueError(
 				f"Expecting a single data layer to save. Found {len(layers)}. webModule={webModule!r}, layers={webModule.layers!r}",
 			)
 		layer = layers[0]
@@ -357,7 +360,7 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 		return True
 	if not fromRuleEditor:
 		# only if webModule creation or modification
-		log.debug("refresh %s" % prompt)
+		log.debug(f"refresh {prompt}")
 		getWebModules(refresh=True)
 	resetRunningModules()
 	return True
@@ -521,7 +524,7 @@ def initialize():
 	import types
 
 	webModules = types.ModuleType(PACKAGE_NAME)
-	webModules.__path__ = list()
+	webModules.__path__ = []
 	import sys
 
 	sys.modules[PACKAGE_NAME] = webModules

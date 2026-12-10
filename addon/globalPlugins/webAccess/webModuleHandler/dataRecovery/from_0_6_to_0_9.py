@@ -81,7 +81,7 @@ OVERRIDABLE_PROPERTIES: dict[str, Any] = {
 def merge_popular_structures(list_of_dicts):
 	"""Merge a list of dictionaries by finding the most common value for each key."""
 	merged = {}
-	keys = set(k for d in list_of_dicts for k in d.keys())
+	keys = {k for d in list_of_dicts for k in d}
 	for key in keys:
 		# Assuming values are simple types; if complex types like lists or other dicts are included, further merging logic would be needed
 		common_value, _ = Counter(d.get(key) for d in list_of_dicts if key in d).most_common(1)[0]
@@ -132,9 +132,9 @@ def process_alternatives(
 
 	# Ensure alternatives have all properties defined
 	for alternative in alternatives:
-		for prop in OVERRIDABLE_PROPERTIES:
+		for prop, default in OVERRIDABLE_PROPERTIES.items():
 			if prop not in alternative:
-				alternative[prop] = OVERRIDABLE_PROPERTIES[prop]
+				alternative[prop] = default
 
 	new_rule: dict[str, Any] = {}
 	rule_allowed_keys = ["name", "type", "comment", "gestures"]
@@ -306,7 +306,7 @@ def convert(data: dict):
 	data.clear()
 	data.update(items)
 	nb_rules = 0
-	for k, v in data["Rules"].items():
+	for v in data["Rules"].values():
 		nb_rules += len(v["criteria"])
 	nb_missing_rules = expected_nb_rules - nb_rules
 	if nb_missing_rules:

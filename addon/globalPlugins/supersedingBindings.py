@@ -113,7 +113,7 @@ def getSupersededBinding(moduleName, className, scriptName, gestureIdentifier):
 		return None
 	try:
 		gestureIdentifier = inputCore.normalizeGestureIdentifier(gestureIdentifier)
-	except Exception:
+	except (AttributeError, ValueError):
 		log.debugWarning(f"Invalid gesture identifier: {gestureIdentifier}", exc_info=True)
 		return None
 	return supersedes.get(gestureIdentifier)

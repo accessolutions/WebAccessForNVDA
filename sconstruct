@@ -34,7 +34,7 @@ def md2html(source, dest):
 			"nvda", localedir=os.path.join("addon", "locale"), languages=[localeLang]
 		).gettext
 		summary = _(buildVars.addon_info["addon_summary"])
-	except Exception:
+	except OSError:
 		summary = buildVars.addon_info["addon_summary"]
 	title = "{addonSummary} {addonVersion}".format(
 		addonSummary=summary, addonVersion=buildVars.addon_info["addon_version"]
@@ -52,12 +52,12 @@ def md2html(source, dest):
 	docText = "\n".join(
 		[
 			"<!DOCTYPE html>",
-			'<html lang="%s">' % lang,
+			f'<html lang="{lang}">',
 			"<head>",
 			'<meta charset="UTF-8">',
 			'<meta name="viewport" content="width=device-width, initial-scale=1.0">',
 			'<link rel="stylesheet" type="text/css" href="../style.css" media="screen">',
-			"<title>%s</title>" % title,
+			f"<title>{title}</title>",
 			"</head>\n<body>",
 			htmlText,
 			"</body>\n</html>",
@@ -70,7 +70,7 @@ def md2html(source, dest):
 def mdTool(env):
 	mdAction = env.Action(
 		lambda target, source, env: md2html(source[0].path, target[0].path),
-		lambda target, source, env: "Generating % s" % target[0],
+		lambda target, source, env: f"Generating {target[0]}",
 	)
 	mdBuilder = env.Builder(
 		action=mdAction,
@@ -88,7 +88,7 @@ def validateVersionNumber(key, val, env):
 	versionNumber = val.split(".")
 	if len(versionNumber) < 3:
 		raise ValueError("versionNumber must have three parts (major.minor.patch)")
-	if not all([part.isnumeric() for part in versionNumber]):
+	if not all(part.isnumeric() for part in versionNumber):
 		raise ValueError("versionNumber (major.minor.patch) must be integers")
 
 
@@ -104,7 +104,7 @@ env.Append(**buildVars.addon_info)
 if env["dev"]:
 	import datetime
 
-	buildDate = datetime.datetime.now()
+	buildDate = datetime.datetime.now().astimezone()
 	year, month, day = str(buildDate.year), str(buildDate.month), str(buildDate.day)
 	versionTimestamp = "".join([year, month.zfill(2), day.zfill(2)])
 	env["addon_version"] = f"{versionTimestamp}.0.0"
@@ -124,7 +124,7 @@ addonFile = env.File("${addon_name}-${addon_version}.nvda-addon")
 def addonGenerator(target, source, env, for_signature):
 	action = env.Action(
 		lambda target, source, env: createAddonBundleFromPath(source[0].abspath, target[0].abspath) and None,
-		lambda target, source, env: "Generating Addon %s" % target[0],
+		lambda target, source, env: f"Generating Addon {target[0]}",
 	)
 	return action
 
@@ -132,7 +132,7 @@ def addonGenerator(target, source, env, for_signature):
 def manifestGenerator(target, source, env, for_signature):
 	action = env.Action(
 		lambda target, source, env: generateManifest(source[0].abspath, target[0].abspath) and None,
-		lambda target, source, env: "Generating manifest %s" % target[0],
+		lambda target, source, env: f"Generating manifest {target[0]}",
 	)
 	return action
 
@@ -144,7 +144,7 @@ def translatedManifestGenerator(target, source, env, for_signature):
 		lambda target, source, env: (
 			generateTranslatedManifest(source[1].abspath, lang, target[0].abspath) and None
 		),
-		lambda target, source, env: "Generating translated manifest %s" % target[0],
+		lambda target, source, env: f"Generating translated manifest {target[0]}",
 	)
 	return action
 
@@ -192,7 +192,7 @@ def createAddonStoreJson(bundle):
 	if env["versionNumber"] == "0.0.0":
 		env["versionNumber"] = buildVars.addon_info["addon_version"]
 	versionNumberParsed = env["versionNumber"].split(".")
-	if all([part.isnumeric() for part in versionNumberParsed]):
+	if all(part.isnumeric() for part in versionNumberParsed):
 		if len(versionNumberParsed) == 1:
 			versionNumberParsed += ["0", "0"]
 		elif len(versionNumberParsed) == 2:
@@ -205,7 +205,7 @@ def createAddonStoreJson(bundle):
 	else:
 		jsonFilename = f"{buildVars.addon_info['addon_version']}.json"
 		major, minor, patch = 0, 0, 0
-	print("Generating % s" % jsonFilename)
+	print(f"Generating {jsonFilename}")
 	sha256 = hashlib.sha256()
 	with open(bundle, "rb") as f:
 		for byte_block in iter(lambda: f.read(65536), b""):
@@ -280,6 +280,7 @@ addon = env.NVDAAddon(addonFile, env.Dir("addon"))
 
 langDirs = [f for f in env.Glob(os.path.join("addon", "locale", "*"))]
 
+moFile = None
 # Allow all NVDA's gettext po files to be compiled in source/locale, and manifest files to be generated
 for dir in langDirs:
 	poFile = dir.File(os.path.join("LC_MESSAGES", "nvda.po"))
@@ -300,11 +301,10 @@ for file in pythonFiles:
 createAddonHelp("addon")
 for mdFile in env.Glob(os.path.join("addon", "doc", "*", "*.md")):
 	htmlFile = env.markdown(mdFile)
-	try:  # It is possible that no moFile was set, because an add-on has no translations.
-		moFile
-	except NameError:  # Runs if there is no moFile
+	# It is possible that no moFile was set, because an add-on has no translations.
+	if moFile is None:
 		env.Depends(htmlFile, mdFile)
-	else:  # Runs if there is a moFile
+	else:
 		env.Depends(htmlFile, [mdFile, moFile])
 	env.Depends(addon, htmlFile)
 

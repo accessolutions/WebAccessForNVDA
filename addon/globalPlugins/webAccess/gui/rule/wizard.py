@@ -35,7 +35,7 @@ from logHandler import log
 
 from ...ruleHandler import ruleTypes
 from ...ruleHandler.properties import PropertySpec
-from ...utils import guarded, notifyError
+from ...utils import guarded
 from .. import EVT_RW_LAYOUT_NEEDED, ContextualSettingsPanel, ScalingMixin, ValidationError, stripAccel
 from . import editor, saveRule
 from .abc import RuleAwarePanelBase
@@ -297,9 +297,6 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		except ValidationError:
 			self.finishing = False
 			return
-		except Exception:
-			notifyError()
-			return
 		if not (page.GetNext() or self.save()):
 			return
 		evt.Skip()
@@ -344,9 +341,6 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		try:
 			saveRule(self.context, self.getData(), self)
 		except ValidationError:
-			return False
-		except Exception:
-			notifyError()
 			return False
 		return True
 

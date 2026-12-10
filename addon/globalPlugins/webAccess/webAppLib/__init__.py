@@ -34,7 +34,6 @@ import time
 
 import api
 import braille
-import config
 import controlTypes
 import core
 import inputCore
@@ -44,12 +43,11 @@ import scriptHandler
 import speech
 import textInfos
 import tones
-import virtualBuffers
 import winUser
 from keyboardHandler import KeyboardInputGesture, currentModifiers
 from logHandler import log
 
-from . import html
+from . import html as html
 
 
 def speechOff():
@@ -66,7 +64,7 @@ def playWebAccessSound(name):
 	from ... import webAccess
 
 	try:
-		playSound(os.path.join(webAccess.SOUND_DIRECTORY, "%s.wav" % name))
+		playSound(os.path.join(webAccess.SOUND_DIRECTORY, f"{name}.wav"))
 	except Exception:
 		log.exception()
 
@@ -114,7 +112,7 @@ def logTime(msg, startTime=None):
 	if not startTime:
 		startTime = _startTime
 	t = time.time()
-	log.info("time %s = %d ms" % (msg, (t - startTime) * 1000))
+	log.info(f"time {msg} = {int((t - startTime) * 1000)} ms")
 	_startTime = t
 
 
@@ -201,7 +199,7 @@ def sendGesture(gesture):
 def mouseMove(x, y, relative=False):
 	if relative:
 		obj = api.getForegroundObject()
-		left, top, width, height = obj.location
+		left, top, _width, _height = obj.location
 		x += left
 		y += top
 	winUser.setCursorPos(x, y)
@@ -255,11 +253,8 @@ def getColorBackground(obj):
 	for field in info.getTextWithFields(formatConfig):
 		if isinstance(field, textInfos.FieldCommand):
 			f = field.field
-			if isinstance(f, textInfos.FormatField):
-				try:
-					return f["background-color"]
-				except:
-					pass
+			if isinstance(f, textInfos.FormatField) and "background-color" in f:
+				return f["background-color"]
 	# end of loop
 	return None
 
@@ -293,7 +288,7 @@ def searchNameByColor(obj, background):
 				try:
 					red = f["background-color"][0]
 					trace(repr(f["background-color"]))
-				except:
+				except (KeyError, IndexError, TypeError):
 					red = -1
 		elif isinstance(field, str):
 			if red == background and len(field) > 3:

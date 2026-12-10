@@ -21,6 +21,7 @@
 """Tests for `ruleHandler.references`."""
 
 import unittest
+from typing import ClassVar
 
 from webAccess.criteriaExpressions import ExpressionSyntaxError
 from webAccess.ruleHandler.references import (
@@ -44,8 +45,6 @@ from webAccess.ruleHandler.references import (
 	renameInContextExpression,
 	renameReferences,
 )
-
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
 
 
 def rule(*selectors):
@@ -225,7 +224,7 @@ class TestCycles(unittest.TestCase):
 
 
 class TestCyclePathIfSaved(unittest.TestCase):
-	RULES = {
+	RULES: ClassVar[dict] = {
 		"A": rule({"contextParent": "B"}),
 		"B": rule({}),
 	}

@@ -55,7 +55,7 @@ def messageBox(message, caption=None, style=None, parent=None):
 	if style is None:
 		style = wx.OK | wx.CENTER
 	try:
-		from gui.message import MessageDialog  # noqa: F401
+		import gui.message
 	except ImportError:
 		return gui.messageBox(message, caption, style, parent)
 	import core
@@ -96,6 +96,10 @@ def _showMessageDialog(message, caption, style, parent):
 
 def notifyError(logMsg="", exc_info=True, stack_info=False):
 	log.exception(logMsg, exc_info=exc_info, stack_info=stack_info)
+	_showErrorMessage()
+
+
+def _showErrorMessage():
 	import wx
 
 	messageBox(
@@ -118,10 +122,11 @@ def guarded(func):
 		try:
 			return func(*args, **kwargs)
 		except Exception:
-			notifyError(
+			log.exception(
 				f"Uncaught error while processing {func!r}(args={args!r}, kwargs={kwargs!r}",
 				stack_info=True,
 			)
+			_showErrorMessage()
 
 	return wrapper
 

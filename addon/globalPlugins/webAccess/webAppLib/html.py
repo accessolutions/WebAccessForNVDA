@@ -22,6 +22,8 @@
 __author__ = "Frédéric Brugnot <f.brugnot@accessolutions.fr>"
 
 
+import contextlib
+
 import api
 import controlTypes
 import speech
@@ -58,19 +60,20 @@ def getIEHTMLAttributes(obj):
 		node = obj.HTMLNode
 		if node is None:
 			return ""
-		s = "tag %s\r\n" % (node.nodeName)
+		s = f"tag {node.nodeName}\r\n"
 		if node.id is not None:
-			s += "id=%s\r\n" % (node.id)
+			s += f"id={node.id}\r\n"
 			if node.className is not None:
-				s += "class=%s\r\n" % (node.className)
-	except:
+				s += f"class={node.className}\r\n"
+	except Exception:
+		log.debug("Unable to retrieve the HTML attributes", exc_info=True)
 		return ""
 
 	try:
 		if node.src is not None:
-			s += "src=%s\r\n" % (node.src)
-	except:
-		pass
+			s += f"src={node.src}\r\n"
+	except Exception:
+		log.debug("Unable to retrieve the src HTML attribute", exc_info=True)
 	s += "\r\n"
 	return s
 
@@ -82,32 +85,27 @@ def getHTMLAttributes(obj):
 		return "pas IAccessibe\r\n"
 	try:
 		attributes = obj.IA2Attributes
-	except:
+	except Exception:
+		log.debug("Unable to retrieve the IA2 attributes", exc_info=True)
 		attributes = ()
 	s = ""
-	try:
-		s += "id=%s\r\n" % (attributes["id"])
-	except:
-		pass
-	try:
-		s += "class=%s\r\n" % (attributes["class"])
-	except:
-		pass
+	with contextlib.suppress(KeyError, TypeError):
+		s += f"id={attributes['id']}\r\n"
+	with contextlib.suppress(KeyError, TypeError):
+		s += f"class={attributes['class']}\r\n"
 	try:
 		tag = attributes["tag"]
-	except:
+	except (KeyError, TypeError):
 		tag = "inconnu"
-	try:
-		s += "src=%s\r\n" % (attributes["src"])
-	except:
-		pass
+	with contextlib.suppress(KeyError, TypeError):
+		s += f"src={attributes['src']}\r\n"
 	try:
 		if tag == "body":
 			url = obj.IAccessibleObject.accValue(obj.IAccessibleChildID)
-			s += "url=%s\r\n" % (url)
-	except:
-		pass
-	return "tag %s\r\n%s\r\n" % (tag, s)
+			s += f"url={url}\r\n"
+	except Exception:
+		log.debug("Unable to retrieve the URL", exc_info=True)
+	return f"tag {tag}\r\n{s}\r\n"
 
 
 def getFirstChildName(obj):
@@ -159,15 +157,13 @@ def setTreeInterceptor(document):
 
 
 def getTreeInterceptor(focusObject=None):
-	global documentTreeInterceptor
-
 	ti = None
 	try:
 		if focusObject is None:
 			focusObject = api.getFocusObject()
 		ti = focusObject.treeInterceptor
-	except:
-		pass
+	except Exception:
+		log.debug("Unable to retrieve the tree interceptor", exc_info=True)
 	if ti is None and documentTreeInterceptor is not None:
 		ti = documentTreeInterceptor
 	return ti
@@ -287,34 +283,34 @@ def formMode():
 	try:
 		treeInterceptor = getTreeInterceptor()
 		treeInterceptor.passThrough = True
-	except:
-		pass
+	except Exception:
+		log.debug("Unable to switch to focus mode", exc_info=True)
 
 
 def browseMode():
 	try:
 		treeInterceptor = getTreeInterceptor()
 		treeInterceptor.passThrough = False
-	except:
-		pass
+	except Exception:
+		log.debug("Unable to switch to browse mode", exc_info=True)
 
 
 def parentsContainsAttributes(obj, id=None, className=None, src=None, max=None):
 	if max is None:
 		max = 30
-	if isinstance(id, tuple) or isinstance(id, list):
+	if isinstance(id, (tuple, list)):
 		ids = id
 	elif id is not None:
 		ids = [id]
 	else:
 		ids = []
-	if isinstance(className, tuple) or isinstance(className, list):
+	if isinstance(className, (tuple, list)):
 		classNames = className
 	elif className is not None:
 		classNames = [className]
 	else:
 		classNames = []
-	if isinstance(src, tuple) or isinstance(src, list):
+	if isinstance(src, (tuple, list)):
 		srcs = src
 	elif src is not None:
 		srcs = [src]
@@ -322,14 +318,14 @@ def parentsContainsAttributes(obj, id=None, className=None, src=None, max=None):
 		srcs = []
 	while obj and max > 0:
 		attributes = getHTMLAttributes(obj)
-		for id in ids:
-			if id in attributes:
+		for idItem in ids:
+			if idItem in attributes:
 				return True
-		for className in classNames:
-			if className in attributes:
+		for classNameItem in classNames:
+			if classNameItem in attributes:
 				return True
-		for src in srcs:
-			if src in attributes:
+		for srcItem in srcs:
+			if srcItem in attributes:
 				return True
 		obj = obj.parent
 		max -= 1
@@ -343,19 +339,18 @@ def oneStepTagSearch(dir, focus, nodeType, start):
 			item = next(focus._iterNodesByType(itemType, dir, start))
 		except StopIteration:
 			continue
-		except Exception as e:
-			log.exception("Generic exception while searching for a %s tag: %s" % (itemType, e))
+		except Exception:
+			log.exception(f"Generic exception while searching for a {itemType} tag")
 			return None
 		# log.info("Found item %s" %(repr(item)))
-		if item is not None:
-			if (
-				target is None
-				or target.textInfo._startOffset > item.textInfo._startOffset
-				and dir == "next"
-				or target.textInfo._startOffset < item.textInfo._startOffset
-				and dir == "previous"
-			):
-				target = item
+		if item is not None and (
+			target is None
+			or target.textInfo._startOffset > item.textInfo._startOffset
+			and dir == "next"
+			or target.textInfo._startOffset < item.textInfo._startOffset
+			and dir == "previous"
+		):
+			target = item
 	return target
 
 
@@ -389,12 +384,12 @@ def searchTag_2015(
 				textInfos.offsets.Offsets(item.textInfo._startOffset, item.textInfo._endOffset),
 			)
 			if text is not None:
-				if isinstance(text, tuple) or isinstance(text, list):
+				if isinstance(text, (tuple, list)):
 					texts = text
 				else:
 					texts = [text]
-				for text in texts:
-					if text in info.text:
+				for textItem in texts:
+					if textItem in info.text:
 						ok = True
 			elif id is not None or className is not None or src is not None:
 				obj = info.NVDAObjectAtStart
@@ -409,9 +404,8 @@ def searchTag_2015(
 		return None
 	return info
 	info = focus.makeTextInfo(textInfos.offsets.Offsets(item.textInfo._startOffset, item.textInfo._endOffset))
-	if func is not None:
-		if not func(info):
-			return None
+	if func is not None and not func(info):
+		return None
 	fieldInfo = info.copy()
 	info.collapse()
 	info.move(textInfos.UNIT_LINE, 1, endPoint="end")

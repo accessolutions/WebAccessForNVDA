@@ -27,8 +27,6 @@ from contextlib import contextmanager
 from enum import Enum
 from types import SimpleNamespace
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 _ADDED_MODULES = []
 
 

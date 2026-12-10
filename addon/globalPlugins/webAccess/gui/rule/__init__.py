@@ -181,24 +181,23 @@ def saveRule(
 		# The Transform property might be defined or cancelled by the alternative
 		and critData.get("properties", {}).get("mutation", ruleMutation)
 		for critData in data.get("criteria", [])
-	):
-		if (
-			messageBox(
-				_(
-					# Translators: A warning message on the Rule editor
-					"""The "Transform" property is not supported with free zones (two sets of criteria).
+	) and (
+		messageBox(
+			_(
+				# Translators: A warning message on the Rule editor
+				"""The "Transform" property is not supported with free zones (two sets of criteria).
 
 Do you want to proceed anyway?
 """,
-				),
-				# Translators: The title of a message dialog
-				caption=_("Warning"),
-				style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
-				parent=parent,
-			)
-			!= wx.YES
-		):
-			raise ValidationError()  # Cancels closing of the dialog
+			),
+			# Translators: The title of a message dialog
+			caption=_("Warning"),
+			style=wx.ICON_WARNING | wx.YES_NO | wx.CANCEL | wx.NO_DEFAULT,
+			parent=parent,
+		)
+		!= wx.YES
+	):
+		raise ValidationError()  # Cancels closing of the dialog
 
 	# Remove gesture bindings and properties not supported for the selected Rule Type.
 	# This needs to be done here rather than
@@ -223,9 +222,12 @@ Do you want to proceed anyway?
 	for container in [data] + data.get("criteria", []):
 		if createMissingSubModule(context, container, parent) is False:
 			raise ValidationError()  # Cancels closing of the dialog
-	if not context.get("new") and data["name"] != rule.name:
-		if propagateRuleRename(mgr, rule, data, parent) is False:
-			raise ValidationError()  # Cancels closing of the dialog
+	if (
+		not context.get("new")
+		and data["name"] != rule.name
+		and propagateRuleRename(mgr, rule, data, parent) is False
+	):
+		raise ValidationError()  # Cancels closing of the dialog
 	if context.get("new"):
 		layerName = webModule.getWritableLayer().name
 	else:

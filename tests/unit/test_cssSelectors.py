@@ -24,8 +24,6 @@ import unittest
 
 from webAccess.cssSelectors import CssSyntaxError, Nth, compileSelector, parseNth
 
-from . import ADDON_PACKAGE_DIR  # noqa: F401 (installs the stubs)
-
 
 class Node:
 	def __init__(self, *children):

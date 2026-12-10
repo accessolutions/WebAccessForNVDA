@@ -105,12 +105,17 @@ def recover(data):
 		)
 
 
+def _localNow():
+	# Naive local time, as recorded by previous versions
+	return datetime.datetime.now(datetime.UTC).astimezone().replace(tzinfo=None)
+
+
 def logRecovery(data, level, msg):
 	codePath = getCodePath(inspect.currentframe().f_back)
 	data.setdefault(
 		"log",
 		[],
-	).append((level, codePath, datetime.datetime.now().isoformat(), msg))
+	).append((level, codePath, _localNow().isoformat(), msg))
 
 
 def recoverFromLegacyTo_0_1(data):

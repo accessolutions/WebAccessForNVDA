@@ -141,6 +141,7 @@ def rule_getResults_safe(rule):
 	try:
 		return rule.getResults()
 	except Exception:
+		log.debug("Could not retrieve the results of a rule", exc_info=True)
 		return []
 
 
@@ -182,7 +183,7 @@ def iterRulesByGesture(ruleManager, filter=None, active=False):
 	for scope, gestures in scopes.items():
 		scopeChildren = []
 		for gesture, gestureChildren in sorted(
-			list(gestures.items()),
+			gestures.items(),
 			key=lambda kvp: kvp[0],
 		):
 			scopeChildren.append(
@@ -537,7 +538,6 @@ class Dialog(ContextualDialog):
 		self.tree.SetFocus()
 
 	def initData(self, context):
-		global lastGroupBy, lastActiveOnly
 		super().initData(context)
 		context["initialSelectedResult"] = context.get("result")
 		self.activeOnlyCheckBox.Value = lastActiveOnly
@@ -624,7 +624,7 @@ class Dialog(ContextualDialog):
 
 		try:
 			data = json.loads(data)
-		except Exception:
+		except ValueError:
 			wx.Bell()
 			return
 		if not (isinstance(data, dict) and len(data) == 1):
@@ -700,9 +700,8 @@ class Dialog(ContextualDialog):
 			for tid in tids:
 				tii = tree.AppendItem(parent, tid.label)
 				tree.SetItemData(tii, tid)
-				if selectTreeItem is None:
-					if tid.obj is selectObj:
-						selectTreeItem = tii
+				if selectTreeItem is None and tid.obj is selectObj:
+					selectTreeItem = tii
 				if tid.children:
 					addToTree(tii, tid.children)
 
@@ -712,7 +711,7 @@ class Dialog(ContextualDialog):
 			tree.ExpandAllChildren(root)
 
 		if selectTreeItem is None and groupBy.id != "position":
-			firstChild, cookie = tree.GetFirstChild(root)
+			firstChild, _cookie = tree.GetFirstChild(root)
 			if firstChild.IsOk():
 				selectTreeItem = firstChild
 
