@@ -98,7 +98,7 @@ def recover(data):
 	if formatVersion < version.parse("0.18-dev"):
 		recoverFrom_0_17_to_0_18(data)
 		formatVersion = version.parse(data["formatVersion"])
-	
+
 	from ..webModule import WebModule
 	if formatVersion > WebModule.FORMAT_VERSION:
 		raise NewerFormatVersion(
@@ -538,7 +538,7 @@ def recoverFrom_0_8_to_0_9(data):
 		"customValue": "",
 		"mutation": None,
 	}
-	
+
 	def process(container, chainMap):
 		container["properties"] = {
 			k: v
@@ -547,18 +547,18 @@ def recoverFrom_0_8_to_0_9(data):
 		}
 		if not container["properties"]:
 			del container["properties"]
-	
+
 	for rule in data.get("Rules", {}).values():
 		ruleMap = ChainMap(rule.get("properties", {}), DEFAULTS)
 		process(rule, ruleMap)
 		for crit in rule.get("criteria", []):
 			process(crit, ruleMap.new_child(crit.get("properties", {})))
-	
+
 	data["formatVersion"] = "0.9-dev"
 
 
 def recoverFrom_0_10_to_0_11(data):
-	
+
 	def process(scope, data):
 		gestures = data.get("gestures")
 		if gestures:
@@ -566,7 +566,7 @@ def recoverFrom_0_10_to_0_11(data):
 				gestureId: (scope, action)
 				for gestureId, action in gestures.items()
 			}
-		
+
 	for rule in data.get("Rules", {}).values():
 		if rule.get("type") == "globalMarker":
 			scope = "global"
@@ -576,12 +576,12 @@ def recoverFrom_0_10_to_0_11(data):
 		process(scope, rule)
 		for crit in rule.get("criteria", []):
 			process(scope, crit)
-	
+
 	data["formatVersion"] = "0.11-dev"
 
 
 def recoverFrom_0_11_to_0_12(data):
-	
+
 	for rule in data.get("Rules", {}).values():
 		alternatives = []
 		for crit in rule.get("criteria", []):
@@ -594,7 +594,7 @@ def recoverFrom_0_11_to_0_12(data):
 			alternatives.append(new)
 		if alternatives:
 			rule["criteria"] = alternatives
-	
+
 	data["formatVersion"] = "0.12-dev"
 
 
@@ -632,7 +632,7 @@ def recoverFrom_0_16_to_0_17(data):
 
 def recoverFrom_0_17_to_0_18(data):
 	"""Rewrite the criteria expressions in standard boolean logic, keeping their meaning.
-	
+
 	Before format 0.18, the expressions of the criteria fields were interpreted in a
 	specific way (see `criteriaExpressions.parseLegacyExpression`), eg. `a | !b` meant
 	"a and not b". They now follow standard boolean logic, with parentheses.

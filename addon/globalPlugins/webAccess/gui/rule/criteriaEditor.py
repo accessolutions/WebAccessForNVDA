@@ -257,11 +257,11 @@ def getSummary_selector_unit(data) -> Sequence[str]:
 
 def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 	parts = []
-	
+
 	parts.extend(getSummary_selector_full(
 		data.get("selector", {}), condensed=condensed
 	))
-	
+
 	# Gestures: Only those specific to this alternative, not those inherited from the rule
 	if ruleData is None:
 		ruleData = context.get("data", {}).get("rule")
@@ -295,7 +295,7 @@ def getSummary(context, data, indent="", condensed=False, ruleData=None) -> str:
 				parts.append("  " + ", ".join(subParts))
 			else:
 				parts.extend(subParts)
-	
+
 	# Properties
 	subParts = []
 	props = Properties(context, data.get("properties", {}), ruleProps, iterOnlyFirstMap=True)
@@ -457,7 +457,7 @@ def isDualNode(data):
 
 def supportsSimpleMode(data):
 	"""Whether the given alternative (Criteria) has no gestures nor properties overrides.
-	
+
 	The simple mode of the Criteria editor does not offer to edit them.
 	"""
 	return not (data.get("gestures") or data.get("properties"))
@@ -477,7 +477,7 @@ def convertToSingleNode(data):
 
 
 class CriteriaEditorPanel(RuleAwarePanelBase):
-	
+
 	def getData(self):
 		# Should always be initialized, as the Rule Editor populates it with at least
 		# the index of this Alternative Criteria Set ("criteriaIndex").
@@ -487,11 +487,11 @@ class CriteriaEditorPanel(RuleAwarePanelBase):
 class GeneralPanel(CriteriaEditorPanel):
 	# Translators: The label for a Criteria editor category.
 	title = _("General")
-	
+
 	def __init__(self, parent):
 		self.hideable: Mapping[Sequence[wx.Window]] = {}
 		super().__init__(parent)
-	
+
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		gbSizer = wx.GridBagSizer()
@@ -577,13 +577,13 @@ class GeneralPanel(CriteriaEditorPanel):
 		items.append(item)
 		for item in items:
 			item.Show(False)
-		
+
 		if getattr(self.Parent.Parent, "simpleMode", False):
 			# In simple mode, the Gestures and Properties panels are not available:
 			# Offer a way to reach them, as the F12 shortcut is not discoverable.
 			row += 1
 			gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
-			
+
 			row += 1
 			item = wx.Button(
 				self,
@@ -594,7 +594,7 @@ class GeneralPanel(CriteriaEditorPanel):
 			gbSizer.Add(item, pos=(row, 0), span=(1, 3), flag=wx.EXPAND)
 
 		gbSizer.AddGrowableCol(2)
-	
+
 	def initData(self, context):
 		super().initData(context)
 		self.sequenceOrderChoice.Clear()
@@ -651,11 +651,11 @@ class GeneralPanel(CriteriaEditorPanel):
 
 class CriteriaPanel(CriteriaEditorPanel):
 	"""Criteria Panel of the Alternative Criteria Set Editor
-	
+
 	To accomodate with the Rule Creation Wizard which reuses this panel split on two different pages,
 	several method are split in two: "<method>_context" and "<method>_others".
 	"""
-	
+
 	# Translators: The label for a Criteria editor category.
 	title = _("Criteria")
 
@@ -978,7 +978,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		super().initData(context)
 		self.initData_context(context)
 		self.initData_others(context)
-	
+
 	def initData_context(self, context):
 		data = self.getData()
 		self.contextPageTitleCombo.Set([context.get("pageTitle") or ""])
@@ -1000,7 +1000,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		self.contextPageTitleCombo.Value = data.get("contextPageTitle") or ""
 		self.contextPageTypeCombo.Value = data.get("contextPageType") or ""
 		self.contextParentCombo.Value = data.get("contextParent") or ""
-	
+
 	def initData_others(self, context):
 		data = self.getData()
 		mgr = context["webModule"].ruleManager
@@ -1014,7 +1014,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			textChoices = [t]
 			if node.previousTextNode is not None:
 				textChoices.append("<" + (node.previousTextNode.text or ""))
-			
+
 			roleChoices = []
 			tagChoices = []
 			idChoices = []
@@ -1035,7 +1035,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				srcChoices.append(escapeValue(node.src, escapeWildcards=True) if node.src else "")
 				urlChoices.append(node.url or "")
 				node = node.parent
-			
+
 			self.textCombo.Set(textChoices)
 			self.roleCombo.Set(roleChoices)
 			self.tagCombo.Set(tagChoices)
@@ -1051,7 +1051,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				log.exception()
 				cssChoices = []
 			self.cssText.Set(cssChoices)
-		
+
 		self.textCombo.Value = data.get("text", "")
 		value = data.get("role", "")
 		if isinstance(value, InvalidValue):
@@ -1087,13 +1087,13 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def updateData(self):
 		self.updateData_context()
 		self.updateData_others()
-	
+
 	def updateData_context(self):
 		data = self.getData()
 		updateOrDrop(data, "contextPageTitle", self.contextPageTitleCombo.Value)
 		updateOrDrop(data, "contextPageType", self.contextPageTypeCombo.Value)
 		updateOrDrop(data, "contextParent", self.contextParentCombo.Value)
-	
+
 	def updateData_others(self):
 		data = self.getData()
 		updateOrDrop(data, "text", self.textCombo.Value)
@@ -1141,7 +1141,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			ui.message(_("Criteria data copied to clipboard"))
 			return
 		wx.Bell()
-	
+
 	def pasteSelector(self):
 		self.updateData()
 		import api
@@ -1169,7 +1169,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			elif key == "webAccess.criteria":
 				data = data["selector"]
 			elif key == "webAccess.selector":
-				pass 
+				pass
 			else:
 				wx.Bell()
 				return
@@ -1191,7 +1191,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				return
 		self.getData().clear()
 		self.getData().update(data)
-	
+
 	def refreshContextMacroChoices(self, initial=False):
 		context = self.context
 		dropDown = self.contextMacroDropDown
@@ -1244,11 +1244,11 @@ class CriteriaPanel(CriteriaEditorPanel):
 		if not self.isValid_forTest():
 			return
 		testCriteria(self.context, parent=self)
-	
+
 	def onPanelActivated(self):
 		self.refreshContextMacroChoices()
 		super().onPanelActivated()
-	
+
 	def isValid(self):
 		self.updateData()
 		return self.isValid_context() and self.isValid_others()
@@ -1256,7 +1256,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 	def isValid_forTest(self) -> bool:
 		self.updateData()
 		return self.isValid_contextSyntax() and self.isValid_others()
-	
+
 	def checkExpression(self, field: str, ctrl: wx.Control, spaceIsAnd: bool = False) -> bool:
 		"""Check the syntax of the expression of a field, reporting any error.
 
@@ -1412,7 +1412,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 		rule = context.get("rule")
 		oldName = rule.name if rule is not None and ruleIsNew is False else None
 		return findCyclePathIfSaved(rulesData, ruleData.get("name"), ruleData, oldName=oldName)
-	
+
 	def isValid_others(self):
 		data = self.getData()
 		if self.getSearchMode() is SearchMode.CSS:
@@ -1435,7 +1435,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 				self.cssText.SetFocus()
 				self.cssText.SetInsertionPoint(min(e.position, len(css)))
 				return False
-		
+
 		if not any(key != "mode" for key in data):
 			messageBox(
 				# Translators: An error message on the Criteria Editor
@@ -1446,7 +1446,7 @@ class CriteriaPanel(CriteriaEditorPanel):
 			)
 			self.SetFocus()
 			return False
-		
+
 		# The fields replaced by the CSS selector are not checked in this mode
 		if self.getSearchMode() is not SearchMode.CSS:
 			for field, ctrl, spaceIsAnd in (
@@ -1519,10 +1519,10 @@ class CriteriaPanel(CriteriaEditorPanel):
 class StartCriteriaPanel(CriteriaPanel):
 	# Translators: The label for a Criteria editor category.
 	title = _("Start Criteria")
-	
+
 	def getData(self):
 		return super().getData()["start"]
-	
+
 	def onTestCriteria(self, evt):
 		self.updateData()
 		testCriteria(self.context, restrictDualNodeTo="start", parent=self)
@@ -1531,10 +1531,10 @@ class StartCriteriaPanel(CriteriaPanel):
 class EndCriteriaPanel(CriteriaPanel):
 	# Translators: The label for a Criteria editor category.
 	title = _("End Criteria")
-	
+
 	def getData(self):
 		return super().getData()["end"]
-	
+
 	def onTestCriteria(self, evt):
 		self.updateData()
 		testCriteria(self.context, restrictDualNodeTo="end", parent=self)
@@ -1549,7 +1549,7 @@ class GesturesPanel(GesturesPanelBase, CriteriaEditorPanel):
 class PropertyOverrideSelectMenu(wx.Menu):
 	"""Menu to select a property to override on the CriteriaPropertiesPanel
 	"""
-	
+
 	def __init__(self, menuIdProps: Mapping[int, Property]):
 		super().__init__(title=_("Select a property to override"))
 		for menuId, prop in menuIdProps.items():
@@ -1557,12 +1557,12 @@ class PropertyOverrideSelectMenu(wx.Menu):
 
 
 class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
-	
+
 	def makeSettings(self, settingsSizer):
 		super().makeSettings(settingsSizer)
 		scale = self.scale
 		gbSizer = self.gbSizer
-		
+
 		# Translators: The label for a list on the Criteria Editor dialog
 		self.listLabel.Label = _("Properties specific to this criteria set")
 		listCtrl = self.listCtrl
@@ -1591,7 +1591,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 		item.Enable(False)
 		item.Bind(wx.EVT_BUTTON, self.onDelPropBtn)
 		gbSizer.Add(item, pos=(row, col))
-	
+
 	# Called by PropertiesPanelBase.initData
 	def initData_properties(self):
 		context = self.context
@@ -1601,7 +1601,7 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 			context["data"]["rule"].setdefault("properties", {}),
 			iterOnlyFirstMap=True,
 		)
-	
+
 	def listCtrl_insert(self, index: int, prop: Property) -> None:
 		super().listCtrl_insert(index, prop)
 		self.listCtrl.SetStringItem(index, 2, prop.displayDefault)
@@ -1650,14 +1650,14 @@ class PropertiesPanel(PropertiesPanelBase, CriteriaEditorPanel):
 			self.editor.SetFocus()
 		else:
 			self.listCtrl.SetFocus()
-	
+
 	@guarded
 	def onDelPropBtn(self, evt):
 		self.prop.reset()
 		self.listCtrl_update_all()
 		if not self.props:
 			self.addPropBtn.SetFocus()
-	
+
 	def prop_reset(self):
 		# On this panel, resetting a property means no longer overriding it,
 		# just like the "Delete" button.
@@ -1680,7 +1680,7 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 	title = _("WebAccess Criteria Set editor")
 	categoryClasses = [GeneralPanel, CriteriaPanel, GesturesPanel, PropertiesPanel]
 	INITIAL_SIZE = (900, 580)
-	
+
 	def __init__(
 		self,
 		parent,
@@ -1700,12 +1700,12 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 			catList.append(GesturesPanel)
 			catList.append(PropertiesPanel)
 		super().__init__(parent, *args, **kwargs)
-	
+
 	def getData(self):
 		# Should always be initialized, as the Rule Editor populates it with at least
 		# the index of this Alternative Criteria Set ("criteriaIndex").
 		return self.context["data"]["criteria"]
-	
+
 	def initData(self, context):
 		super().initData(context)
 		reload = context.pop("CriteriaEditorFocusOnReload", None)
@@ -1720,10 +1720,10 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 				catList.SetFocus()
 			else:
 				self.currentCategory.SetFocus()
-	
+
 	def makeSettings(self, settingsSizer):
 		super().makeSettings(settingsSizer)
-	
+
 	def onCharHook(self, evt):
 		# Bound by MultiCategorySettingsDialog.makeSettings
 		keyCode = evt.GetKeyCode()
@@ -1770,11 +1770,11 @@ class CriteriaEditorDialog(ContextualMultiCategorySettingsDialog):
 					cat.pasteSelector()
 					return
 		super().onCharHook(evt)
-	
+
 	def onConvertToDualNode(self, evt):
 		convertToDualNode(self.getData())
 		self.EndModal(wx.ID_CONVERT)
-	
+
 	def onConvertToSingleNode(self, evt):
 		if messageBox(
 			_(
@@ -1791,7 +1791,7 @@ Do you want to proceed?"""
 			return
 		convertToSingleNode(self.getData())
 		self.EndModal(wx.ID_CONVERT)
-	
+
 	def switchToFullEditor(self):
 		if not self.simpleMode:
 			wx.Bell()
@@ -1803,19 +1803,19 @@ Do you want to proceed?"""
 			"catList.focus": self.catListCtrl.HasFocus(),
 		}
 		self.EndModal(wx.ID_MORE)
-	
+
 	def _validateAllPanels(self):
 		# Ensure all panels are loaded, hence validated
 		for catId in range(len(self.categoryClasses)):
 			self._getCategoryPanel(catId)
 		super()._validateAllPanels()
-		
+
 	def _saveAllPanels(self):
 		super()._saveAllPanels()
-		
+
 		critData = self.getData()
 		ruleData = self.context["data"]["rule"]
-		
+
 		if set(critData.get("selector", {}).keys()) == {"start", "end"} and (
 			any(
 				key == "mutation" and value
@@ -1839,7 +1839,7 @@ Do you want to proceed anyway?
 				parent=self,
 			) != wx.YES:
 				raise ValidationError()  # Cancels closing of the dialog
-		
+
 		if createMissingSubModule(self.context, self.getData(), self) is False:
 			raise ValidationError()  # Cancels closing of the dialog
 

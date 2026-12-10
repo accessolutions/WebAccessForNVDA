@@ -338,7 +338,7 @@ def findCyclePathIfSaved(
 	oldName: str | None = None,
 ) -> list[str] | None:
 	"""The reference cycle the given rule would take part in once saved, or `None`.
-	
+
 	`rulesData` maps the names of the existing rules to their serialized data.
 	`name` and `ruleData` are those of the rule being saved, `oldName` its name before
 	being renamed, if any.
@@ -352,7 +352,7 @@ def findCyclePathIfSaved(
 
 def iterSubModuleReferences(ruleData: Mapping[str, Any]) -> Iterator[str]:
 	"""Yield the names of the WebModules loaded as sub-modules by serialized rule data.
-	
+
 	Both the Rule level and the alternatives (Criteria) level "Load sub-module"
 	properties are considered.
 	"""

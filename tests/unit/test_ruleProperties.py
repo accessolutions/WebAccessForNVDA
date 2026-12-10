@@ -30,13 +30,13 @@ from webAccess.ruleHandler.properties import DEFAULT_VALUES, PropertiesBase, sug
 
 
 class FakeProperties(PropertiesBase):
-	
+
 	__slots__ = ("_ruleType",)
-	
+
 	def __init__(self, ruleType, *maps):
 		object.__setattr__(self, "_ruleType", ruleType)
 		super().__init__(*maps)
-	
+
 	@property
 	def ruleType(self):
 		return self._ruleType
@@ -52,18 +52,18 @@ def makeRuleAndCriteria(ruleType=ruleTypes.MARKER, ruleData=None, critData=None)
 
 
 class TestInheritance(unittest.TestCase):
-	
+
 	def test_defaults(self):
 		rule, crit = makeRuleAndCriteria()
 		for name, value in DEFAULT_VALUES.items():
 			self.assertEqual(getattr(rule, name), value)
 			self.assertEqual(getattr(crit, name), value)
-	
+
 	def test_inheritsFromRule(self):
 		rule, crit = makeRuleAndCriteria(ruleData={"autoAction": "moveto", "sayName": True})
 		self.assertEqual(crit.autoAction, "moveto")
 		self.assertIs(crit.sayName, True)
-	
+
 	def test_falsyOverridesWin(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleData={
@@ -78,18 +78,18 @@ class TestInheritance(unittest.TestCase):
 		self.assertIs(crit.sayName, False)
 		self.assertEqual(crit.customName, "")
 		self.assertIsNone(crit.mutation)
-	
+
 	def test_ruleDumpOmitsDefaults(self):
 		rule, crit = makeRuleAndCriteria(ruleData={"sayName": False, "skip": True})
 		self.assertEqual(rule.dump(), {"skip": True})
-	
+
 	def test_criteriaDumpKeepsFalsyOverrides(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleData={"autoAction": "moveto", "formMode": True},
 			critData={"autoAction": None, "formMode": False},
 		)
 		self.assertEqual(crit.dump(), {"autoAction": None, "formMode": False})
-	
+
 	def test_criteriaDumpKeepsOverridesEqualToRule(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleData={"autoAction": "moveto"},
@@ -99,7 +99,7 @@ class TestInheritance(unittest.TestCase):
 		# Still applies once the Rule level value changes
 		rule.autoAction = "speak"
 		self.assertEqual(crit.autoAction, "moveto")
-	
+
 	def test_overrideIntrospection(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleData={"autoAction": "moveto"},
@@ -111,7 +111,7 @@ class TestInheritance(unittest.TestCase):
 		self.assertFalse(crit.isOverridden("autoAction"))
 		self.assertEqual(crit.getInheritedValue("autoAction"), "moveto")
 		self.assertIs(crit.getInheritedValue("sayName"), False)
-	
+
 	def test_unsupportedPropertyRejected(self):
 		with self.assertRaises(ValueError):
 			makeRuleAndCriteria(ruleType=ruleTypes.PAGE_TITLE_1, ruleData={"skip": True})
@@ -119,25 +119,25 @@ class TestInheritance(unittest.TestCase):
 
 class TestSuggestOverrideValue(unittest.TestCase):
 	"""The initial value of a new override must differ from the inherited one."""
-	
+
 	ACTIONS = (None, "moveto", "sayall", "speak")
-	
+
 	def test_boolNegatesInherited(self):
 		for name in ("multiple", "formMode", "skip", "sayName"):
 			self.assertIs(suggestOverrideValue(name, True), False, name)
 			self.assertIs(suggestOverrideValue(name, False), True, name)
-	
+
 	def test_choiceCancelsInherited(self):
 		self.assertIsNone(suggestOverrideValue("autoAction", "moveto", self.ACTIONS))
 		self.assertIsNone(suggestOverrideValue("mutation", "heading.2", (None, "heading.2")))
-	
+
 	def test_choiceDefaultsToFirstActualChoice(self):
 		self.assertEqual(suggestOverrideValue("autoAction", None, self.ACTIONS), "moveto")
-	
+
 	def test_choiceWithoutActualChoice(self):
 		self.assertIsNone(suggestOverrideValue("autoAction", None, (None,)))
 		self.assertIsNone(suggestOverrideValue("autoAction", None, None))
-	
+
 	def test_textIsEmpty(self):
 		for name in ("customName", "customValue", "subModule"):
 			self.assertEqual(suggestOverrideValue(name, "Foo"), "", name)

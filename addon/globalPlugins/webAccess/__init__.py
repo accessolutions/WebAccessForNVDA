@@ -191,7 +191,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			os.rename(mcPath, wmPath)
 			log.warning(f'Directory "{mcPath}" renamed to "{wmPath}"')
 			return
-		
+
 		def getUniquePath(base):
 			candidate = base
 			i = 0
@@ -199,7 +199,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				i += 1
 				candidate = f"{base}-{i:03}"
 			return candidate
-		
+
 		wmBackupPath = getUniquePath(os.path.join(globalVars.appArgs.configPath, "webModules.old"))
 		os.rename(wmPath, wmBackupPath)
 		log.warning(f'Directory "{wmPath}" renamed to "{wmBackupPath}"')

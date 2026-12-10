@@ -2,7 +2,7 @@
 
 [Web application modules](http://webmodules.org/) support for modern or complex web sites.
 
-This is an add-on targeting the NVDA screen reader version 2021.1 or greater. 
+This is an add-on targeting the NVDA screen reader version 2021.1 or greater.
 
 
 Copyright (C) 2015-2024 Accessolutions (http://accessolutions.fr)

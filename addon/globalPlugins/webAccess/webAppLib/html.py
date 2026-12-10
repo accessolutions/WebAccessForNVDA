@@ -52,7 +52,7 @@ def searchNext (info, reverse=False, func=None, max=15):
 		return None
 	else:
 		return info
-		
+
 def getIEHTMLAttributes (obj):
 	try:
 		node = obj.HTMLNode
@@ -65,7 +65,7 @@ def getIEHTMLAttributes (obj):
 				s += "class=%s\r\n" % (node.className)
 	except:
 		return ""
-	
+
 	try:
 		if node.src is not None:
 			s += "src=%s\r\n" % (node.src)
@@ -73,7 +73,7 @@ def getIEHTMLAttributes (obj):
 		pass
 	s += "\r\n"
 	return s
-			
+
 def getHTMLAttributes(obj):
 	if hasattr (obj, "HTMLNode"):
 		return getIEHTMLAttributes (obj)
@@ -152,7 +152,7 @@ def setTreeInterceptor(document):
 
 	if document.treeInterceptor is not None:
 		documentTreeInterceptor = document.treeInterceptor
-	
+
 def getTreeInterceptor(focusObject=None):
 	global documentTreeInterceptor
 
@@ -193,7 +193,7 @@ def activatePosition (info=None):
 	if info is None:
 		info = getCaretInfo()
 	treeInterceptor._activatePosition(info=info)
-	
+
 def searchString(text, info=None, id=None, className=None, src=None, func=None, first=False, reverse=False, maxAncestors=1):
 	treeInterceptor = getTreeInterceptor ()
 	if treeInterceptor is None:

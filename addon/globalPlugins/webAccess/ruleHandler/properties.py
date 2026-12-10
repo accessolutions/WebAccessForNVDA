@@ -52,7 +52,7 @@ PropertyValue: TypeAlias = bool | str | type(None)
 class PropertySpecValue:
 	"""Value type for the `PropertySpec` enum
 	"""
-	
+
 	__slots__ = (
 		"ruleTypes",
 		"valueType",
@@ -62,7 +62,7 @@ class PropertySpecValue:
 		"isRestrictedChoice",
 		"hasSuggestions",
 	)
-	
+
 	ruleTypes: Sequence[str]  # Rule types for which the property is supported
 	valueType: type(PropertyValue)
 	default: PropertyValue
@@ -70,7 +70,7 @@ class PropertySpecValue:
 	displayValueIfUndefined: str
 	isRestrictedChoice: bool  # Applies only in the editor
 	hasSuggestions: bool      # Applies only in the editor
-	
+
 	def getDisplayName(self, ruleType) -> str:
 		displayName = self.displayName
 		if isinstance(displayName, str):
@@ -79,7 +79,7 @@ class PropertySpecValue:
 
 
 class PropertySpec(Enum):
-	
+
 	autoAction = PropertySpecValue(
 		ruleTypes=ruleTypes.ACTION_TYPES,
 		valueType=str,
@@ -197,14 +197,14 @@ class PropertySpec(Enum):
 		isRestrictedChoice=False,
 		hasSuggestions=True,
 	)
-	
+
 	def __getattr__(self, name: str):
 		"""Convenience method for easier reading of client code
 		"""
 		if name in (PropertySpecValue.__slots__ + ("getDisplayName",)):
 			return getattr(self.value, name)
 		return super().__getattribute__(name)
-	
+
 	@classmethod
 	def forRuleType(cls, ruleType: str) -> Sequence["PropertySpec"]:
 		return tuple(p for p in cls if ruleType in p.ruleTypes)
@@ -220,7 +220,7 @@ def suggestOverrideValue(
 	choices: Sequence[PropertyValue] | None = None,
 ) -> PropertyValue:
 	"""The initial value of a new override of the given property on an alternative.
-	
+
 	Overriding with the inherited value would be pointless, hence:
 	 - Yes/No: The opposite of the inherited value.
 	 - Restricted choice (eg. Auto Actions): "None" (eg. "No action") if a value
@@ -287,15 +287,15 @@ def normalizeRuleData(data: dict[str, Any]) -> None:
 
 class PropertiesBase(ABC):
 	"""ABC for property containers.
-	
+
 	Sub-classes must implement the `ruleType` property getter.
 	"""
-	
+
 	__slots__ = ("_map",)
-	
+
 	def __init__(self, *maps: Mapping[str, PropertyValue]):
 		self._map = ChainMap(*maps, DEFAULT_VALUES)
-	
+
 	def __delattr__(self, name):
 		# Allow resetting properties that haven't been changed from their default
 		self._map.pop(name, None)
@@ -307,7 +307,7 @@ class PropertiesBase(ABC):
 		except Exception as e:
 			# An arbitrary exception would otherwise be trapped and None would be returned
 			raise AttributeError(f"AttributeError: '{type(self)}' object has no attribute '{name}'") from e
-	
+
 	def __setattr__(self, name, value):
 		if name not in PROPERTY_NAMES:
 			super().__setattr__(name, value)
@@ -320,35 +320,35 @@ class PropertiesBase(ABC):
 		if not (isinstance(value, valueType) or value == default == None):
 			raise ValueError(f"Property {name} only supports values of type {valueType}: {value!r}")
 		self._map[name] = value
-	
+
 	@property
 	@abstractmethod
 	def ruleType(self) -> str:
 		raise NotImplementedError
-	
+
 	def getSupportedPropertiesName(self) -> Sequence[str]:
 		return tuple(p.name for p in PropertySpec.forRuleType(self.ruleType))
-	
+
 	@property
 	def isOverride(self) -> bool:
 		"""Whether this container overrides another one (eg. Criteria vs. Rule level).
-		
+
 		That is, whether it has parent maps other than the default values.
 		"""
 		return len(self._map.maps) > 2
-	
+
 	def isOverridden(self, name: str) -> bool:
 		"""Whether the given property is set in the first map of this container."""
 		return name in self._map.maps[0]
-	
+
 	def getInheritedValue(self, name: str) -> PropertyValue:
 		"""The value the given property would have if not set in this container."""
 		return self._map.parents[name]
-	
+
 	def dump(self) -> Mapping[str, PropertyValue]:
 		"""Includes only the properties set in the first map, in the same order as their
 		`PropertySpec` definitions.
-		
+
 		If this container overrides another one (see `isOverride`), all the supported
 		overrides are included, even if equal to the inherited value: An explicit override
 		keeps applying when the inherited value changes.
@@ -361,7 +361,7 @@ class PropertiesBase(ABC):
 			for name in self.getSupportedPropertiesName()
 			if name in map.maps[0] and (keepAll or map[name] != map.parents[name])
 		}
-	
+
 	def load(self, data: Mapping[str, PropertyValue]) -> None:
 		data = data.copy()
 		while data:

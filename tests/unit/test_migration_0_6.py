@@ -40,17 +40,17 @@ def loadConverter():
 
 
 class TestConvertAlternatives(unittest.TestCase):
-	
+
 	@classmethod
 	def setUpClass(cls):
 		cls.converter = loadConverter()
-	
+
 	def convert(self, rules):
 		data = {"formatVersion": "0.6", "WebModule": {"name": "Test"}, "Rules": rules}
 		self.converter.convert(data)
 		self.assertEqual(data["formatVersion"], "0.9-dev")
 		return data["Rules"]
-	
+
 	def test_cancellingAlternativeKept(self):
 		rules = self.convert([
 			{"name": "R", "type": "marker", "text": "a", "autoAction": "moveto", "customName": "Foo"},
@@ -67,7 +67,7 @@ class TestConvertAlternatives(unittest.TestCase):
 		self.assertEqual(len(cancelling), 1)
 		self.assertIsNone(cancelling[0]["autoAction"])
 		self.assertEqual(cancelling[0]["customName"], "")
-	
+
 	def test_ruleLevelDefaultsDropped(self):
 		rules = self.convert([
 			{"name": "R", "type": "marker", "text": "a"},
@@ -82,7 +82,7 @@ class TestConvertAlternatives(unittest.TestCase):
 
 
 class TestConvertHomonymsOfDifferentTypes(unittest.TestCase):
-	
+
 	def test_keyAndNameConsistent(self):
 		data = {
 			"formatVersion": "0.6",

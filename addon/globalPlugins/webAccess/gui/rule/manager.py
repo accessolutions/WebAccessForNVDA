@@ -147,7 +147,7 @@ def rule_getResults_safe(rule):
 def iterRulesByGesture(ruleManager, filter=None, active=False):
 	scopes = {}
 	noGesture = []
-	
+
 	for rule in getRules(ruleManager):
 		if filter and filter not in rule.name.casefold():
 			continue
@@ -256,7 +256,7 @@ def getRulesByContext(ruleManager, filter=None, active=False):
 		else:
 			# Translators: A context grouping label on the Rules Manager
 			label = "General"
-		
+
 		def sortKey(tld):
 			label = tld.label
 			for index, suffix in (
@@ -268,7 +268,7 @@ def getRulesByContext(ruleManager, filter=None, active=False):
 				if label.endswith(suffix):
 					label = label[:-len(suffix)] + str(index)
 			return label
-		
+
 		yield TreeItemData(label=label, obj=None, children=sorted(tids, key=sortKey))
 
 
@@ -325,11 +325,11 @@ def getRulesByPosition(ruleManager, filter=None, active=True):
 			roots.append(tid)
 		if result.rule.type in (ruleTypes.PARENT, ruleTypes.ZONE):
 			ancestors.append(tid)
-	
+
 	def passesFilter(tid) -> bool:
 		tid.children[:] = [child for child in tid.children if passesFilter(child)]
 		return tid.children or filter in tid.obj.name.casefold()
-	
+
 	return tuple(tid for tid in roots if passesFilter(tid))
 
 
@@ -394,18 +394,18 @@ GROUP_BY = (
 
 
 class Dialog(ContextualDialog):
-	
+
 	def __init__(self, parent):
 		super().__init__(
 			parent,
 			style=wx.DEFAULT_DIALOG_STYLE | wx.MAXIMIZE_BOX
 		)
-		
+
 		scale = self.scale
 		self.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
 		contentsSizer = wx.BoxSizer(wx.VERTICAL)
-		
+
 		item = self.groupByRadio = wx.RadioBox(
 			self,
 			# Translator: A label on the RulesManager dialog.
@@ -415,10 +415,10 @@ class Dialog(ContextualDialog):
 		item.Bind(wx.EVT_RADIOBOX, self.onGroupByRadio)
 		contentsSizer.Add(item, flag=wx.EXPAND)
 		contentsSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS))
-		
+
 		filtersSizer = wx.GridBagSizer()
 		filtersSizer.SetEmptyCellSize((0, 0))
-		
+
 		row = 0
 		col = 0
 		# Translator: A label on the RulesManager dialog.
@@ -432,10 +432,10 @@ class Dialog(ContextualDialog):
 		item.Bind(wx.EVT_TEXT_ENTER, lambda evt: self.tree.SetFocus())
 		filtersSizer.Add(item, (row, col), flag=wx.EXPAND)
 		filtersSizer.AddGrowableCol(col)
-		
+
 		col += 1
 		filtersSizer.Add(scale(20, 0), (row, col))
-		
+
 		col += 1
 		item = self.activeOnlyCheckBox = wx.CheckBox(
 			self,
@@ -444,10 +444,10 @@ class Dialog(ContextualDialog):
 		)
 		item.Bind(wx.EVT_CHECKBOX, self.onActiveOnlyCheckBox)
 		filtersSizer.Add(item, (row, col))
-		
+
 		contentsSizer.Add(filtersSizer, flag=wx.EXPAND)
 		contentsSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS))
-		
+
 		item = self.tree = wx.TreeCtrl(
 			self,
 			size=scale(700, 300),
@@ -459,12 +459,12 @@ class Dialog(ContextualDialog):
 		self.treeRoot = item.AddRoot("root")
 		contentsSizer.Add(item, flag=wx.EXPAND, proportion=2)
 		contentsSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS))
-		
+
 		descSizer = wx.GridBagSizer()
 		descSizer.EmptyCellSize = (0, 0)
 		contentsSizer.Add(descSizer, flag=wx.EXPAND, proportion=1)
 		#contentsSizer.Add(descSizer, flag=wx.EXPAND)
-		
+
 		# Translator: The label for a field on the Rules manager
 		item = wx.StaticText(self, label=_("Summary"))
 		descSizer.Add(item, pos=(0, 0), flag=wx.EXPAND)
@@ -473,22 +473,22 @@ class Dialog(ContextualDialog):
 			self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP | wx.TE_RICH
 		)
 		descSizer.Add(item, pos=(2, 0), flag=wx.EXPAND)
-		
+
 		descSizer.Add(scale(guiHelper.SPACE_BETWEEN_BUTTONS_HORIZONTAL, 0), pos=(0, 1))
-		
+
 		# Translator: The label for a field on the Rules manager
 		item = wx.StaticText(self, label=_("Technical notes"))
 		descSizer.Add(item, pos=(0, 2), flag=wx.EXPAND)
 		descSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(1, 2))
 		item = self.ruleComment = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY)
 		descSizer.Add(item, pos=(2, 2), flag=wx.EXPAND)
-		
+
 		descSizer.AddGrowableCol(0)
 		descSizer.AddGrowableCol(2)
 		descSizer.AddGrowableRow(2)
-		
+
 		contentsSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS))
-		
+
 		btnHelper = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		item = self.resultMoveToButton = btnHelper.addButton(
 			self,
@@ -498,14 +498,14 @@ class Dialog(ContextualDialog):
 		item.Bind(wx.EVT_BUTTON, self.onResultMoveTo)
 		self.AffirmativeId = item.Id
 		item.SetDefault()
-		
+
 		item = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
 			label=_("&New rule...")
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleNew)
-		
+
 		item = self.ruleEditButton = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
@@ -513,7 +513,7 @@ class Dialog(ContextualDialog):
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleEdit)
 		item.Enabled = False
-		
+
 		item = self.ruleDeleteButton = btnHelper.addButton(
 			self,
 			# Translator: The label for a button on the RulesManager dialog.
@@ -521,7 +521,7 @@ class Dialog(ContextualDialog):
 		)
 		item.Bind(wx.EVT_BUTTON, self.onRuleDelete)
 		item.Enabled = False
-		
+
 		contentsSizer.Add(btnHelper.sizer, flag=wx.ALIGN_RIGHT)
 		mainSizer.Add(
 			contentsSizer,
@@ -538,7 +538,7 @@ class Dialog(ContextualDialog):
 		self.Sizer = mainSizer
 		self.CentreOnScreen()
 		self.tree.SetFocus()
-	
+
 	def initData(self, context):
 		global lastGroupBy, lastActiveOnly
 		super().initData(context)
@@ -547,13 +547,13 @@ class Dialog(ContextualDialog):
 		mgr = context["webModule"].ruleManager
 		# disableGroupByPosition returns True if it triggered refresh
 		not mgr.isReady and self.disableGroupByPosition() or self.onGroupByRadio(None)
-	
+
 	def getSelectedObject(self):
 		selection = self.tree.Selection
 		if not selection.IsOk():
 			return None
 		return self.tree.GetItemData(self.tree.Selection).obj
-	
+
 	def getSelectedRule(self):
 		obj = self.getSelectedObject()
 		if not obj:
@@ -563,7 +563,7 @@ class Dialog(ContextualDialog):
 		elif isinstance(obj, Result):
 			return obj.rule
 		return None
-	
+
 	def cycleGroupBy(self, previous: bool = False, report: bool = True):
 		radioBox = self.groupByRadio
 		index = radioBox.Selection
@@ -579,7 +579,7 @@ class Dialog(ContextualDialog):
 				stripAccel(GROUP_BY[self.groupByRadio.GetSelection()].label).lower())
 			)
 		self.onGroupByRadio(None)
-	
+
 	@guarded
 	def copyRule(self):
 		obj = self.getSelectedObject()
@@ -600,7 +600,7 @@ class Dialog(ContextualDialog):
 			ui.message(_("Rule data copied to clipboard"))
 			return
 		wx.Bell()
-	
+
 	def disableGroupByPosition(self) -> bool:
 		"""Returns `True` if the tree was refreshed as of this call.
 		"""
@@ -612,7 +612,7 @@ class Dialog(ContextualDialog):
 				self.cycleGroupBy(previous=True, report=False)  # Selects groupBy name
 				return True
 		return False
-	
+
 	def pasteRule(self):
 		import api
 		data = api.getClipData()
@@ -661,7 +661,7 @@ class Dialog(ContextualDialog):
 				parent=self
 			)
 		self.onRuleNew(pastedData=data)
-	
+
 	def refreshRuleList(self):
 		context = self.context
 		result = context.pop("initialSelectedResult", None)
@@ -677,15 +677,15 @@ class Dialog(ContextualDialog):
 		tree = self.tree
 		root = self.treeRoot
 		tree.DeleteChildren(root)
-		
+
 		tids = groupBy.func(
 			self.context["webModule"].ruleManager,
 			filter,
 			active
 		) if groupBy.func else []
-		
+
 		selectTreeItem = None
-		
+
 		def addToTree(parent, tids):
 			nonlocal selectTreeItem
 			for tid in tids:
@@ -696,21 +696,21 @@ class Dialog(ContextualDialog):
 						selectTreeItem = tii
 				if tid.children:
 					addToTree(tii, tid.children)
-		
+
 		addToTree(root, tids)
-		
+
 		if filter or groupBy.id == "position":
 			tree.ExpandAllChildren(root)
-		
+
 		if selectTreeItem is None and groupBy.id != "position":
 			firstChild, cookie = tree.GetFirstChild(root)
 			if firstChild.IsOk():
 				selectTreeItem = firstChild
-		
+
 		if selectTreeItem:
 			tree.SelectItem(selectTreeItem)
 			tree.EnsureVisible(selectTreeItem)
-	
+
 	def refreshTitle(self):
 		context = self.context
 		webModule = context["webModule"]
@@ -735,7 +735,7 @@ class Dialog(ContextualDialog):
 		if config.conf["webAccess"]["devMode"]:
 			title += " ({})".format("/".join((layer.name for layer in webModule.layers)))
 		self.Title = title
-	
+
 	@guarded
 	def onActiveOnlyCheckBox(self, evt):
 		global lastActiveOnly
@@ -743,7 +743,7 @@ class Dialog(ContextualDialog):
 			return
 		lastActiveOnly = self.activeOnlyCheckBox.Value
 		self.refreshRuleList()
-	
+
 	@guarded
 	def onCharHook(self, evt: wx.KeyEvent):
 		keyCode = evt.KeyCode
@@ -797,7 +797,7 @@ class Dialog(ContextualDialog):
 				self.pasteRule()
 				return
 		evt.Skip()
-	
+
 	@guarded
 	def onGroupByRadio(self, evt=None, report=False):
 		global lastGroupBy, lastActiveOnly
@@ -812,7 +812,7 @@ class Dialog(ContextualDialog):
 			self.activeOnlyCheckBox.Value = lastActiveOnly
 			self.activeOnlyCheckBox.Enabled = True
 		self.refreshRuleList()
-	
+
 	@guarded
 	def onResultMoveTo(self, evt):
 		obj = self.getSelectedObject()
@@ -833,7 +833,7 @@ class Dialog(ContextualDialog):
 			None
 		)
 		self.Close()
-	
+
 	@guarded
 	def onRuleDelete(self, evt):
 		rule = self.getSelectedRule()
@@ -884,7 +884,7 @@ class Dialog(ContextualDialog):
 			self.disableGroupByPosition()
 			self.refreshRuleList()
 		wx.CallAfter(self.tree.SetFocus)
-	
+
 	@guarded
 	def onRuleEdit(self, evt):
 		rule = self.getSelectedRule()
@@ -904,7 +904,7 @@ class Dialog(ContextualDialog):
 			if not self.disableGroupByPosition():
 				self.refreshRuleList()
 		wx.CallAfter(self.tree.SetFocus)
-	
+
 	@guarded
 	def onRuleNew(self, evt=None, pastedData=None):
 		context = self.context.copy()
@@ -923,11 +923,11 @@ class Dialog(ContextualDialog):
 			if not self.disableGroupByPosition():
 				self.refreshRuleList()
 		wx.CallAfter(self.tree.SetFocus)
-	
+
 	@guarded
 	def onTreeItemActivated(self, evt):
 		self.onResultMoveTo(evt)
-	
+
 	@guarded
 	def onTreeKeyDown(self, evt):
 		keycode = evt.KeyCode
@@ -937,7 +937,7 @@ class Dialog(ContextualDialog):
 			self.onRuleEdit(None)
 		else:
 			evt.Skip()
-	
+
 	@guarded
 	def onTreeSelChanged(self, evt):
 		if (

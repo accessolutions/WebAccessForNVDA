@@ -32,7 +32,7 @@ import api
 
 
 class Store(object):
-	
+
 	def __init__(self, *args, **kwargs):
 		if "name" in kwargs:
 			self.name = kwargs["name"]
@@ -40,7 +40,7 @@ class Store(object):
 	def __str__(self, *args, **kwargs):
 		return self.name if hasattr(self, "name") \
 			else super().__str__(*args, **kwargs)
-	
+
 	def catalog(self, errors=None):
 		"""Return, or yield, a sequence of tuples (ref, metaData)
 		"""
@@ -51,10 +51,10 @@ class Store(object):
 
 	def delete(self, item, **kwargs):
 		raise NotImplementedError()
-			
+
 	def get(self, ref, **kwargs):
 		return None
-	
+
 	def list(self, errors=None):
 		for ref, meta in self.catalog(errors=errors):
 			try:
@@ -77,16 +77,16 @@ class Store(object):
 				)
 			else:
 				yield item
-	
+
 	def supports(self, operation, **kwargs):
 		return False
 
 	def update(self, item, **kwargs):
 		raise NotImplementedError()
-	
-	
+
+
 class DispatchStore(Store):
-	
+
 	def __init__(self, *args, **kwargs):
 		if "stores" in kwargs:
 			self.stores = kwargs["stores"]
@@ -100,12 +100,12 @@ class DispatchStore(Store):
 		for store in self.stores:
 			for ref, meta in store.catalog(errors=errors):
 				yield self.track(store, ref=ref)["ref"], meta
-	
+
 	def create(self, item, **kwargs):
 		for store in self.getSupportingStores("create", item=item, **kwargs):
 			ref = store.create(item, **kwargs)
 			return self.track(store, ref=ref)["ref"]
-	
+
 	def delete(self, item, ref=None, **kwargs):
 		store, kwargs = self.route(ref, item, **kwargs)
 		return store.delete(kwargs.pop("item"), **kwargs)
@@ -116,15 +116,15 @@ class DispatchStore(Store):
 		if item is None:
 			return
 		return self.track(store, item=item)["item"]
-	
+
 	def getStoreKey(self, store):
 		return store.name
-	
+
 	def getSupportingStores(self, operation, **kwargs):
 		for store in self.stores:
 			if store.supports(operation, **kwargs):
-				yield store		
-	
+				yield store
+
 	def route(self, ref=None, item=None, **kwargs):
 		if ref is None and item is None:
 			raise Exception("At least one of ref or item should be specified.")
@@ -194,7 +194,7 @@ class DispatchStore(Store):
 	def update(self, item, ref=None, **kwargs):
 		store, kwargs = self.route(ref, item, **kwargs)
 		return store.update(kwargs.pop("item"), **kwargs)
-	
+
 
 # Characters not allowed in Windows file names, besides control characters
 INVALID_FILE_NAME_CHARS = '<>:"/\\|?*'
@@ -218,13 +218,12 @@ def isValidFileName(name: str) -> bool:
 
 class DuplicateRefError(Exception):
 	pass
-		
+
 class MalformedRefError(Exception):
 	pass
 
 
 class UnknownRefError(Exception):
-	
+
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
-		

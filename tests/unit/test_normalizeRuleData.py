@@ -48,7 +48,7 @@ def makeData(ruleType=ruleTypes.MARKER, ruleProps=None, *critProps, **extra):
 
 class TestFalsyOverridesAreKept(unittest.TestCase):
 	"""Regression tests: Overrides cancelling a Rule level value used to be dropped on save."""
-	
+
 	RULE_PROPS = {
 		"autoAction": "moveto",
 		"multiple": True,
@@ -71,18 +71,18 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 		"mutation": None,
 		"profile": None,
 	}
-	
+
 	def test_markerOverridesKept(self):
 		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
 		normalizeRuleData(data)
 		self.assertEqual(data["properties"], self.RULE_PROPS)
 		self.assertEqual(data["criteria"][0]["properties"], self.CANCELLING_OVERRIDES)
-	
+
 	def test_subModuleOverrideKept(self):
 		data = makeData(ruleTypes.ZONE, {"subModule": "Foo"}, {"subModule": ""})
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["properties"], {"subModule": ""})
-	
+
 	def test_effectiveValuesAfterReload(self):
 		data = makeData(ruleTypes.MARKER, dict(self.RULE_PROPS), dict(self.CANCELLING_OVERRIDES))
 		normalizeRuleData(data)
@@ -91,7 +91,7 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 		)
 		for name, value in self.CANCELLING_OVERRIDES.items():
 			self.assertEqual(getattr(crit, name), value, name)
-	
+
 	def test_otherAlternativesStillInherit(self):
 		data = makeData(ruleTypes.MARKER, {"autoAction": "moveto"}, {"autoAction": None}, None)
 		normalizeRuleData(data)
@@ -100,28 +100,28 @@ class TestFalsyOverridesAreKept(unittest.TestCase):
 
 
 class TestRedundantValuesAreDropped(unittest.TestCase):
-	
+
 	def test_ruleDefaultsDropped(self):
 		data = makeData(ruleTypes.MARKER, {"autoAction": None, "sayName": False, "customName": ""})
 		normalizeRuleData(data)
 		self.assertNotIn("properties", data)
-	
+
 	def test_overrideEqualToRuleKept(self):
 		# An explicit override keeps applying when the Rule level value changes
 		data = makeData(ruleTypes.MARKER, {"sayName": True}, {"sayName": True, "skip": True})
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["properties"], {"sayName": True, "skip": True})
-	
+
 	def test_overrideEqualToDefaultKept(self):
 		data = makeData(ruleTypes.MARKER, None, {"autoAction": None, "sayName": False})
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["properties"], {"autoAction": None, "sayName": False})
-	
+
 	def test_truthyOverrideOfDefaultKept(self):
 		data = makeData(ruleTypes.MARKER, None, {"autoAction": "speak", "sayName": True})
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["properties"], {"autoAction": "speak", "sayName": True})
-	
+
 	def test_ruleDefaultDroppedOverrideKept(self):
 		data = makeData(ruleTypes.MARKER, {"sayName": False}, {"sayName": False})
 		normalizeRuleData(data)
@@ -130,7 +130,7 @@ class TestRedundantValuesAreDropped(unittest.TestCase):
 
 
 class TestUnsupportedAreDropped(unittest.TestCase):
-	
+
 	def test_unsupportedPropertiesDropped(self):
 		data = makeData(
 			ruleTypes.PAGE_TITLE_1,
@@ -140,7 +140,7 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 		normalizeRuleData(data)
 		self.assertEqual(data["properties"], {"customValue": "Title"})
 		self.assertEqual(data["criteria"][0]["properties"], {"customValue": ""})
-	
+
 	def test_gesturesDroppedForNonActionTypes(self):
 		gestures = {"kb:a": ["normal", "moveto"]}
 		data = makeData(ruleTypes.PAGE_TYPE, None, None, gestures=dict(gestures))
@@ -148,7 +148,7 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 		normalizeRuleData(data)
 		self.assertNotIn("gestures", data)
 		self.assertNotIn("gestures", data["criteria"][0])
-	
+
 	def test_gesturesKeptForActionTypes(self):
 		gestures = {"kb:a": ["normal", "moveto"]}
 		data = makeData(ruleTypes.MARKER, None, None, gestures=dict(gestures))
@@ -156,7 +156,7 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 		normalizeRuleData(data)
 		self.assertEqual(data["gestures"], gestures)
 		self.assertEqual(data["criteria"][0]["gestures"], gestures)
-	
+
 	def test_emptyGesturesDropped(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={})
 		data["criteria"][0]["gestures"] = {}
@@ -166,13 +166,13 @@ class TestUnsupportedAreDropped(unittest.TestCase):
 
 
 class TestDisabledGestures(unittest.TestCase):
-	
+
 	def test_disabledKeptAtCriteriaLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
 		data["criteria"][0]["gestures"] = {"kb:a": None}
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": None})
-	
+
 	def test_disabledKeptAtRuleLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": None})
 		normalizeRuleData(data)
@@ -180,13 +180,13 @@ class TestDisabledGestures(unittest.TestCase):
 
 
 class TestUnavailableGestures(unittest.TestCase):
-	
+
 	def test_keptAtCriteriaLevel(self):
 		data = makeData(ruleTypes.MARKER, None, None, gestures={"kb:a": ["normal", "moveto"]})
 		data["criteria"][0]["gestures"] = {"kb:a": ["normal", "unavailable"]}
 		normalizeRuleData(data)
 		self.assertEqual(data["criteria"][0]["gestures"], {"kb:a": ["normal", "unavailable"]})
-	
+
 	def test_keptAtRuleLevel(self):
 		data = makeData(
 			ruleTypes.MARKER, None, None,
@@ -200,7 +200,7 @@ class TestUnavailableGestures(unittest.TestCase):
 
 
 class TestLoadTolerance(unittest.TestCase):
-	
+
 	def test_nullTextPropertyLoadsAsEmpty(self):
 		rule, crit = makeRuleAndCriteria(
 			ruleTypes.MARKER, {"customName": "Foo"}, {"customName": None}

@@ -154,7 +154,7 @@ class Node:
 class SingleResult:
 	alternative: int
 	node: Node
-	
+
 	@property
 	def startOffset(self):
 		return self.node.offset
@@ -166,7 +166,7 @@ class DualResult(SingleResult):
 
 
 class TestMergeResults(unittest.TestCase):
-	
+
 	def test_sortedByPosition(self):
 		n1, n2, n3 = Node(10), Node(20), Node(30)
 		merged = mergeResults([
@@ -175,7 +175,7 @@ class TestMergeResults(unittest.TestCase):
 			SingleResult(2, n2),
 		])
 		self.assertEqual([r.node for r in merged], [n1, n2, n3])
-	
+
 	def test_firstAlternativeWinsOnSameNode(self):
 		n1, n2 = Node(10), Node(20)
 		merged = mergeResults([
@@ -184,13 +184,13 @@ class TestMergeResults(unittest.TestCase):
 			SingleResult(1, n2),
 		])
 		self.assertEqual([(r.alternative, r.node) for r in merged], [(1, n1), (0, n2)])
-	
+
 	def test_samePositionKeepsAlternativeOrder(self):
 		# Distinct nodes at the same offset (eg. nested elements)
 		outer, inner = Node(10), Node(10)
 		merged = mergeResults([SingleResult(0, inner), SingleResult(1, outer)])
 		self.assertEqual([r.alternative for r in merged], [0, 1])
-	
+
 	def test_freeZonesIdentifiedByBothNodes(self):
 		start, end1, end2 = Node(10), Node(20), Node(30)
 		merged = mergeResults([
@@ -199,26 +199,26 @@ class TestMergeResults(unittest.TestCase):
 			DualResult(1, start, end1),
 		])
 		self.assertEqual([(r.alternative, r.endNode) for r in merged], [(0, end1), (1, end2)])
-	
+
 	def test_empty(self):
 		self.assertEqual(mergeResults([]), [])
 
 
 class TestAlternativesMode(unittest.TestCase):
-	
+
 	def test_serializedValues(self):
 		self.assertEqual(AlternativesMode("first"), AlternativesMode.FIRST)
 		self.assertEqual(AlternativesMode("all"), AlternativesMode.ALL)
-	
+
 	def test_displayStrings(self):
 		for mode in AlternativesMode:
 			self.assertTrue(mode.displayString)
-	
+
 	def test_normalizeDropsDefault(self):
 		data = {"name": "R", "type": ruleTypes.MARKER, "criteria": [{}], "alternativesMode": "first"}
 		normalizeRuleData(data)
 		self.assertNotIn("alternativesMode", data)
-	
+
 	def test_normalizeKeepsAll(self):
 		data = {"name": "R", "type": ruleTypes.MARKER, "criteria": [{}], "alternativesMode": "all"}
 		normalizeRuleData(data)

@@ -31,18 +31,18 @@ from webAccess.ruleHandler.searchMode import SearchMode, getSearchMode, normaliz
 
 
 class TestNormalizeSelector(unittest.TestCase):
-	
+
 	def test_simpleIsDefault(self):
 		data = {"tag": "li", "mode": "simple", "css": "li"}
 		normalizeSelectorData(data)
 		self.assertEqual(data, {"tag": "li"})
 		self.assertIs(getSearchMode(data), SearchMode.SIMPLE)
-	
+
 	def test_sameNodeKeepsFields(self):
 		data = {"tag": "li", "className": "toto", "mode": "sameNode", "css": "x"}
 		normalizeSelectorData(data)
 		self.assertEqual(data, {"tag": "li", "className": "toto", "mode": "sameNode"})
-	
+
 	def test_cssReplacesFields(self):
 		data = {
 			"tag": "li", "id": "x", "className": "toto", "src": "a.png",
@@ -50,19 +50,19 @@ class TestNormalizeSelector(unittest.TestCase):
 		}
 		normalizeSelectorData(data)
 		self.assertEqual(data, {"text": "Contact", "role": 1, "mode": "css", "css": "ul > li.toto"})
-	
+
 	def test_emptyCssDropped(self):
 		data = {"mode": "css", "css": " "}
 		normalizeSelectorData(data)
 		self.assertEqual(data, {"mode": "css"})
-	
+
 	def test_labels(self):
 		for mode in SearchMode:
 			self.assertTrue(mode.displayString)
 
 
 class TestNormalizeRuleData(unittest.TestCase):
-	
+
 	def test_allSelectors(self):
 		data = {
 			"name": "R",

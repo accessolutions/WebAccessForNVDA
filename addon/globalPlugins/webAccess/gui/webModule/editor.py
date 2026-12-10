@@ -152,10 +152,10 @@ class Dialog(ContextualDialog):
 		self.SetSizer(mainSizer)
 		self.CentreOnScreen()
 		self.webModuleName.SetFocus()
-	
+
 	def getData(self) -> Mapping[str, Any]:
 		return self.context["data"]["webModule"]
-	
+
 	def initData(self, context):
 		super().initData(context)
 		data = context.setdefault("data", {}).setdefault("webModule", {})
@@ -262,20 +262,20 @@ class Dialog(ContextualDialog):
 		self.help.Value = data.get("help", "")
 
 		self.updateProfiles()
-	
+
 	def updateData(self):
 		data = self.getData()
 		data["name"] = self.webModuleName.Value.strip()
 		data["url"] = [url.strip() for url in self.webModuleUrl.Value.split(",") if url.strip()]
 		data["windowTitle"] = self.webModuleWindowTitle.Value.strip()
 		data["profile"] = self.getSelectedProfile()
-	
+
 	def getSelectedProfile(self) -> str | None:
 		index = self.webModuleProfile.Selection
 		if index == wx.NOT_FOUND:
 			return None
 		return self.profileChoices[index]
-	
+
 	def updateProfiles(self):
 		"""Refresh the profile choice control from `data["profile"]` and the WebModule's embedded profiles.
 		"""
@@ -290,7 +290,7 @@ class Dialog(ContextualDialog):
 		self.profileChoices = [None] + list(choices)
 		self.webModuleProfile.SetItems(labels)
 		self.webModuleProfile.Selection = self.profileChoices.index(selected or None)
-	
+
 	@guarded
 	def onOk(self, evt):
 		self.updateData()

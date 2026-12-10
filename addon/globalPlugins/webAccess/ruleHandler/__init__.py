@@ -167,7 +167,7 @@ class RuleManager(ScriptableObject):
 		"""
 		self._allResults: Sequence["Result"] = []
 		"""Results for this WebModule and all of its SubModules.
-		""" 
+		"""
 		self.parentZone: Zone = None
 		"""The zone containing this SubModule in its parent WebModule
 		"""
@@ -177,19 +177,19 @@ class RuleManager(ScriptableObject):
 		if parent:
 			return parent.rootRuleManager
 		return self
-	
+
 	def _get_nodeManager(self):
 		root = self.rootRuleManager
 		if root is not self:
 			return root.nodeManager
 		return self._nodeManager() if self._nodeManager else None
-	
+
 	def _get_parentRuleManager(self):
 		try:
 			return self.parentZone.ruleManager
 		except AttributeError:
 			return None
-	
+
 	def _get_webModule(self):
 		# None once terminated
 		return self._webModule() if self._webModule is not None else None
@@ -200,7 +200,7 @@ class RuleManager(ScriptableObject):
 			return self.parentRuleManager.zone
 		else:
 			return self._zone
-	
+
 	@logException
 	def _set_zone(self, value, force=False):
 		if value is None and not force:
@@ -215,7 +215,7 @@ class RuleManager(ScriptableObject):
 			self.parentRuleManager.zone = value
 		else:
 			self._zone = value
-	
+
 	def dump(self, layer):
 		return {
 			**self._invalidRules.get(layer, {}),
@@ -239,7 +239,7 @@ class RuleManager(ScriptableObject):
 
 	def _updateReferenceCycles(self) -> None:
 		"""Disable the rules referring to themselves, directly or not.
-		
+
 		Such rules (#13) would otherwise recurse endlessly, or yield Results depending on
 		the order of evaluation. They are disabled (no Result) as a whole, deterministically.
 		References are resolved as by `resolveRule`, hence across layers.
@@ -335,7 +335,7 @@ class RuleManager(ScriptableObject):
 
 	def getActiveRules(self) -> tuple["Rule"]:
 		"""The rules evaluated on the page: For each name, the rule of the topmost layer.
-		
+
 		A rule of a higher layer (eg. "user") overrides its homonym of a lower layer
 		(eg. an add-on), which is then not evaluated. See also `resolveRule`.
 		"""
@@ -344,7 +344,7 @@ class RuleManager(ScriptableObject):
 			for rule in (self.resolveRule(name) for name in self._rules)
 			if rule is not None
 		)
-	
+
 	def getRule(self, name, layer=None):
 		if layer is None:
 			for layer in list(self._layers.keys()):
@@ -403,7 +403,7 @@ class RuleManager(ScriptableObject):
 		if not self.isReady:
 			return []
 		return tuple(self._results)
-	
+
 	def getAllResults(self) -> tuple["Result"]:
 		"""Get the results for all the layers of this WebModule and all its SubModules.
 		"""
@@ -484,7 +484,7 @@ class RuleManager(ScriptableObject):
 			if webModuleAtCaret is None:
 				return None
 			return webModuleAtCaret.ruleManager.getGlobalScript(gesture, caret=webModuleAtCaret)
-		
+
 		def gen():
 			nonlocal caret
 			for subMod in self.subModules.all():
@@ -496,12 +496,12 @@ class RuleManager(ScriptableObject):
 				parent = self.parentRuleManager
 				if parent.webModule is not caret:
 					yield partial(parent.getGlobalScript, caret=caret)
-		
+
 		for func in gen():
 			script = func(gesture)
 			if script:
-				return script		
-	
+				return script
+
 	def _getTreeInterceptor(self):
 		"""The TreeInterceptor this RuleManager has been updated against, if still alive.
 
@@ -519,21 +519,21 @@ class RuleManager(ScriptableObject):
 		if ti is None:
 			return None
 		caret = ti.selection
-		
+
 		scripts = []
 		for result in self.getResults():
 			script = result.getSpecialScript(gesture, GestureScope.LOCAL, caret=caret)
 			if script:
 				scripts.append((result.context, script))
-		
+
 		if scripts:
-			
+
 			def sortKey(pair):
 				ctx, script = pair
 				return ctx.endOffset - ctx.startOffset, ctx.startOffset
 			scripts.sort(key=sortKey)
 			return scripts[0][1]
-	
+
 	def _makeScriptOnceReady(self):
 		"""Script resolving the gesture again once this RuleManager is up to date.
 
@@ -586,7 +586,7 @@ class RuleManager(ScriptableObject):
 			if func is not None:
 				return func
 		return None
-	
+
 	@property
 	def hasMutatedControls(self) -> bool:
 		return bool(self._mutatedControlsById)
@@ -613,7 +613,7 @@ class RuleManager(ScriptableObject):
 		if webModule is None:
 			webModule = self.webModule
 		return webModule
-	
+
 	def _get_isReady(self):
 		if not self._ready or not self.nodeManager or not self.nodeManager.isReady or self.nodeManager.identifier != self.nodeManagerIdentifier:
 			return False
@@ -670,7 +670,7 @@ class RuleManager(ScriptableObject):
 		self.timerCheckAutoAction = None
 		self._nodeManager = None
 		self.clear()
-	
+
 	def clear(self):
 		self._ready = False
 		self._results.clear()
@@ -681,7 +681,7 @@ class RuleManager(ScriptableObject):
 		self._unknownControlIds.clear()
 		for rule in self.getRules():
 			rule.resetResults()
-	
+
 	@logException
 	def update(self, nodeManager=None, force=False):
 		if self.webModule is None:
@@ -711,7 +711,7 @@ class RuleManager(ScriptableObject):
 			# Do not clear the other mappings in subModules to avoid reloading
 			# modules that were already loaded on the last update.
 			self.subModules._results.clear()
-			
+
 			# The sub-module to load is determined by each Result, as it can be
 			# defined or cancelled by the alternative (Criteria) that matched.
 			# Rules that may load a sub-module are processed first, so that the
@@ -738,14 +738,14 @@ class RuleManager(ScriptableObject):
 			for rule in self.getActiveRules():
 				if rule not in subModuleRules:
 					self._results.extend(rule.getResults())
-			
+
 			def resultSortKey(result):
 				# If two Results start at the same offset, sort first the widest
 				return result.startOffset, -result.endOffset
-			
+
 			self._results.sort(key=resultSortKey)
 			self._allResults.extend(self._results)
-			
+
 			for result in self._results:
 				if not (isinstance(result, SingleNodeResult) and result.properties.mutation):
 					continue
@@ -1183,19 +1183,19 @@ class RuleManager(ScriptableObject):
 		)
 
 class SubModules(AutoPropertyObject):
-	
+
 	def __init__(self, ruleManager: RuleManager):
 		self._ruleManager = weakref.ref(ruleManager)
 		self._webModulesByNameAndIndex: Mapping[tuple[str, int, str], "WebModule"] = {}
-		"""Ensure SubModules are not re-instanciated upon update 
+		"""Ensure SubModules are not re-instanciated upon update
 		"""
 		self._webModulesByPosition: Mapping[tuple(int, int), "WebModule"] = {}
 		self._results: Sequence["SingleNodeResult"] = []
 		"""Results for this WebModule that should load a SubModule (ie. `result.properties.subModule` is set)
-		
+
 		Used in `Criteria.iterResults` to not search for nested matches.
 		"""
-	
+
 	def _get_ruleManager(self):
 		return self._ruleManager()
 
@@ -1211,14 +1211,14 @@ class SubModules(AutoPropertyObject):
 		for webModule in tuple(self._webModulesByPosition.values()):
 			yield webModule
 			yield from webModule.ruleManager.subModules.iterAll()
-	
+
 	@logException
 	def atPosition(self, offset) -> "WebModule":
 		for (start, end), webModule in self._webModulesByPosition.items():
 			if start <= offset < end:
 				subModule = webModule.ruleManager.subModules.atPosition(offset)
 				return subModule if subModule is not None else webModule
-	
+
 	def iterAtPosition(self, offset) -> Iterator["WebModule"]:
 		"""Yield the SubModules at the given offset, from the outermost to the innermost.
 		"""
@@ -1227,14 +1227,14 @@ class SubModules(AutoPropertyObject):
 				yield webModule
 				yield from webModule.ruleManager.subModules.iterAtPosition(offset)
 				return
-	
+
 	def iterPositions(self) -> Iterator[tuple[int, int]]:
 		"""Yield the positions of all the SubModules, including nested ones.
 		"""
 		for position, webModule in tuple(self._webModulesByPosition.items()):
 			yield position
 			yield from webModule.ruleManager.subModules.iterPositions()
-	
+
 	def canLoad(self, result: "SingleNodeResult") -> bool:
 		"""Whether the SubModule of the given Result can be loaded, reporting why if not.
 
@@ -1300,7 +1300,7 @@ class SubModules(AutoPropertyObject):
 			if not any(webModule is other for other in loaded):
 				# Releases its profiles: Not thread-safe
 				wx.CallAfter(webModule.terminate)
-	
+
 	def terminate(self):
 		self._ruleManager = None
 		for webModule in self._webModulesByNameAndIndex.values():
@@ -1418,7 +1418,7 @@ def getCustomActionsClass(resultClass, webModuleClass):
 
 
 class Result(ScriptableObject):
-	
+
 	def __init__(self, criteria, context, index):
 		super().__init__()
 		self._criteria = weakref.ref(criteria)
@@ -1431,7 +1431,7 @@ class Result(ScriptableObject):
 		self._specialGestureMap = {}
 		webModule = rule.ruleManager.webModule
 		self.__class__ = getCustomActionsClass(type(self), type(webModule))
-		
+
 		for gestureId, (scope, action) in criteria.getEffectiveGestures().items():
 			if scope is GestureScope.NORMAL:
 				try:
@@ -1444,37 +1444,37 @@ class Result(ScriptableObject):
 					)
 			else:
 				self.bindSpecialGesture(gestureId, scope, action)
-	
+
 	def __bool__(self):
 		return bool(self.rule)
-	
+
 	def __lt__(self, other):
 		try:
 			return self.startOffset < other.startOffset
 		except AttributeError as e:
 			raise TypeError(f"'<' not supported between instances of '{type(self)}' and '{type(other)}'") from e
-	
+
 	def __repr__(self):
 		try:
 			return f"<{type(self).__name__} of {self.rule.name!r} at {self.startOffset, self.endOffset}>"
 		except Exception:
 			return super().__repr__()
-	
+
 	def _get_criteria(self):
 		return self._criteria()
-	
+
 	def _get_label(self):
 		return self.properties.customName or self.rule.name
-	
+
 	def _get_name(self):
 		return self.rule.name
-	
+
 	def _get_rule(self):
 		return self._rule()
-	
+
 	def _get_ti(self):
 		return self.rule.ruleManager._getTreeInterceptor()
-	
+
 	def _get_value(self):
 		customValue = self.properties.customValue
 		if customValue:
@@ -1562,7 +1562,7 @@ class Result(ScriptableObject):
 		speech.sayAll.SayAllHandler.readText(
 			speech.sayAll.CURSOR.CARET
 		)
-	
+
 	def script_activate(self, gesture):
 		rule = self.rule
 		if not rule.ruleManager.checkReady():
@@ -1575,7 +1575,7 @@ class Result(ScriptableObject):
 		api.processPendingEvents()
 		treeInterceptor.passThrough = self.properties.formMode
 		browseMode.reportPassThrough.last = treeInterceptor.passThrough
-	
+
 	def script_speak(self, gesture):
 		repeat = scriptHandler.getLastScriptRepeatCount() if gesture is not None else 0
 		if repeat == 0:
@@ -1587,7 +1587,7 @@ class Result(ScriptableObject):
 			wx.CallAfter(ui.message, msg)
 		else:
 			self.script_moveto(None, fromSpeak=True)
-	
+
 	def script_unavailable(self, gesture):
 		if self.properties.sayName:
 			# Translators: Announced when pressing a gesture bound to the unavailable action with "Speak rule name" enabled
@@ -1609,7 +1609,7 @@ class Result(ScriptableObject):
 		browseMode.reportPassThrough.last = treeInterceptor.passThrough
 		self.select()
 		self.mouseMove()
-	
+
 	def bindSpecialGesture(self, gestureId, scope, action):
 		try:
 			attrName = f"script_{action}"
@@ -1622,7 +1622,7 @@ class Result(ScriptableObject):
 				webModule=self.rule.ruleManager.webModule.name,
 				rule=self.rule.name,
 			))
-	
+
 	def getSpecialScript(self, gesture, scope, caret: textInfos.offsets.Offsets = None):
 		gestureMap = self._specialGestureMap.get(scope)
 		if not gestureMap:
@@ -1639,16 +1639,16 @@ class Result(ScriptableObject):
 				return gestureMap[identifier].__get__(self, self.__class__)
 			except KeyError:
 				continue
-	
+
 	def activate(self):
 		self.ti._activatePosition(info=self.getTextInfo())
-	
+
 	def containsNode(self, node):
 		raise NotImplementedError
-	
+
 	def containsResult(self, result):
 		return self.startOffset <= result.startOffset and self.endOffset >= result.endOffset
-	
+
 	def getDisplayString(self):
 		return " ".join(
 			[self.name]
@@ -1657,15 +1657,15 @@ class Result(ScriptableObject):
 				for identifier in list(self._gestureMap.keys())
 			]
 		)
-	
+
 	def getText(self):
 		return self.getTextInfo().text
-	
+
 	def getTextInfo(self):
 		return self.ti.makeTextInfo(
 			textInfos.offsets.Offsets(self.startOffset, self.endOffset)
 		)
-	
+
 	def mouseMove(self):
 		obj = self.getTextInfo().NVDAObjectAtStart
 		try:
@@ -1678,14 +1678,14 @@ class Result(ScriptableObject):
 		y = top + (height // 2)
 		winUser.setCursorPos(x, y)
 		mouseHandler.executeMouseMoveEvent(x, y)
-	
+
 	def moveto(self):
 		rule = self.rule
 		rule.ruleManager.lastMoveto = rule.name
 		info = self.getTextInfo()
 		info.collapse()
 		self.ti.selection = info
-	
+
 	def select(self):
 		self.ti.selection = self.getTextInfo()
 
@@ -1708,24 +1708,24 @@ class SingleNodeResult(Result):
 	def _get_endOffset(self):
 		node = self.node
 		return node.offset + node.size
-	
+
 	def containsNode(self, node):
 		return node in self.node
 
 
 class DualNodeResult(SingleNodeResult):
-	
+
 	def __init__(self, criteria, startNode, endNode, context, index):
 		self._endNode = weakref.ref(endNode)
 		super().__init__(criteria, startNode, context, index)
-	
+
 	def _get_endOffset(self):
 		node = self.endNode
 		return node.offset + node.size
-	
+
 	def _get_endNode(self):
 		return self._endNode()
-	
+
 	def containsNode(self, node):
 		for part in self.node.getNodeSpan(self.endNode):
 			if node == part or node in part:
@@ -1734,15 +1734,15 @@ class DualNodeResult(SingleNodeResult):
 
 
 class Selector(AutoPropertyObject):
-	
+
 	def __init__(self, criteria, data):
 		super().__init__()
 		self._criteria = weakref.ref(criteria)
 		self.load(data)
-	
+
 	def _get_criteria(self):
 		return self._criteria()
-	
+
 	def load(self, data):
 		data = data.copy()
 		self.contextPageTitle = data.pop("contextPageTitle", None)
@@ -1796,7 +1796,7 @@ class Selector(AutoPropertyObject):
 		setIfNotNoneOrEmptyString("css", self.css)
 
 		return data
-	
+
 	def checkContextPageTitle(self):
 		"""
 		Check whether the current page satisfies `contextPageTitle`.
@@ -1823,7 +1823,7 @@ class Selector(AutoPropertyObject):
 		if expr == candidate:
 			return not exclude
 		return exclude
-	
+
 	def checkContextPageType(self):
 		"""
 		Check whether the current page satisfies `contextPageType`.
@@ -1833,23 +1833,23 @@ class Selector(AutoPropertyObject):
 		"""
 		rule = self.criteria.rule
 		mgr = rule.ruleManager
-		
+
 		def isSatisfied(name):
 			cptRule = mgr.resolveRule(name)
 			if cptRule is None:
 				mgr.reportMissingReference(rule, "contextPageType", name)
 				return False
 			return bool(cptRule.getResults())
-		
+
 		try:
 			return evaluateContext(self.contextPageType, isSatisfied)
 		except ValueError as e:
 			# Eg. a syntax error in an expression saved by hand
 			mgr.reportRuleError(rule, f"Invalid contextPageType: {e}")
 			return False
-	
+
 	def iterMatches(self) -> Tuple["Node", textInfos.offsets.Offsets]:
-		
+
 		def iterResultsNodes(results):
 			for result in results:
 				if isinstance(result, DualNodeResult):
@@ -1858,7 +1858,7 @@ class Selector(AutoPropertyObject):
 					yield result.node
 				else:
 					log.warning(f"Not supported in contextParent: {result}")
-		
+
 		criteria = self.criteria
 		properties = criteria.properties
 		rule = criteria.rule
@@ -2020,7 +2020,7 @@ class Selector(AutoPropertyObject):
 
 
 class Criteria(ScriptableObject):
-	
+
 	def __init__(self, rule, data):
 		super().__init__()
 		self._rule = weakref.ref(rule)
@@ -2032,10 +2032,10 @@ class Criteria(ScriptableObject):
 		"""Identifiers of the Rule level gestures disabled for this alternative."""
 		self.properties = CriteriaProperties(self)
 		self.load(data)
-	
+
 	def _get_rule(self):
 		return self._rule()
-	
+
 	def load(self, data):
 		data = data.copy()
 		self.name = data.pop("name", None)
@@ -2062,7 +2062,7 @@ class Criteria(ScriptableObject):
 				+ ": "
 				+ ", ".join(list(data.keys()))
 			)
-	
+
 	def dump(self):
 		data = {}
 
@@ -2094,10 +2094,10 @@ class Criteria(ScriptableObject):
 		setIfNotDefault("properties", self.properties.dump(), {})
 
 		return data
-	
+
 	def getEffectiveGestures(self) -> dict[str, tuple[GestureScope, str]]:
 		"""The gesture bindings applying to the Results of this alternative.
-		
+
 		Merges the Rule and Criteria level bindings, the latter replacing the former,
 		and omits the Rule level bindings disabled for this alternative.
 		Keyed by normalized gesture identifier.
@@ -2108,7 +2108,7 @@ class Criteria(ScriptableObject):
 			self.disabledGestures,
 			normalize=inputCore.normalizeGestureIdentifier,
 		)
-	
+
 	def iterResults(self):
 		rule = self.rule
 		if self.nodeSelector is not None:
@@ -2133,8 +2133,8 @@ class Criteria(ScriptableObject):
 				context = textInfos.offsets.Offsets(startContext.startOffset, startContext.endOffset)
 				if endContext is not None:
 					context.endOffset = endContext.endOffset
-			yield rule.createResult(self, (startNode, endNode), context, index)			
-	
+			yield rule.createResult(self, (startNode, endNode), context, index)
+
 	def script_notFound(self, gesture):
 		speech.speakMessage(_("{criteriaName} not found").format(
 			criteriaName=self.name)
@@ -2481,7 +2481,7 @@ class Zone(AutoPropertyObject):
 
 	def equals(self, other):
 		"""Check if `obj` represents an instance of the same `Zone`.
-		
+
 		This cannot be achieved by implementing the usual `__eq__` method
 		because `baseObjects.AutoPropertyObject.__new__` requires it to
 		operate on identity as it stores the instance as key in a `WeakKeyDictionnary`

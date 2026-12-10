@@ -585,7 +585,7 @@ def migrateLegacyRelativePath(path: str) -> str:
 	"""Migrate the criteria embedded in a relative path, eg. `u{'className': 'a|!b'}`."""
 	import re
 	from ast import literal_eval
-	
+
 	def replace(match):
 		try:
 			criteria = literal_eval(match.group())
@@ -594,13 +594,13 @@ def migrateLegacyRelativePath(path: str) -> str:
 		if not isinstance(criteria, dict) or not _migrateCriteria(criteria):
 			return match.group()
 		return repr(criteria)
-	
+
 	return re.sub(r"{[^}]*}", replace, path)
 
 
 def migrateLegacyRules(rules: dict) -> list[str]:
 	"""Migrate, in place, the expressions of serialized rules saved before format 0.18.
-	
+
 	Concerns the criteria fields (see `LEGACY_FIELDS`), the criteria embedded in relative
 	paths, and the context criteria (page type, parent element) of all the selectors of
 	all the alternatives. Returns a message describing each rewrite.

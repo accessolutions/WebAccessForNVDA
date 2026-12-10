@@ -33,7 +33,7 @@ from . import Store
 
 
 class AddonsStore(DispatchStore):
-	
+
 	def __init__(self, *args, **kwargs):
 		if not "name" in kwargs:
 			kwargs["name"] = "addons"
@@ -58,14 +58,14 @@ class AddonsStore(DispatchStore):
 			except RuntimeError:
 				if attempt == attempts - 1:
 					raise
-	
+
 	stores = property(__getStores)
-	
+
 	def update(self, *args, **kwargs):
 		if not (config.conf["webAccess"]["devMode"] and config.conf["webAccess"]["writeInAddons"]):
 			return Store.update(self, *args, **kwargs)
 		return super().update(*args, **kwargs)
-	
+
 	def supports(self, operation, **kwargs):
 		if operation in ("create", "mask"):
 			return False
@@ -75,7 +75,7 @@ class AddonsStore(DispatchStore):
 				and config.conf["webAccess"]["writeInAddons"]
 			)
 		return Store.supports(self, operation, **kwargs)
-	
+
 	# Defaults to read-only.
 	# A WebModule provided by an addon might still be modified by first
 	# duplicating it into the scratchpad.

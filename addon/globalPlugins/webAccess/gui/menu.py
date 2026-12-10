@@ -28,7 +28,7 @@ __authors__ = (
 	"Gatien Bouyssou <gatien.bouyssou@francetravail.fr>",
 )
 
- 
+
 import wx
 
 import addonHandler
@@ -48,15 +48,15 @@ def show(context):
 	Menu(context).show()
 
 class Menu(wx.Menu):
-	
+
 	def __init__(self, context):
 		super().__init__()
-		
+
 		self.context = context
-		
+
 		if webAccess.webAccessEnabled:
 			webModule = context.get("webModule")
-			
+
 			if webModule:
 				item = self.Append(
 					wx.ID_ANY,
@@ -90,14 +90,14 @@ class Menu(wx.Menu):
 					)
 					self.Bind(wx.EVT_MENU, self.onProfilesManager, item)
 				self.AppendSeparator()
-			
+
 			if not webModule:
 				item = self.Append(
 					wx.ID_ANY,
 					# Translators: Web Access menu item label.
 					_("&New web module..."))
 				self.Bind(wx.EVT_MENU, self.onWebModuleCreate, item)
-			
+
 			stack = context.get("webModuleStackAtCaret", []).copy()
 			if stack:
 				subMenu = wx.Menu()
@@ -118,16 +118,16 @@ class Menu(wx.Menu):
 					_("Edit &web module %s...") % webModule.name
 				)
 				self.Bind(wx.EVT_MENU, self.onWebModuleEdit, item)
-			
+
 			item = self.Append(
 				wx.ID_ANY,
 				# Translators: Web Access menu item label.
 				_("Manage web &modules...")
 			)
 			self.Bind(wx.EVT_MENU, self.onWebModulesManager, item)
-			
+
 			self.AppendSeparator()
-		
+
 		if config.conf["webAccess"]["devMode"]:
 			item = self.Append(
 				wx.ID_ANY,
@@ -135,9 +135,9 @@ class Menu(wx.Menu):
 				_("Inspect &element...")
 			)
 			self.Bind(wx.EVT_MENU, self.onInspect, item)
-			
+
 			self.AppendSeparator()
-		
+
 		item = self.AppendCheckItem(
 			wx.ID_ANY,
 			# Translators: Web Access menu item label.
@@ -145,17 +145,17 @@ class Menu(wx.Menu):
 		)
 		item.Check(not webAccess.webAccessEnabled)
 		self.Bind(wx.EVT_MENU, self.onWebAccessToggle, item)
-	
+
 	def show(self):
 		gui.mainFrame.prePopup(contextMenuName="Web Access")
 		gui.mainFrame.PopupMenu(self)
 		gui.mainFrame.postPopup()
-	
+
 	@guarded
 	def onInspect(self, evt):
 		from . import inspector
 		inspector.show()
-	
+
 	@guarded
 	def onRuleCreate(self, evt):
 		from .rule import showRuleWizardOrEditor
@@ -165,7 +165,7 @@ class Menu(wx.Menu):
 			context["data"] = dict(context["data"])
 			context["data"].pop("rule", None)
 		showRuleWizardOrEditor(context)
-	
+
 	@guarded
 	def onProfilesManager(self, evt, webModule=None):
 		context = self.context.copy()
@@ -178,25 +178,25 @@ class Menu(wx.Menu):
 	def onRulesManager(self, evt):
 		from .rule.manager import show
 		show(self.context)
-	
+
 	@guarded
 	def onWebModuleCreate(self, evt, webModule=None):
 		self.context["new"] = True
 		from .webModule.editor import show
 		show(self.context)
-	
+
 	@guarded
 	def onWebModuleEdit(self, evt, webModule=None):
 		if webModule is not None:
 			self.context["webModule"] = webModule
 		from .webModule.editor import show
 		show(self.context)
-	
+
 	@guarded
 	def onWebModulesManager(self, evt):
 		from .webModule.manager import show
 		show(self.context)
-	
+
 	@guarded
 	def onWebAccessToggle(self, evt):
 		self.context["webAccess"].script_toggleWebAccessSupport(None)

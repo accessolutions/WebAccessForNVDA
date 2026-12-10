@@ -92,7 +92,7 @@ def getWebModule(name: str) -> WebModule:
 def getWebModuleForTreeInterceptor(treeInterceptor):
 	from ..overlay import WebAccessObject
 	obj = treeInterceptor.rootNVDAObject
-	
+
 	# Dialogs and Applications are handled by NVDA in a separate TreeInterceptor
 	# (while, sadly, IFrames are not).
 	# If the Dialog or Application belongs to a SubModule, we need to pass it here
@@ -106,7 +106,7 @@ def getWebModuleForTreeInterceptor(treeInterceptor):
 	):
 		class Break(Exception):
 			"""Block-level break."""
-	
+
 		try:
 			parent = obj.parent
 			if isinstance(parent, WebAccessObject):
@@ -122,7 +122,7 @@ def getWebModuleForTreeInterceptor(treeInterceptor):
 			pass
 		except Exception:
 			log.exception()
-	
+
 	windowTitle = getWindowTitle(obj)
 	if windowTitle:
 		mod = getWebModuleForWindowTitle(windowTitle)
@@ -366,14 +366,14 @@ def save(webModule, layerName=None, prompt=True, force=False, fromRuleEditor=Fal
 
 def getEditableWebModule(webModule, layerName=None, prompt=True):
 	"""Ensure a WebModule is suitable for edition, eventually initializing a writable layer
-	
+
 	`layerName`
 		The name of the layer from which a Rule is to be edited. Should be `None` for
 		updating WebModule properties such as triggers and help content.
-	
+
 	See `WebModuleHandler.webModule.WebModuleDataLayer._get_readonly` for details regarding
 	what configuration allows editing WebModules from which layer.
-	
+
 	Returns `None` if the current configuration does not allow editing the specified WebModule.
 	"""
 	try:

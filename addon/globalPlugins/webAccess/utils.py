@@ -111,7 +111,7 @@ def notifyError(logMsg="", exc_info=True, stack_info=False):
 
 def guarded(func):
 	"""Decorator to prevent exceptions raised by the decorated function to bubble up to the caller.
-	
+
 	Caught exceptions are notified and logged using `notifyError`.
 	In most cases, this decorator should only be applied on wx event handlers to prevent further UI malfunction.
 	"""
@@ -133,7 +133,7 @@ def guarded(func):
 
 def logException(func):
 	"""Decorator to log exceptions raised by the decorated function.
-	
+
 	Caught exceptions are re-raised after logging.
 	This is just a convenience function to avoid cluttering code with loads of try/except wrapping blocks.
 	It comes in especially handy to diagnose errors in property getters in conjunction with a custom
@@ -154,7 +154,7 @@ def logException(func):
 def translate(text):
 	"""
 	Use translation from NVDA core.
-	
+
 	When this function is used instead of the usual `_` gettext function,
 	SCons ignores it and does not create a new entry in the generated `.pot`
 	file.
@@ -167,7 +167,7 @@ def translate(text):
 
 def tryInt(value):
 	"""Try to convert the given value to `int`
-	
+
 	If the conversion fails, the value is returned unchanged.
 	"""
 	try:
@@ -179,10 +179,10 @@ def tryInt(value):
 def getCharFromKeyEvent(evt):
 	import ctypes
 	import wx
-	
+
 	vkCode = evt.RawKeyCode
 	scanCode = ctypes.windll.user32.MapVirtualKeyW(vkCode, 0)  # MAPVK_VK_TO_VSC
-	
+
 	mods = evt.GetModifiers()
 	state = (ctypes.c_ubyte * 256)()
 	if (mods | wx.MOD_SHIFT) == mods:

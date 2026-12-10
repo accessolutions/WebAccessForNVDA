@@ -47,30 +47,30 @@ RULE = {
 
 
 class TestGetEffectiveGestures(unittest.TestCase):
-	
+
 	def test_inheritsRuleBindings(self):
 		self.assertEqual(getEffectiveGestures(RULE, {}), RULE)
-	
+
 	def test_addsBinding(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+c": ("normal", "sayall")})
 		self.assertEqual(eff["kb:control+c"], ("normal", "sayall"))
 		self.assertEqual(len(eff), 3)
-	
+
 	def test_replacesBinding(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", "speak")})
 		self.assertEqual(eff["kb:control+a"], ("normal", "speak"))
-	
+
 	def test_replacesBindingAndScope(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+a": ("local", "moveto")})
 		self.assertEqual(eff["kb:control+a"], ("local", "moveto"))
-	
+
 	def test_disablesBinding(self):
 		eff = getEffectiveGestures(RULE, {}, {"kb:control+a"})
 		self.assertEqual(eff, {"kb:control+b": ("normal", "speak")})
-	
+
 	def test_disablingUnknownGestureIsHarmless(self):
 		self.assertEqual(getEffectiveGestures(RULE, {}, {"kb:control+z"}), RULE)
-	
+
 	def test_normalizesBeforeMerging(self):
 		eff = getEffectiveGestures(
 			{"kb:Control+A": ("normal", "moveto")},
@@ -78,14 +78,14 @@ class TestGetEffectiveGestures(unittest.TestCase):
 			normalize=normalize,
 		)
 		self.assertEqual(eff, {"kb:a+control": ("normal", "speak")})
-	
+
 	def test_normalizesDisabled(self):
 		eff = getEffectiveGestures(RULE, {}, {"kb:A+Control"}, normalize=normalize)
 		self.assertEqual(eff, {"kb:b+control": ("normal", "speak")})
 
 
 class TestSerialization(unittest.TestCase):
-	
+
 	def test_split(self):
 		bindings, disabled = splitGestures({
 			"kb:control+a": ["normal", "moveto"],
@@ -93,7 +93,7 @@ class TestSerialization(unittest.TestCase):
 		})
 		self.assertEqual(bindings, {"kb:control+a": ["normal", "moveto"]})
 		self.assertEqual(disabled, {"kb:control+b"})
-	
+
 	def test_roundTrip(self):
 		data = {
 			"kb:control+a": ["normal", "moveto"],
@@ -101,7 +101,7 @@ class TestSerialization(unittest.TestCase):
 			"kb:control+c": ["local", "speak"],
 		}
 		self.assertEqual(joinGestures(*splitGestures(data)), data)
-	
+
 	def test_joinSorted(self):
 		self.assertEqual(
 			list(joinGestures({"kb:b": ("normal", "x")}, {"kb:a"})),
@@ -110,18 +110,18 @@ class TestSerialization(unittest.TestCase):
 
 
 class TestUnavailable(unittest.TestCase):
-	
+
 	def test_replacesRuleBinding(self):
 		eff = getEffectiveGestures(RULE, {"kb:control+a": ("normal", UNAVAILABLE_ACTION)})
 		self.assertEqual(eff["kb:control+a"], ("normal", UNAVAILABLE_ACTION))
-	
+
 	def test_roundTrip(self):
 		data = {"kb:control+a": ["normal", UNAVAILABLE_ACTION], "kb:control+b": None}
 		bindings, disabled = splitGestures(data)
 		self.assertEqual(bindings, {"kb:control+a": ["normal", UNAVAILABLE_ACTION]})
 		self.assertEqual(disabled, {"kb:control+b"})
 		self.assertEqual(joinGestures(bindings, disabled), data)
-	
+
 	def test_actionLabel(self):
 		actions = {"moveto": "Move to"}
 		self.assertEqual(getActionLabel(actions, "moveto"), "Move to")

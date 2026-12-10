@@ -16,7 +16,7 @@ module.
 
 Press `NVDA+W`.
 
-Select "New web module" in the menu. 
+Select "New web module" in the menu.
 
 The dialog "New web module" opens.
 
@@ -30,14 +30,14 @@ In most cases, you may use the first proposal as it contains only the first part
 of the URL up to the first slash ("/").
 
 In the drop-down list "Window title", you can enter a part of the title of the
-browser window. 
+browser window.
 Only use this parameter if the match by URL cannot identify the web site. In
 most cases, you should leave this field empty.
 
 Click the "OK" button to create the module.
 
 A file with a ".json" extension is created in the "webModule" folder in the NVDA
-user folder. 
+user folder.
 
 
 ### Modifying a web module
@@ -244,7 +244,7 @@ an asterisk ("*") to allow for matching a substring.
 
 ##### SRC
 
-The field "SRC" is useful only for image elements with a source filename or URL. 
+The field "SRC" is useful only for image elements with a source filename or URL.
 
 
 ##### Combining values: expressions
@@ -351,9 +351,9 @@ aloud an error message as it appears.
 
 Caution: While very useful, the automatic actions can lead to seemingly
 unpredictable browsing behavior if not defined carefully.
-The "Speak" action is most likely harmless. 
+The "Speak" action is most likely harmless.
 The actions "Move to" and "Say all" can lead to blocking the user.
-The "Activate" action should be avoided unless strictly necessary. 
+The "Activate" action should be avoided unless strictly necessary.
 
 
 #### Properties
@@ -363,13 +363,13 @@ The "Activate" action should be avoided unless strictly necessary.
 By default, if several elements on the page meet the criteria for the rule, only
 the first one will be considered. All the other matches are ignored.
 
-If this box is checked, then all of the matching elements are considered. 
+If this box is checked, then all of the matching elements are considered.
 That is, pressing the page up and page down keys will allow to successively go
 to each of the elements matching the rule.
 Nevertheless, this does not change the behavior of the assigned keyboard
-shorcut, which still applies to the sole first matched element. 
+shorcut, which still applies to the sole first matched element.
 It is advised to check this box for a rule matching search results on a given
-page, otherwise only the first result would be identified. 
+page, otherwise only the first result would be identified.
 
 
 #### Activate form mode
@@ -385,7 +385,7 @@ This checkbox sets whether the name of the rule should be anounced when
 activated.
 It is unchecked by default, which avoids making a double announce when the rule
 name and the text of the element are alike.
-  
+
 
 #### Skip with Page Down
 
@@ -454,7 +454,7 @@ recommandations.
 
 ### Be consistent while choosing keyboard shortcuts
 
-The same shorcut should have the same effect on every page of web site. 
+The same shorcut should have the same effect on every page of web site.
 By example, Control+Shift+B should lead to the main button bar, whatever the
 page.
 
@@ -469,12 +469,12 @@ This layout is made for an immediate visual understanding, but can often be
 cumbersome to grasp with braille or speech.
 
 Not only do keyboard shortcuts let the user move faster, but they can also allow
-him/her a better understanding of the page structure.   
+him/her a better understanding of the page structure.  
 
 Thus, it is advised to always use the same keyboard shorcuts for the main zones
 that compose a web site.
 
-Example : 
+Example :
 
 * Control+Shift+L: Move to the beginning of the main content of the page.  
 * Control+Shift+E: Move to the first edit field of the main form.

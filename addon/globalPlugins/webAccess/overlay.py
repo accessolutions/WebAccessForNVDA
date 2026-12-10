@@ -152,7 +152,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 	Utility methods and properties.
 	"""
 	WALK_ALL_TREES = False
-	
+
 	def __init__(self, treeInterceptor):
 		self.caretHitZoneBorder = False
 		self._nodeManager = None
@@ -165,7 +165,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		self._updateThrottle = UpdateThrottle()
 		self._updateTimer = None
 		self._windowTitle = None
-	
+
 	def terminate(self):
 		self._terminated = True
 		self._stopUpdateTimer()
@@ -331,7 +331,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			)
 		if ti and ti.isReady:
 			self._scheduleDispatch(delay)
-	
+
 	def resetWebModule(self):
 		"""Detach the root WebModule and reload it.
 
@@ -360,7 +360,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		profiles.releaseProfiles(webModule)
 		for subModule in webModule.ruleManager.subModules.all():
 			cls._releaseModuleProfiles(subModule)
-	
+
 	@property
 	@logException
 	def nodeManager(self):
@@ -374,7 +374,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			from .webAppScheduler import scheduler
 			nodeManager = self._nodeManager = NodeManager(ti, scheduler.onNodeMoveto)
 		return nodeManager
-	
+
 	@property
 	@logException
 	def rootRuleManager(self):
@@ -382,7 +382,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not webModule:
 			return None
 		return webModule.ruleManager.rootRuleManager
-	
+
 	@property
 	@logException
 	def rootWebModule(self):
@@ -438,7 +438,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not webAccessEnabled or not self.treeInterceptor:
 			return None
 		return self._rootWebModule
-	
+
 	@property
 	@logException
 	def ruleManager(self):
@@ -446,7 +446,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not webModule:
 			return None
 		return webModule.ruleManager
-	
+
 	@property
 	@logException
 	def treeInterceptor(self):
@@ -458,7 +458,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 				return ti
 			else:
 				return None
-	
+
 	@property
 	@logException
 	def webModule(self):
@@ -471,7 +471,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			#log.exception(stack_info=True)
 			return root
 		return root.ruleManager.subModules.atPosition(info._startOffset) or root
-	
+
 	@property
 	@logException
 	def zone(self):
@@ -479,7 +479,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 		if not ruleManager:
 			return None
 		return ruleManager.zone
-	
+
 	@zone.setter
 	@logException
 	def zone(self, value):
@@ -492,7 +492,7 @@ class WebAccessBmdtiHelper(TrackedObject):
 			return
 		# Properly raise AttributeError if there is no RuleManager.
 		self.ruleManager.zone = value
-	
+
 	@logException
 	def getWebModuleAtTextInfo(self, info):
 		rootModule = self.rootWebModule
@@ -1481,7 +1481,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			ui.message(_("Updated"))
 		else:
 			ui.message(_("Update failed"))
-	
+
 	script_refreshResults.ignoreTreeInterceptorPassThrough = True
 	script_refreshResults.passThroughIfNoWebModule = True
 
@@ -1508,19 +1508,19 @@ class WebAccessObjectHelper(TrackedObject):
 	"""
 	Utility methods and properties.
 	"""
-	
+
 	def __init__(self, obj: NVDAObjects.NVDAObject):
 		self._obj: weakref.ref[NVDAObjects.NVDAObject] = weakref.ref(obj)
 		self._webModule: weakref.ref[WebModule] = None
 		"""Cached to try sustain operations during RuleManager update.
 		"""
-	
+
 	@property
 	@logException
 	def controlId(self):
 		obj = self.obj
 		return obj.treeInterceptor.getIdentifierFromNVDAObject(obj)
-	
+
 	@property
 	@logException
 	def nodeManager(self):
@@ -1541,7 +1541,7 @@ class WebAccessObjectHelper(TrackedObject):
 		if not webModule:
 			return None
 		return webModule.ruleManager
-	
+
 	@property
 	@logException
 	def rootRuleManager(self):
@@ -1549,7 +1549,7 @@ class WebAccessObjectHelper(TrackedObject):
 		if not isinstance(ti, WebAccessBmdti):
 			return None
 		return ti.webAccess.rootRuleManager
-	
+
 	@property
 	@logException
 	def treeInterceptor(self):
@@ -1566,7 +1566,7 @@ class WebAccessObjectHelper(TrackedObject):
 				obj = ti.rootNVDAObject.parent
 			except Exception:
 				return None
-	
+
 	@property
 	@logException
 	def webModule(self):
@@ -1607,7 +1607,7 @@ class WebAccessObjectHelper(TrackedObject):
 		if webModule is not None:
 			self._webModule = weakref.ref(webModule)
 		return webModule
-	
+
 	@logException
 	def getMutatedControlAttribute(self, attr, default=None):
 		mgr = self.rootRuleManager

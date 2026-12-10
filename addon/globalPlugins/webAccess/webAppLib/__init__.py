@@ -55,7 +55,7 @@ from . import html
 
 def speechOff():
 	speech.setSpeechMode(speech.SpeechMode.off)
-	
+
 def speechOn(delay=0):
 	time.sleep(delay)
 	api.processPendingEvents ()
@@ -88,7 +88,7 @@ def trace (msg="trace"):
 def beep (freq=1000, dur=50):
 	import tones
 	tones.beep (freq, dur)
-	
+
 def reportFocus (obj):
 	obj.reportFocus ()
 	braille.handler.handleGainFocus (obj)
@@ -99,7 +99,7 @@ def logTimeStart ():
 	global _startTime
 	_startTime = time.time()
 	return _startTime
-	
+
 def logTime (msg, startTime=None):
 	global _startTime
 	if not startTime:
@@ -107,7 +107,7 @@ def logTime (msg, startTime=None):
 	t = time.time()
 	log.info("time %s = %d ms" %(msg, (t - startTime) * 1000))
 	_startTime = t
-	
+
 def focusVirtualBuffer (obj=None):
 	# place le focus NVDA sur le premier objet qui a un attribut treeInterceptor afin d'accÃ©der au curseur virtuel
 	if obj is None:
@@ -205,7 +205,7 @@ def focusOnPosition(x, y, relative=False):
 
 def sleep (seconds):
 	time.sleep(seconds)
-	
+
 def getColorBackground (obj):
 	if obj is None:
 		return None

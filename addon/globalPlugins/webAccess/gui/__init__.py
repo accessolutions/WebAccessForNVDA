@@ -90,7 +90,7 @@ def stripAccelAndColon(label):
 
 def stripAngleBrackets(value):
 	"""Strip the eventual angle-brackets surrounding a display value
-	
+
 	This is used to convert some display values to spoken text.
 	"""
 	if value.startswith("<") and value.endswith(">"):
@@ -161,12 +161,12 @@ class CustomTreeCtrl(wx.TreeCtrl):
 
 class ListCtrlAccessible(wx.Accessible):
 	"""`wx.Accessible` implementation advertising when a `wx.ListCtrl` is empty.
-	
+
 	The associated control may customize the message through its `descriptionIfEmpty` attribute.
 	"""
-	
+
 	Window: wx.ListCtrl
-	
+
 	@logException
 	def GetDescription(self, childId):
 		if childId == winUser.CHILDID_SELF:
@@ -179,12 +179,12 @@ class ListCtrlAccessible(wx.Accessible):
 
 class ListCtrlAutoWidth(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
 	"""A `wx.ListCtrl` that expands by default its last column to the whole available width.
-	
+
 	Call `setResizeColumn` to auto resize another column instead.
 	"""
-	
+
 	LIST_AUTORESIZE = -3
-	
+
 	def __init__(self, *args, **kwargs):
 		wx.ListCtrl.__init__(self, *args, **kwargs)
 		listmix.ListCtrlAutoWidthMixin.__init__(self)
@@ -193,10 +193,10 @@ class ListCtrlAutoWidth(wx.ListCtrl, listmix.ListCtrlAutoWidthMixin):
 
 class SizeFrugalComboBox(wx.ComboBox):
 	"""A ComboBox that does not request for more size to acomodate its content.
-	
+
 	Used to avoid uselessly increase the virtual size of scrollable panels.
 	"""
-	
+
 	def DoGetBestSize(self):
 		size = super().DoGetBestSize()
 		return wx.Size(0, size.Height)
@@ -204,16 +204,16 @@ class SizeFrugalComboBox(wx.ComboBox):
 
 class SummaryTextCtrl(wx.TextCtrl):
 	"""A read-only multi-line text field presenting a summary.
-	
+
 	Its height does not follow its content: It scrolls instead.
 	An auto-sizing height (as `wx.lib.expando.ExpandoTextCtrl`) is prone to an endless layout loop
 	within a scrolled panel: A height change toggles a scrollbar, which changes the width, hence the
 	number of wrapped lines, hence the height, and so on. Each round trip posts window messages until
 	the message queue quota is exhausted (`WinError 1816`), leaving NVDA unresponsive.
 	"""
-	
+
 	MIN_LINES = 5
-	
+
 	def __init__(self, parent):
 		super().__init__(parent, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH)
 		self.SetMinSize((-1, self.GetCharHeight() * self.MIN_LINES))
@@ -237,7 +237,7 @@ class InvalidValue(object):
 
 
 class ScalingMixin(DpiScalingHelperMixinWithoutInit):
-	
+
 	def scale(self, *args):
 		sizes = tuple((
 			self.scaleSize(arg) if arg > 0 else arg
@@ -269,54 +269,54 @@ class FillableSettingsPanel(SettingsPanel, ScalingMixin):
 
 # TODO: Consider migrating to NVDA's SettingsDialog
 class ContextualDialog(ScalingMixin, wx.Dialog):
-	
+
 	def initData(self, context):
 		self.context = context
 
 
 class ContextualSettingsPanel(FillableSettingsPanel, metaclass=guiHelper.SIPABCMeta):
 	"""ABC for the different editor panels.
-	
+
 	Sub-classes must override:
 	 - `getData`, retrieving the data map targeted by this panel from the context,
 	 ie. a sub-map within `context["data"]`.
 	 - `initData`, initializing the panel with the data found in the context.
 	 - `updateData`, consolidating the panel content back into the data map.
 	"""
-	
+
 	def __init__(self, *args, **kwargs):
 		self.context = None
 		super().__init__(*args, **kwargs)
-	
+
 	@abstractmethod
 	def getData(self):
 		"""Retrieve the data map targetted by this panel.
 		"""
 		raise NotImplementedError
-	
+
 	@abstractmethod
 	def initData(self, context: Mapping[str, Any]) -> None:
 		"""Initialize this panel with the data found in the context.
 		"""
 		self.context = context
-	
+
 	# Set to True if the view depends on data that can be edited on other panels of the same dialog
 	initData.onPanelActivated = False
-	
+
 	@abstractmethod
 	def updateData(self):
 		"""Consolidate the data from this panel into the data map.
 		"""
-	
+
 	def onPanelActivated(self):
 		if getattr(self.initData, "onPanelActivated", False):
 			self.initData(self.context)
 		super().onPanelActivated()
-	
+
 	def onPanelDeactivated(self):
 		self.updateData()
 		super().onPanelDeactivated()
-	
+
 	def onSave(self):
 		self.updateData()
 
@@ -326,11 +326,11 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 
 	See `FillableSettingsPanel`
 	"""
-	
+
 	onCategoryChange = guarded(MultiCategorySettingsDialog.onCategoryChange)
-	
+
 	_panelLayoutPending = False
-	
+
 	def _onPanelLayoutChanged(self, evt):
 		# Change to the original implementation: Coalesce layout requests.
 		# The original implementation calls `SetupScrolling` synchronously, which posts a window message
@@ -340,13 +340,13 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 			return
 		self._panelLayoutPending = True
 		wx.CallAfter(self._doPanelLayout, evt)
-	
+
 	def _doPanelLayout(self, evt):
 		self._panelLayoutPending = False
 		if not self:  # The dialog has been destroyed meanwhile
 			return
 		super()._onPanelLayoutChanged(evt)
-	
+
 	def _getCategoryPanel(self, catId):
 		# Changes to the original implementation:
 		#  - Add `proportion=1`
@@ -379,7 +379,7 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 			panel.SetAccessible(SettingsPanelAccessible(panel))
 
 		return panel
-	
+
 	@guarded
 	def _enterActivatesOk_ctrlSActivatesApply(self, evt):
 		if evt.KeyCode in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
@@ -392,26 +392,26 @@ class FillableMultiCategorySettingsDialog(MultiCategorySettingsDialog, ScalingMi
 
 def configuredSettingsDialogType(hasApplyButton: bool) -> type(SettingsDialog):
 	"""Allow to disable the apply button on subclasses of NVDA's `MultiCategorySettingsDialog`
-	
+
 	`MultiCategorySettingsDialog` forcibly initializes its base `SettingsDialog` with an apply button.
 	Adding the type returned by this function to the bases of a subclass of `MultiCategorySettingsDialog`
 	allows to change this behavior.
 	"""
-	
+
 	class Type(SettingsDialog):
-		
+
 		def __init__(self, *args, **kwargs):
 			buttons: Set[int] = kwargs.get("buttons", {wx.OK, wx.CANCEL})
 			if not hasApplyButton:
 				buttons -= {wx.APPLY}
 			super().__init__(*args, **kwargs)
-	
+
 	return Type
 
 
 class KbNavMultiCategorySettingsDialog(FillableMultiCategorySettingsDialog):
-	
-	# Bound during MultiCategorySettingsDialog.makeSettings	
+
+	# Bound during MultiCategorySettingsDialog.makeSettings
 	@guarded
 	def onCharHook(self, evt):
 		keycode = evt.GetKeyCode()
@@ -437,7 +437,7 @@ class KbNavMultiCategorySettingsDialog(FillableMultiCategorySettingsDialog):
 			self.ProcessEvent(wx.CommandEvent(wx.wxEVT_COMMAND_BUTTON_CLICKED, wx.ID_OK))
 			return
 		super().onCharHook(evt)  # Handles control(+shift)+tab
-	
+
 	def focusContainerControl(self, index: int):
 		[
 			child for child in self.currentCategory.GetChildren()
@@ -465,7 +465,7 @@ class ContextualMultiCategorySettingsDialog(
 		if isinstance(panel, ContextualSettingsPanel):
 			if not getattr(panel.initData, "onPanelActivated", False):
 				panel.initData(context)
-	
+
 	# Changed from NVDA's MultiCategorySettingsDialog:
 	#  - Use ValidationError instead of ValueError, in order to not
 	#    misinterpret a real unintentional ValueError.
@@ -486,12 +486,12 @@ class ContextualMultiCategorySettingsDialog(
 			else:
 				self.DestroyLater()
 				self.SetReturnCode(wx.ID_OK)
-	
+
 	def selectPanel(self, panel: ContextualSettingsPanel):
 		index = self.categoryClasses.index(type(panel))
 		self.catListCtrl.Select(index)
 		self.catListCtrl.Focus(index)
-	
+
 	def _getCategoryPanel(self, catId):
 		panel = super()._getCategoryPanel(catId)
 		if (
@@ -504,7 +504,7 @@ class ContextualMultiCategorySettingsDialog(
 		):
 			panel.initData(self.context)
 		return panel
-	
+
 	# Changed from NVDA's MultiCategorySettingsDialog: Use ValidationError instead of ValueError,
 	# in order to not misinterpret a real unintentional ValueError.
 	# Additionnaly, this implementation selects the category for the invalid panel, which still needs
@@ -845,7 +845,7 @@ def showContextualDialog(
 ):
 	"""
 	Show a `ContextualDialog`
-	
+
 	If a `parent` is specified, the dialog is shown modal and this function
 	returns its return code.
 	"""
@@ -969,15 +969,15 @@ class EditorType(Enum):
 
 class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 	"""Abstract mixin for handling single field edition
-	
+
 	Sub-classes are expected to bind `wx.EVT_CHECKBOX`, `wx.EVT_CHOICE` and `wx.EVT_TEXT`
 	to `onEditor_checkBox`, `onEditor_choice` and `onEditor_text` respectively.
-	
+
 	Known sub-classes:
 	 - `SingleFieldEditorPanelBase`
 	 - `properties.PropertiesListBase`
 	"""
-	
+
 	@classmethod
 	def getFieldDisplayValue(cls, value: Any, choices: Mapping[Any, str] = None) -> str:
 		if choices is not None:
@@ -997,70 +997,70 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 		if value is None:
 			return ""
 		return str(value)
-	
+
 	@property
 	@abstractmethod
 	def editor(self) -> wx.Control:
 		raise NotImplementedError
-	
+
 	@property
 	@abstractmethod
 	def editorChoices(self) -> Mapping[Any, str]:
 		raise NotImplementedError
-	
+
 	@property
 	@abstractmethod
 	def editorLabel(self) -> wx.Control:
 		raise NotImplementedError
-	
+
 	@property
 	@abstractmethod
 	def editorSuggestions(self) -> Iterable[str]:
 		raise NotImplementedError
-	
+
 	@property
 	@abstractmethod
 	def editorType(self) -> EditorType:
 		raise NotImplementedError
-	
+
 	@property
 	@abstractmethod
 	def fieldDisplayName(self) -> str:
 		raise NotImplementedError
-	
+
 	@abstractmethod
 	def getFieldValue(self):
 		raise NotImplementedError
-	
+
 	@abstractmethod
 	def setFieldValue(self, value):
 		raise NotImplementedError
-	
+
 	def onEditor_change(self):
 		"""Called whenever the value changed.
 		"""
-	
+
 	@guarded
 	def onEditor_checkBox(self, evt):
 		self.setFieldValue(evt.IsChecked())
 		self.onEditor_change()
-	
+
 	@guarded
 	def onEditor_choice(self, evt):
 		index = evt.Selection
 		self.setFieldValue(tuple(self.editorChoices.keys())[index])
 		self.onEditor_change()
-	
+
 	@guarded
 	def onEditor_combo(self, evt):
 		self.setFieldValue(evt.EventObject.Value)
 		self.onEditor_change()
-	
+
 	@guarded
 	def onEditor_text(self, evt):
 		self.setFieldValue(evt.EventObject.Value)
 		self.onEditor_change()
-	
+
 	def toggleFieldValue(self, previous: bool = False) -> None:
 		value = self.getFieldValue()
 		editorType = self.editorType
@@ -1083,14 +1083,14 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 		self.setFieldValue(value)
 		self.updateEditor()
 		self.onEditor_change()
-		
+
 		def report():
 			speech.cancelSpeech()  # Avoid announcing the whole eventual control refresh
 			ui.message(self.getFieldDisplayValue(value, choices=self.editorChoices))
-		
+
 		# Should be triggered right after the tree node update
 		wx.CallLater(5, report)
-	
+
 	def updateEditor(self) -> None:
 		editor = self.editor
 		value = self.getFieldValue()
@@ -1108,12 +1108,12 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 		elif editorType in (EditorType.COMBO, EditorType.TEXT):
 			# Does not emit wx.EVT_TEXT
 			editor.ChangeValue(value if value is not None else "")
-	
+
 	def updateEditorChoices(self):
 		editor = self.editor
 		editor.Clear()
 		editor.AppendItems(tuple(self.editorChoices.values()))
-	
+
 	def updateEditorSuggestions(self):
 		editor = self.editor
 		value = editor.Value
@@ -1121,7 +1121,7 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 		editor.Set(tuple(self.editorSuggestions))
 		editor.SetEvtHandlerEnabled(True)
 		editor.ChangeValue(value)
-	
+
 	def updateEditorLabel(self):
 		# Translators: A field label. French typically adds a space before the colon.
 		self.editorLabel.Label = _("{field}:").format(field=self.fieldDisplayName)
@@ -1129,19 +1129,19 @@ class SingleFieldEditorMixin(metaclass=guiHelper.SIPABCMeta):
 
 class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 	"""ABC for panels offering a single edit field.
-	
+
 	Sub-classes must implement `getData`, inherited from `ContextualSettingsPanel`.
-	
+
 	Known sub-classes:
 	 - `rule.editor.RuleEditorSingleFieldChildPanel`
 	"""
-	
+
 	# Overrides the abstract properties getter from SingleFieldEditorMixin,
 	# thus allowing to use these names for instance attribute.
 	editor: wx.Control = None
 	editorLabel: wx.Control = None
 	editorType: EditorType = None
-	
+
 	@dataclass
 	class CategoryParams(TreeContextualPanel.CategoryParams):
 		editorChoices: Mapping[Any, str] = None
@@ -1151,39 +1151,39 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 		# Type hint "Self" was added only in Python 3.11 (NVDA >= 2024.1)
 		onEditor_change: Callable[["SingleFieldEditorPanelBase"], None] = None
 		"""Additional `onEditor_change` handler callback.
-		
+
 		It is called with a reference to the panel during `onEditor_change`, thus avoiding the need
 		to sub-class only for extending this method.
 		"""
-	
+
 	@classmethod
 	def getTreeNodeLabel(cls, displayName: str, value: Any, choices: Mapping[Any, str] = None) -> str:
 		displayName = stripAccel(displayName).strip().rstrip(":").rstrip()
 		displayValue = cls.getFieldDisplayValue(value, choices=choices)
 		# Translators: The label for a node in the category tree on a multi-category dialog
 		return _("{field}: {value}").format(field=displayName, value=displayValue)
-	
+
 	def __init__(self, *args, editorType: EditorType = None, **kwargs):
 		if editorType is not None:  # Allow mixing with classes where this is a readonly property
 			self.editorType = editorType
 		super().__init__(*args, **kwargs)
-	
+
 	@property
 	def editorChoices(self) -> str:
 		return self.categoryParams.editorChoices
-	
+
 	@property
 	def editorSuggestions(self) -> str:
 		return self.categoryParams.editorSuggestions
-	
+
 	@property
 	def fieldDisplayName(self) -> str:
 		return self.categoryParams.fieldDisplayName
-	
+
 	@property
 	def fieldName(self) -> str:
 		return self.categoryParams.fieldName
-	
+
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		typeParams = self.editorType.value
@@ -1201,7 +1201,7 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 		item.Bind(typeParams.eventType, getattr(self, typeParams.eventHandlerAttrName))
 		gbSizer.AddGrowableCol(col)
 		self.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
-	
+
 	def initData(self, context):
 		super().initData(context)
 		editorType = self.editorType
@@ -1213,20 +1213,20 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 			self.updateEditorSuggestions()
 		self.updateEditor()
 		self.updateEditorLabel()
-	
+
 	def updateData(self):
 		updateOrDrop(self.getData(), self.fieldName, self.getFieldValue())
-	
+
 	def getFieldValue(self):
 		return self.getData().get(self.fieldName)
-	
+
 	def setFieldValue(self, value):
 		self.getData()[self.fieldName] = value
-	
+
 	# called by TreeMultiCategorySettingsDialog.onCatListCtrl_KeyDown
 	def delete(self):
 		wx.Bell()
-	
+
 	def onCharHook(self, evt):
 		keycode = evt.GetKeyCode()
 		mods = evt.GetModifiers()
@@ -1239,7 +1239,7 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 			prm.tree.SetFocus()
 			return
 		evt.Skip()
-	
+
 	def onEditor_change(self):
 		super().onEditor_change()
 		prm = self.categoryParams
@@ -1248,11 +1248,11 @@ class SingleFieldEditorPanelBase(SingleFieldEditorMixin, TreeContextualPanel):
 		))
 		if prm.onEditor_change:
 			prm.onEditor_change(self)
-	
+
 	def onPanelActivated(self):
 		self.updateEditor()
 		super().onPanelActivated()
-	
+
 	# called by TreeMultiCategorySettingsDialog.onKeyDown
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		if self.editorType is EditorType.TEXT:

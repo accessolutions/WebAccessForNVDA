@@ -47,77 +47,77 @@ def match(n, **criteria):
 
 
 class TestSameNode(unittest.TestCase):
-	
+
 	def test_allOnTheNode(self):
 		li = node(tag="li", id=None, className="toto active")
 		self.assertTrue(match(li, eq_tag=["li"], eq_className=["toto"]))
-	
+
 	def test_attributeMissingOnTheNode(self):
 		# The class being on an ancestor does not count
 		li = node(tag="li", id=None, className=None)
 		self.assertFalse(match(li, eq_tag=["li"], eq_className=["toto"]))
-	
+
 	def test_classesAreTokens(self):
 		li = node(tag="li", className="toto-titi")
 		self.assertFalse(match(li, eq_className=["toto"]))
 		self.assertTrue(match(li, in_className=["toto"]))
-	
+
 	def test_severalClassesAnd(self):
 		li = node(tag="li", className="a b")
 		self.assertTrue(match(li, **{"eq_className": ["a"], "eq_className#1": ["b"]}))
 		self.assertFalse(match(li, **{"eq_className": ["a"], "eq_className#1": ["c"]}))
-	
+
 	def test_alternativesOr(self):
 		self.assertTrue(match(node(tag="li"), eq_tag=["ul", "li"]))
-	
+
 	def test_negative(self):
 		li = node(tag="li", className="toto")
 		self.assertFalse(match(li, eq_tag=["li"], notEq_className=["toto"]))
 		self.assertTrue(match(li, eq_tag=["li"], notEq_className=["titi"]))
 		self.assertFalse(match(li, notIn_className=["to"]))
-	
+
 	def test_negativeOnMissingProperty(self):
 		self.assertTrue(match(node(tag="li"), notEq_src=["x"]))
 		self.assertFalse(match(node(tag="li"), eq_src=["x"]))
-	
+
 	def test_text(self):
 		li = node("Contact us", tag="li")
 		self.assertTrue(match(li, eq_tag=["li"], in_text="Contact"))
 		self.assertFalse(match(li, eq_tag=["li"], in_text="Home"))
-	
+
 	def test_prevText(self):
 		li = node(tag="li")
 		li.previousTextNode = SimpleNamespace(text="Price:")
 		self.assertTrue(match(li, in_prevText="Price"))
 		self.assertFalse(match(li, in_prevText="Total"))
 		self.assertFalse(match(node(tag="li"), in_prevText="Price"))
-	
+
 	def test_states(self):
 		self.assertTrue(match(node(tag="input", states={1, 2}), eq_states=[2]))
 		self.assertFalse(match(node(tag="input", states={1}), eq_states=[2]))
-	
+
 	def test_noCriteria(self):
 		self.assertTrue(match(node(tag="li")))
 
 
 class TestAnyClauses(unittest.TestCase):
-	
+
 	def test_mixedPositiveNegative(self):
 		clause = [("eq", "a"), ("notEq", "b")]  # a | !b
 		self.assertTrue(match(node(className="a b"), **{"any_className#0": clause}))
 		self.assertTrue(match(node(className="c"), **{"any_className#0": clause}))
 		self.assertFalse(match(node(className="b"), **{"any_className#0": clause}))
-	
+
 	def test_exactOrPartial(self):
 		clause = [("eq", "a"), ("in", "xy")]  # a | *xy*
 		self.assertTrue(match(node(className="axyz"), **{"any_className#0": clause}))
 		self.assertTrue(match(node(className="a"), **{"any_className#0": clause}))
 		self.assertFalse(match(node(className="b"), **{"any_className#0": clause}))
-	
+
 	def test_missingProperty(self):
 		self.assertTrue(match(node(), **{"any_src#0": [("notEq", "x"), ("eq", "y")]}))
 		self.assertFalse(match(node(), **{"any_src#0": [("eq", "x")]}))
-	
+
 	def test_fromExpression(self):
 		from webAccess.criteriaExpressions import buildSearchKwargs, parseExpression
 		criteria = buildSearchKwargs("className", parseExpression("(a & b) | (c & !d)", spaceIsAnd=True))

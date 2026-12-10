@@ -176,7 +176,7 @@ def getSummary(context, data):
 
 def supportsSimpleMode(context):
 	"""Whether the rule has at most one alternative (Criteria).
-	
+
 	The simple mode of the Rule editor summarizes this alternative, including
 	its gestures and properties overrides, if any.
 	"""
@@ -185,10 +185,10 @@ def supportsSimpleMode(context):
 
 
 class RuleEditorTreeContextualPanel(RuleAwarePanelBase, TreeContextualPanel):
-	
+
 	def getData(self):
 		return self.getRuleData()
-	
+
 	def confirmRuleTypeChange(self):
 		data = self.getRuleData()
 		if any(
@@ -212,7 +212,7 @@ Do you want to proceed?"""
 				if criteriaEditor.isDualNode(alternative):
 					criteriaEditor.convertToSingleNode(alternative)
 		return True
-	
+
 	def onRuleType_change(self):
 		prm = self.categoryParams
 		categoryClasses = tuple(nodeInfo.categoryClass for nodeInfo in self.Parent.Parent.categoryClasses)
@@ -470,15 +470,15 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		gbSizer = wx.GridBagSizer()
 		gbSizer.EmptyCellSize = (0, 0)
 		settingsSizer.Add(gbSizer, flag=wx.EXPAND, proportion=1)
-		
+
 		row = 0
 		# Translators: Label for a control in the Rule Editor
 		item = wx.StaticText(self, label=_("&Alternatives"))
 		gbSizer.Add(item, pos=(row, 0))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(row, 0))
-		
+
 		row += 1
 		listStartRow = row
 		listEndCol = 2
@@ -486,10 +486,10 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		item.Bind(wx.EVT_LISTBOX, self.onCriteriaSelected)
 		item.Bind(wx.EVT_CHAR_HOOK, self.onCriteriaListCharHook)
 		gbSizer.Add(item, pos=(row, 0), span=(6, 3), flag=wx.EXPAND)
-		
+
 		row += 6
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
-		
+
 		row += 1
 		item = wx.StaticText(self, label=ALTERNATIVES_MODE_LABEL)
 		gbSizer.Add(item, pos=(row, 0))
@@ -499,10 +499,10 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		)
 		item.Bind(wx.EVT_CHOICE, self.onAlternativesModeChoice)
 		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
-		
+
 		row += 1
 		# Translators: The label for a field on the Rule editor
 		item = wx.StaticText(self, label=_("Summar&y:"))
@@ -511,10 +511,10 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		item = self.summaryText = SummaryTextCtrl(self)
 		gbSizer.Add(item, pos=(row, 2), span=(2, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableRow(row + 1)
-		
+
 		row += 2
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
-		
+
 		row += 1
 		# Translators: The label for a field on the Rule editor
 		item = wx.StaticText(self, label=_("Technical n&otes:"))
@@ -523,29 +523,29 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		item = self.commentText = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH)
 		gbSizer.Add(item, pos=(row, 2), span=(2, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableRow(row + 1)
-		
+
 		row = listStartRow
 		col = listEndCol + 1
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, col))
-		
+
 		col += 1
 		# Translators: The label for a button on the Rule Editor dialog
 		item = self.newButton = wx.Button(self, label=_("&New..."))
 		item.Bind(wx.EVT_BUTTON, self.onNewCriteria)
 		gbSizer.Add(item, pos=(row, col))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, col))
-		
+
 		row += 1
 		# Translators: The label for a button on the Rule Editor dialog
 		item = self.editButton = wx.Button(self, label=_("&Edit..."))
 		item.Bind(wx.EVT_BUTTON, self.onEditCriteria)
 		gbSizer.Add(item, pos=(row, col))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, col))
-		
+
 		row += 1
 		# Translators: The label for a button on the Rule Editor dialog
 		item = self.deleteButton = wx.Button(self, label=_("&Delete"))
@@ -567,7 +567,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		)
 		self.alternativesModeChoice.Selection = tuple(AlternativesMode).index(mode)
 		self.updateCriteriaList(self.context.pop("AlternativesPanel.initialIndex", None))
-	
+
 	@guarded
 	def onAlternativesModeChoice(self, evt):
 		mode = tuple(AlternativesMode)[self.alternativesModeChoice.Selection]
@@ -632,7 +632,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 			ui.message(_("Criteria data copied to clipboard"))
 			return
 		wx.Bell()
-	
+
 	def pasteAlternative(self):
 		import api
 		data = api.getClipData()
@@ -682,7 +682,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 		elif key == "webAccess.criteria":
 			pass
 		elif key == "webAccess.selector":
-			data = {"selector": data} 
+			data = {"selector": data}
 		else:
 			wx.Bell()
 			return
@@ -690,7 +690,7 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 			wx.Bell()
 			return
 		self.onNewCriteria(pastedData=data)
-	
+
 	def onCriteriaChange(self, change: Change, index: int):
 		self.updateCriteriaList(index)
 		self.refreshParent(self.categoryParams.treeNode)
@@ -827,25 +827,25 @@ class AlternativesPanel(RuleEditorTreeContextualPanel):
 
 
 class GesturesPanel(GesturesPanelBase, RuleEditorTreeContextualPanel):
-	
+
 	def delete(self):
 		wx.Bell()
-	
+
 	def onGestureChange(self, change: Change, id: str):
 		super().onGestureChange(change, id)
 		prm = self.categoryParams
 		self.refreshParent(prm.treeNode)
-	
+
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.gesturesListBox.SetFocus()
 
 
 class PropertiesPanel(PropertiesPanelBase, RuleEditorTreeContextualPanel):
-	
+
 	# Called by SinglePropertyEditorPanelBase.initData
 	def initData_properties(self):
 		self.props = Properties(self.context, self.getData())
-	
+
 	# Overrides SingleFieldEditorMixin's
 	def onEditor_change(self):
 		super().onEditor_change()
@@ -866,14 +866,14 @@ class RuleTypeChildPanel(RuleEditorSingleFieldChildPanel):
 	def onEditor_change(self):
 		super().onEditor_change()
 		self.onRuleType_change()
-	
+
 	@guarded
 	def onEditor_choice(self, evt):
 		if self.confirmRuleTypeChange():
 			super().onEditor_choice(evt)
 		else:
 			self.updateEditor()
-	
+
 	def toggleFieldValue(self, previous: bool = False) -> None:
 		if self.confirmRuleTypeChange():
 			super().toggleFieldValue(previous=previous)
@@ -885,79 +885,79 @@ class AlternativeChildPanel(AlternativesPanel):
 		scale = self.scale
 		self.settingsSizer = gbSizer = wx.GridBagSizer()
 		gbSizer.EmptyCellSize = (0, 0)
-		
+
 		row = 0
 		# Translators: The label for a field on the Rule editor
 		item = wx.StaticText(self, label=_("Summar&y"))
 		gbSizer.Add(item, pos=(row, 0))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(row, 0))
-		
+
 		row += 1
 		summaryStartRow = row
 		item = self.summaryText = SummaryTextCtrl(self)
 		gbSizer.Add(item, pos=(row, 0), span=(5, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableRow(row + 4)
-		
+
 		row += 5
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
-		
+
 		row += 1
 		# Translators: The label for a field on the Rule editor
 		item = wx.StaticText(self, label=_("Technical n&otes"))
 		gbSizer.Add(item, pos=(row, 0))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(row, 0))
-		
+
 		row += 1
 		item = self.commentText = wx.TextCtrl(self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH)
 		gbSizer.Add(item, pos=(row, 0), flag=wx.EXPAND)
 		gbSizer.AddGrowableRow(row)
-		
+
 		self.makeSettings_buttons(gbSizer, summaryStartRow, 1)
-		
+
 		gbSizer.AddGrowableCol(0)
-	
+
 	def makeSettings_buttons(self, gbSizer, row, col, full=True):
 		scale = self.scale
 		startRow = row
-		
+
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_BUTTONS_HORIZONTAL, 0), pos=(row, col))
-		
+
 		col += 1
 		row += 2
 		# Translators: Edit criteria button label
 		item = self.editButton = wx.Button(self, label=_("&Edit..."))
 		item.Bind(wx.EVT_BUTTON, self.onEditCriteria)
 		gbSizer.Add(item, pos=(row, col))
-		
+
 		if full:
 			row += 1
 			gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, col))
-			
+
 			row += 1
 			# Translators: Delete criteria button label
 			item = self.deleteButton = wx.Button(self, label=_("&Delete"))
 			item.Bind(wx.EVT_BUTTON, self.onDeleteCriteria)
 			gbSizer.Add(item, pos=(row, col))
-		
+
 		# Keep natural visual ordering but set last in tab order
 		row = startRow
 		# Translators: New criteria button label
 		item = self.newButton = wx.Button(self, label=_("&New..."))
 		item.Bind(wx.EVT_BUTTON, self.onNewCriteria)
 		gbSizer.Add(item, pos=(row, col))
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, col))
 
-		
-	
+
+
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.editButton.SetFocus()
-	
+
 	def initData(self, context: Mapping[str, Any]) -> None:
 		super().initData(context)
 		data = self.getData()[self.getIndex()]
@@ -967,7 +967,7 @@ class AlternativeChildPanel(AlternativesPanel):
 	def initData_alternatives(self) -> None:
 		prm = self.categoryParams
 		self.criteriaIndex = prm.tree.getSelectionIndex()
-	
+
 	def updateData(self):
 		pass
 
@@ -995,19 +995,19 @@ class PropertyChildPanel(
 	RuleEditorSingleFieldChildPanel,
 	RuleEditorTreeContextualPanel
 ):
-	
+
 	def __init__(self, *args, prop: Property = None, **kwargs):
 		self.prop: Property = prop
 		super().__init__(*args, **kwargs)
-	
+
 	@classmethod
 	def getTreeNodeLabelForProp(cls, prop: Property) -> str:
 		return super().getTreeNodeLabel(prop.displayName, prop.value, prop.choices)
-	
+
 	# Called by SinglePropertyEditorPanelBase.initData
 	def initData_properties(self):
 		self.props = Properties(self.context, self.getData())
-	
+
 	# called by TreeMultiCategorySettingsDialog.onKeyDown
 	def delete(self):
 		self.prop_reset()
@@ -1017,12 +1017,12 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 
 	# Simple mode of the Rule editor, and Rule wizard
 	searchModeAvailable = False
-	
+
 	def makeSettings_buttons(self, vBoxSizer):
 		super().makeSettings_buttons(vBoxSizer)
 		scale = self.scale
 		hidable = self.hidable
-		
+
 		items = hidable["convertToDual"] = []
 		item = vBoxSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL))
 		items.append(item)
@@ -1033,20 +1033,20 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 		vBoxSizer.Add(item, flag=wx.EXPAND)
 		items.append(item)
 		item.Hide()
-		
+
 		vBoxSizer.AddSpacer(scale(guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL))
 		# Translators: The label for a button in the Rule Editor dialog
 		item = wx.Button(self, label=_("Add alternati&ves"))
 		item.Bind(wx.EVT_BUTTON, self.Parent.onAddAlternative)
 		vBoxSizer.Add(item, flag=wx.EXPAND)
-		
+
 		self.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
-	
+
 	def getData(self):
 		return self.getRuleData().setdefault(
 			"criteria", [{}]
 		)[0].setdefault("selector", {})
-	
+
 	def initData(self, context):
 		super().initData(context)
 		self.Freeze()
@@ -1058,7 +1058,7 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 				# even when hidden.
 				item.Enable(show)
 		self.Thaw()
-	
+
 	def onCharHook(self, evt):
 		keyCode = evt.GetKeyCode()
 		mods = evt.GetModifiers()
@@ -1066,11 +1066,11 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 			self.testCriteria()
 			return
 		evt.Skip()
-	
+
 	def onTestCriteria(self, evt):
 		# Bound to the test button by CriteriaPanel.makeSettings
 		self.testCriteria()
-	
+
 	def testCriteria(self):
 		if not self.isValid_forTest():
 			return
@@ -1078,19 +1078,19 @@ class SimpleSingleNodeCriteriaPanel(criteriaEditor.CriteriaPanel):
 		context["data"]["criteria"] = {"selector": self.getData()}
 		criteriaEditor.testCriteria(context, parent=self)
 		del context["data"]["criteria"]
-	
+
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.contextMacroDropDown.SetFocus()
 
 
 class SimpleSummaryCriteriaPanel(AlternativeChildPanel):
-	
+
 	def makeSettings_buttons(self, gbSizer, row, col):
 		super().makeSettings_buttons(gbSizer, row, col, full=False)
-	
+
 	def initData_alternatives(self) -> None:
 		self.criteriaIndex = 0
-	
+
 	def onCriteriaChange(self, change: Change, index: int):
 		parent = self.Parent
 		dlg = parent.Parent.Parent
@@ -1107,55 +1107,55 @@ class SimpleSummaryCriteriaPanel(AlternativeChildPanel):
 
 
 class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
-	
+
 	# Translators: The label for a category in the rule editor
 	title = _("Criteria")
-	
+
 	def makeSettings(self, settingsSizer):
 		item = self.singleNodePanel = SimpleSingleNodeCriteriaPanel(self)
 		settingsSizer.Add(item, flag=wx.EXPAND, proportion=1)
 		item.Hide()
-		
+
 		item = self.summaryPanel = SimpleSummaryCriteriaPanel(self)
 		settingsSizer.Add(item, flag=wx.EXPAND, proportion=1)
 		item.Hide()
-		
+
 		self.shownPanel = None
-	
+
 	def getData(self):
 		return self.getRuleData().get("criteria", [{}])[0]
-	
+
 	def initData(self, context):
 		super().initData(context)
 		for panel in (self.singleNodePanel, self.summaryPanel):
 			panel.initData(context)
 		self.switchToAppropriatePanel()
-	
+
 	def updateData(self):
 		self.shownPanel.updateData()
-	
+
 	def onAddAlternative(self, evt):
 		self.summaryPanel.onNewCriteria(evt)
-	
+
 	def onConvertToDualNode(self, evt):
 		self.summaryPanel.onEditCriteria(evt, convertToDualNode=True)
-	
+
 	def onPanelActivated(self):
 		super().onPanelActivated()
 		self.shownPanel.onPanelActivated()
-	
+
 	def isValid(self):
 		return self.shownPanel.isValid()
-	
+
 	def delete(self):
 		wx.Bell()
-	
+
 	def pasteAlternative(self):
 		self.summaryPanel.pasteAlternative()
-	
+
 	def spaceIsPressedOnTreeNode(self, withShift=False):
 		self.shownPanel.spaceIsPressedOnTreeNode(withShift=withShift)
-	
+
 	def switchToAppropriatePanel(self):
 		data = self.getData()
 		showSummary = (
@@ -1183,7 +1183,7 @@ class SimpleCriteriaPanel(RuleEditorTreeContextualPanel):
 
 
 class RuleEditorDialog(TreeMultiCategorySettingsDialog):
-	
+
 	INITIAL_SIZE = (750, 520)
 	categoryInitList = [
 		(GeneralPanel, 'getGeneralChildren'),
@@ -1281,10 +1281,10 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			)
 			for prop in props
 		)
-	
+
 	def getData(self):
 		return self.context["data"]["rule"]
-	
+
 	def initData(self, context: Mapping[str, Any]) -> None:
 		self.context = context
 		data = self.getData()
@@ -1368,7 +1368,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 				tree.SetFocus()
 			else:
 				self.currentCategory.SetFocus()
-	
+
 	def focusContainerControl(self, index: int):
 		try:
 			super().focusContainerControl(index)
@@ -1379,7 +1379,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 					child for child in cat.shownPanel.GetChildren()
 					if isinstance(child, wx.Control) and child.CanAcceptFocusFromKeyboard()
 				][index].SetFocus()
-	
+
 	def onCharHook(self, evt):
 		# Bound by TreeMultiCategorySettingsDialog.makeSettings
 		keyCode = evt.KeyCode
@@ -1421,7 +1421,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 				cat.pasteAlternative()
 				return
 		super().onCharHook(evt)
-	
+
 	def switchToFullEditor(self, updateData=True, criteriaIndex=None):
 		if not self.simpleMode:
 			wx.Bell()
@@ -1444,7 +1444,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			"criteriaIndex": criteriaIndex,
 		}
 		self.EndModal(wx.ID_MORE)
-	
+
 	def _validateAllPanels(self):
 		# Ensure all first level panels are loaded, hence validated.
 		# Panels already loaded must not be re-initialized, as this would discard
@@ -1455,7 +1455,7 @@ class RuleEditorDialog(TreeMultiCategorySettingsDialog):
 			if info.title not in self.catIdToInstanceMap:
 				self._getCategoryPanel(info)
 		super()._validateAllPanels()
-	
+
 	def _saveAllPanels(self):
 		super()._saveAllPanels()
 		saveRule(self.context, self.getData(), self)
@@ -1471,7 +1471,7 @@ def show(context, parent=None):
 	elif not data.get("rule"):
 		rule = context["rule"]
 		data["rule"] = rule.dump()
-	
+
 	def show(simpleMode):
 		return showContextualDialog(
 			RuleEditorDialog,
@@ -1479,7 +1479,7 @@ def show(context, parent=None):
 			parent,
 			simpleMode=simpleMode,
 		)
-	
+
 	simpleMode = getUiMode(UiMode.RULE_EDITOR, canPrefer=supportsSimpleMode(context)) == EditorMode.SIMPLE
 	res = show(simpleMode=simpleMode)
 	if res == wx.ID_MORE:

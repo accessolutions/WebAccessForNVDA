@@ -40,14 +40,14 @@ from .. import ContextualDialog, ListCtrlAutoWidth, showContextualDialog
 
 
 class Dialog(ContextualDialog):
-	
+
 	def __init__(self, parent):
 		super().__init__(
 			parent,
 			# Translators: The title of the Web Modules Manager dialog
 			title=_("Web Modules Manager"),
 			style=wx.DEFAULT_DIALOG_STYLE|wx.MAXIMIZE_BOX|wx.RESIZE_BORDER,
-		)		
+		)
 		scale = self.scale
 		mainSizer = wx.BoxSizer(wx.VERTICAL)
 		gbSizer = wx.GridBagSizer()
@@ -66,10 +66,10 @@ class Dialog(ContextualDialog):
 			label=_("Available Web Modules:"),
 		)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), (row, col))
-		
+
 		row += 1
 		item = self.modulesList = ListCtrlAutoWidth(self, style=wx.LC_REPORT)
 		# Translators: The label for a column of the web modules list
@@ -82,10 +82,10 @@ class Dialog(ContextualDialog):
 		gbSizer.Add(item, (row, col), span=(10, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableRow(row+9)
 		gbSizer.AddGrowableCol(col)
-		
+
 		col += 1
 		gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), (row, col))
-		
+
 		col += 1
 		item = self.moduleCreateButton = wx.Button(
 			self,
@@ -94,10 +94,10 @@ class Dialog(ContextualDialog):
 		)
 		item.Bind(wx.EVT_BUTTON, self.onModuleCreate)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
-		
+
 		row += 1
 		# Translators: The label for a button in the Web Modules Manager dialog
 		item = self.moduleEditButton = wx.Button(self, label=_("&Edit..."))
@@ -107,7 +107,7 @@ class Dialog(ContextualDialog):
 
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
-		
+
 		row += 1
 		# Translators: The label for a button in the Web Modules Manager dialog
 		item = self.rulesManagerButton = wx.Button(self, label=_("Manage &rules..."))
@@ -117,7 +117,7 @@ class Dialog(ContextualDialog):
 
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
-		
+
 		row += 1
 		# Translators: The label for a button in the Web Modules Manager dialog
 		item = self.profilesManagerButton = wx.Button(self, label=_("Manage embedded &profiles..."))
@@ -127,7 +127,7 @@ class Dialog(ContextualDialog):
 
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), (row, col))
-		
+
 		row += 1
 		item = self.moduleDeleteButton = wx.Button(
 			self,
@@ -148,12 +148,12 @@ class Dialog(ContextualDialog):
 		self.SetSizer(mainSizer)
 		self.CentreOnScreen()
 		self.modulesList.SetFocus()
-	
+
 	def initData(self, context):
 		super().initData(context)
 		module = context["webModule"] if "webModule" in context else None
 		self.refreshModulesList(selectItem=module)
-	
+
 	@guarded
 	def onCharHook(self, evt):
 		keycode = evt.GetKeyCode()
@@ -175,7 +175,7 @@ class Dialog(ContextualDialog):
 			self.onProfilesManager(None)
 			return
 		evt.Skip()
-	
+
 	def _refreshContextWebModule(self):
 		focus = self.context.get("focusObject")
 		ti = getattr(focus, "treeInterceptor", None)
@@ -193,7 +193,7 @@ class Dialog(ContextualDialog):
 		if show(context, self):
 			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
-	
+
 	@guarded
 	def onModuleDelete(self, evt=None):
 		index = self.modulesList.GetFirstSelected()
@@ -205,7 +205,7 @@ class Dialog(ContextualDialog):
 		if delete(webModule=webModule):
 			self._refreshContextWebModule()
 			self.refreshModulesList()
-	
+
 	@guarded
 	def onModuleEdit(self, evt=None):
 		index = self.modulesList.GetFirstSelected()
@@ -220,11 +220,11 @@ class Dialog(ContextualDialog):
 		if show(context, self):
 			self._refreshContextWebModule()
 			self.refreshModulesList(selectItem=context["webModule"])
-	
+
 	@guarded
 	def onModulesListItemSelected(self, evt):
 		self.refreshButtons()
-	
+
 	@guarded
 	def onProfilesManager(self, evt=None):
 		index = self.modulesList.GetFirstSelected()
@@ -252,7 +252,7 @@ class Dialog(ContextualDialog):
 			context.pop("result", None)
 		from ..rule.manager import show
 		show(context, self)
-	
+
 	def refreshButtons(self):
 		index = self.modulesList.GetFirstSelected()
 		hasSelection = index >= 0
@@ -260,7 +260,7 @@ class Dialog(ContextualDialog):
 		self.rulesManagerButton.Enable(hasSelection)
 		self.profilesManagerButton.Enable(hasSelection)
 		self.moduleDeleteButton.Enable(hasSelection)
-	
+
 	def refreshModulesList(self, selectIndex: int = None, selectItem: "WebModule" = None):
 		ctrl = self.modulesList
 		ctrl.DeleteAllItems()

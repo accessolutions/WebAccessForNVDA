@@ -55,18 +55,18 @@ def rule(*selectors):
 
 
 class TestParse(unittest.TestCase):
-	
+
 	def test_empty(self):
 		self.assertEqual(parseContextExpression(None), ())
 		self.assertEqual(parseContextExpression(""), ())
-	
+
 	def test_terms(self):
 		# Standard precedence: "&" binds tighter than "|"
 		self.assertEqual(
 			parseContextExpression("(A | B) & !C"),
 			(ContextTerm(("A", "B")), ContextTerm(("C",), negated=True)),
 		)
-	
+
 	def test_negatedGroup(self):
 		self.assertEqual(
 			parseContextExpression("  (A|B)  &  !( C | D) "),
@@ -76,39 +76,39 @@ class TestParse(unittest.TestCase):
 				ContextTerm(("D",), negated=True),
 			),
 		)
-	
+
 	def test_distributed(self):
 		# A | (B & C) == (A | B) & (A | C)
 		self.assertEqual(
 			parseContextExpression("A | B & C"),
 			(ContextTerm(("A", "B")), ContextTerm(("A", "C"))),
 		)
-	
+
 	def test_notSupported(self):
 		for expr in ("A | !B", "!(A & B)", "!A | !B"):
 			with self.assertRaises(ContextNotSupported, msg=expr):
 				parseContextExpression(expr)
-	
+
 	def test_syntaxError(self):
 		with self.assertRaises(ExpressionSyntaxError):
 			parseContextExpression("(A | B")
-	
+
 	def test_namesWithSpaces(self):
 		self.assertEqual(parseContextExpression("Main menu"), (ContextTerm(("Main menu",)),))
-	
+
 	def test_namesAreNotPartial(self):
 		self.assertEqual(parseContextExpression("Menu*"), (ContextTerm(("Menu*",)),))
-	
+
 	def test_escapedNames(self):
 		self.assertEqual(parseContextExpression(r"Menu \(main\)"), (ContextTerm(("Menu (main)",)),))
-	
+
 	def test_format(self):
 		self.assertEqual(formatContextExpression(parseContextExpression("(A|B)&!C")), "(A | B) & !C")
-	
+
 	def test_iterNames(self):
 		self.assertEqual(list(iterContextNames("A | B & !C & A")), ["A", "B", "C", "A"])
 		self.assertEqual(list(iterContextNames("(A")), [])
-	
+
 	def test_evaluate(self):
 		found = {"Home", "Popup"}
 		for expr, expected in (
@@ -227,24 +227,24 @@ class TestCycles(unittest.TestCase):
 
 
 class TestCyclePathIfSaved(unittest.TestCase):
-	
+
 	RULES = {
 		"A": rule({"contextParent": "B"}),
 		"B": rule({}),
 	}
-	
+
 	def test_newCycle(self):
 		self.assertEqual(
 			findCyclePathIfSaved(self.RULES, "B", rule({"contextPageType": "A"})),
 			["B", "A", "B"],
 		)
-	
+
 	def test_selfReference(self):
 		self.assertEqual(findCyclePathIfSaved(self.RULES, "C", rule({"contextParent": "C"})), ["C", "C"])
-	
+
 	def test_noCycle(self):
 		self.assertIsNone(findCyclePathIfSaved(self.RULES, "C", rule({"contextParent": "A"})))
-	
+
 	def test_renamedRuleNoLongerReferred(self):
 		# "B" renamed "Z": "A" still refers to "B", hence no cycle
 		self.assertIsNone(findCyclePathIfSaved(self.RULES, "Z", rule({"contextParent": "A"}), oldName="B"))
@@ -255,7 +255,7 @@ class TestCyclePathIfSaved(unittest.TestCase):
 
 
 class TestSubModuleReferences(unittest.TestCase):
-	
+
 	def test_dependents(self):
 		rules = {
 			"Z1": {"name": "Z1", "type": "zone", "properties": {"subModule": "Sub"}, "criteria": [{}]},

@@ -125,10 +125,10 @@ class WebModule(baseObject.ScriptableObject):
 
 	API_VERSION = version.parse("0.12")
 	"""The version of the Python API offered to custom WebModules.
-	
+
 	Bump the minor version upon each addition, so that custom WebModules can declare
 	the version they rely on, and are cleanly refused by older versions of this add-on.
-	
+
 	0.8: Introduces configuration profiles.
 	0.9: Introduces `Rule.alternativesMode` (see `ruleHandler.alternatives.AlternativesMode`).
 	0.10: Alternatives (Criteria) overrides & disabled gestures:
@@ -142,7 +142,7 @@ class WebModule(baseObject.ScriptableObject):
 	"""
 	MIN_API_VERSION = version.parse("0.7")
 	"""The oldest version still supported by custom WebModules.
-	
+
 	Raise only upon a breaking change of the API.
 	"""
 
@@ -249,7 +249,7 @@ class WebModule(baseObject.ScriptableObject):
 
 	def equals(self, obj):
 		"""Check if `obj` represents an instance of the same `WebModule`.
-		
+
 		This cannot be achieved by implementing the usual `__eq__` method
 		because `baseObjects.AutoPropertyObject.__new__` requires it to
 		operate on identity as it stores the instance as key in a `WeakKeyDictionnary`
@@ -393,7 +393,7 @@ class WebModule(baseObject.ScriptableObject):
 
 	def getWritableLayer(self) -> WebModuleDataLayer:
 		"""Retreive the lowest writable layer of this WebModule
-		
+
 		See also: `webModuleHandler.getEditableWebModule`
 		"""
 		for layer in reversed(self.layers):

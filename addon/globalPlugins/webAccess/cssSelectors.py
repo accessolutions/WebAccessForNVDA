@@ -776,7 +776,7 @@ def _generateSelector(
 
 def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> str:
 	"""Generate a CSS selector designating the given element.
-	
+
 	`unique`:
 	 - `True`: The selector designates this very element, adding `:nth-of-type()` when
 	   needed to distinguish it from similar siblings, and starting from the closest
@@ -785,7 +785,7 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 	   the same path), eg. all the items of a list.
 	`ancestor`: If specified, the selector is relative to this ancestor (eg. for use
 	   along with a "Parent element" criterion), and only designates elements within it.
-	
+
 	The selector is then shortened, by dropping its leading steps while it still
 	designates the same elements.
 	"""
@@ -794,7 +794,7 @@ def generateSelector(node: Any, ancestor: Any = None, unique: bool = True) -> st
 
 def suggestSelectors(node: Any, maxAncestors: int = 5) -> list[str]:
 	"""Selectors suggested for the given node, from the most to the least specific.
-	
+
 	For the element at the given node (or its closest element ancestor): A selector
 	designating this very element, then one designating similar elements. Then, a
 	selector designating each of its closest ancestors.
@@ -810,11 +810,11 @@ def suggestSelectors(node: Any, maxAncestors: int = 5) -> list[str]:
 		if idValue:
 			idCounts[idValue] = idCounts.get(idValue, 0) + 1
 	suggestions = []
-	
+
 	def add(selector):
 		if selector and selector not in suggestions:
 			suggestions.append(selector)
-	
+
 	add(_generateSelector(element, idCounts=idCounts))
 	add(_generateSelector(element, unique=False, idCounts=idCounts))
 	ancestor = getElementParent(element)

@@ -70,10 +70,10 @@ DISABLE_ACTION_LABEL = pgettext("webAccess.action", "Disable (let the key reach 
 
 
 class GestureBindingDialog(wx.Dialog, ScalingMixin):
-	
+
 	MIN_SIZE = (500, 150) # Min height required to show the OK, Cancel, Apply buttons
 	INITIAL_SIZE = MIN_SIZE
-	
+
 	def __init__(self, parent: wx.Window):
 		super().__init__(
 			parent,
@@ -82,17 +82,17 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			title=_("Input Gesture"),
 		)
 		self.buildGui()
-	
+
 	def ShowModal(self):
 		self.gestureInput.SetFocus()
 		return super().ShowModal()
-	
+
 	def buildGui(self):
 		scale = self.scale
 		vSizer = wx.BoxSizer(wx.VERTICAL)
 		gbSizer = wx.GridBagSizer()
 		vSizer.Add(gbSizer, flag=wx.ALL | wx.EXPAND, border=guiHelper.BORDER_FOR_DIALOGS, proportion=1)
-		
+
 		row = 0
 		# Translators: The label for a field on the Gesture Binding dialog
 		item = wx.StaticText(self, label=_("Gesture: "))
@@ -121,36 +121,36 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		item = self.scopeChoice = wx.Choice(self)
 		item.Bind(wx.EVT_CHOICE, self.onScopeChoice)
 		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
-		
+
 		gbSizer.AddGrowableCol(2)
-		
+
 		vSizer.Add(
 			self.CreateSeparatedButtonSizer(wx.OK | wx.CANCEL),
 			flag=wx.EXPAND | wx.TOP | wx.DOWN | wx.RIGHT,
 			border=scale(guiHelper.BORDER_FOR_DIALOGS)
 		)
-		
+
 		# Bind late as the CreateSeparatedButtonSizer makes focus flicker
 		self.gestureInput.Bind(wx.EVT_KILL_FOCUS, self.onGestureInput_killFocus)
-		
+
 		self.Bind(wx.EVT_BUTTON, self.onOk, id=wx.ID_OK)
 		self.Bind(wx.EVT_BUTTON, self.onCancel, id=wx.ID_CANCEL)
-		
+
 		self.SetSizer(vSizer)
 		self.SetMinSize(scale(*self.MIN_SIZE))
 		self.SetSize(scale(*self.INITIAL_SIZE))
 		self.Fit()
 		self.CenterOnScreen()
-	
+
 	def getData(self) -> Mapping[str, str]:
 		return self.context["data"].setdefault("gestureBinding", {})
-	
+
 	def initData(self, context: Mapping[str, Any]):
 		self.context = context
 		data = self.getData()
 		data["oldId"] = data["newId"] = data.pop("gestureIdentifier", None)
 		self.updateGestureInput()
-		
+
 		# Translators: A prompt for selection in the action list on the Input Gesture dialog
 		actions = data["actions"] = {None: _("Select an action")}
 		mgr = context["webModule"].ruleManager
@@ -162,38 +162,38 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 			actions[action] = f"*{action}"
 		self.actionChoice.AppendItems(tuple(actions.values()))
 		self.actionChoice.Selection = tuple(actions.keys()).index(action)
-		
+
 		scope = data.setdefault("scope", GestureScope.NORMAL.value)
 		self.scopeChoice.AppendItems(tuple(SCOPE_LABELS.values()))
 		self.scopeChoice.Selection = tuple(SCOPE_LABELS.keys()).index(scope)
 		self.scopeChoice.Enable(action != DISABLE_ACTION)
-	
+
 	@guarded
 	def onActionChoice(self, evt):
 		data = self.getData()
 		action = data["action"] = tuple(data["actions"].keys())[evt.Selection]
 		self.scopeChoice.Enable(action != DISABLE_ACTION)
 		evt.Skip()
-	
+
 	@guarded
 	def onScopeChoice(self, evt):
 		data = self.getData()
 		data["scope"] = tuple(SCOPE_LABELS.keys())[evt.Selection]
 		evt.Skip()
-	
+
 	@guarded
 	def onGestureInput_setFocus(self, evt):
 		# Translators: The prompt to enter a gesture on the Input Gesture dialog
 		evt.EventObject.Value = _("Type now the desired key combination")
 		inputCore.manager._captureFunc = self._captureFunc
 		evt.Skip()
-	
+
 	@guarded
 	def onGestureInput_killFocus(self, evt):
 		inputCore.manager._captureFunc = None
 		self.updateGestureInput()
 		evt.Skip()
-	
+
 	@guarded
 	def onOk(self, evt):
 		data = self.getData()
@@ -258,11 +258,11 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		gestures.update({k : tmp[k] for k in sorted(tmp)})
 		data["index"] = tuple(gestures.keys()).index(newId)
 		self.EndModal(wx.ID_OK)
-	
+
 	@guarded
 	def onCancel(self, evt):
 		self.EndModal(wx.ID_CANCEL)
-	
+
 	def updateGestureInput(self):
 		data = self.getData()
 		ctrl = self.gestureInput
@@ -273,7 +273,7 @@ class GestureBindingDialog(wx.Dialog, ScalingMixin):
 		else:
 			# Translators: Displayed when no gesture as been entered on the Input Gesture dialog
 			ctrl.Value = _("None")
-	
+
 	@logException
 	def _captureFunc(self, gesture):
 		# Called on the input thread: Defer any UI work to the main thread.

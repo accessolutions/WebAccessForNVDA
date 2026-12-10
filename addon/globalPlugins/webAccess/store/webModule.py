@@ -61,7 +61,7 @@ import json
 
 def invalidatesAlternatives(method):
 	"""Decorate a `WebModuleStore` method modifying the underlying stores.
-	
+
 	The index used by `WebModuleStore.alternatives` is reset once the method returns or raises.
 	"""
 	@wraps(method)
@@ -427,7 +427,7 @@ class WebModuleStore(DispatchStore):
 
 	def _getAlternatives(self):
 		"""Store refs from the last full scan, indexed by key ref, scanning only if needed.
-		
+
 		A new scan occurs on each call to `catalog` and after each modification made through
 		this store.
 		"""

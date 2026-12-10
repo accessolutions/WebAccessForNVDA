@@ -51,16 +51,16 @@ scheduler = None
 
 
 class WebAppScheduler(threading.Thread):
-	
+
 	lastTreeInterceptor = None
-	
+
 	def __init__(self):
 		super().__init__()
 		self.daemon = True
 		self.queue = queue.Queue()
 		global scheduler
 		scheduler = self
-		
+
 	def run(self):
 		self.stop = False
 		while not self.stop:
@@ -85,13 +85,13 @@ class WebAppScheduler(threading.Thread):
 
 	def send(self, **kwargs):
 		self.queue.put(kwargs)
-		
+
 	def event_stop(self):
 		self.stop = True
-		
+
 	def event_timeout(self):
 		profiles.onTimeout()
-	
+
 	def fakeNext(self = None):
 		return True
 
@@ -169,7 +169,7 @@ class WebAppScheduler(threading.Thread):
 		if not isinstance(focus, WebAccessObject):
 			return
 		webModule = focus.webAccess.webModule
-	
+
 		if webModule is not None:
 			scheduler.send(
 				eventName="webModule",

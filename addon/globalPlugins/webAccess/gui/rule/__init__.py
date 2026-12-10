@@ -48,10 +48,10 @@ def createMissingSubModule(
 		parent: wx.Window
 	) -> bool:
 	"""Create the missing SubModule from Rule or Criteria data
-	
+
 	If a SubModule is specified in the provided data, it is looked-up in the catalog.
 	If it is missing from the catalog, the user is prompted for creating it.
-	
+
 	This function returns:
 	 - `None` if no creation was necessary or if the user declined the prompt.
 	 - `False` if the user canceled the prompt or if the creation failed or has been canceled.
@@ -200,7 +200,7 @@ Do you want to proceed anyway?
 			parent=parent,
 		) != wx.YES:
 			raise ValidationError()  # Cancels closing of the dialog
-	
+
 	# Remove gesture bindings and properties not supported for the selected Rule Type.
 	# This needs to be done here rather than
 	#  - upon changing the Rule Type for easier non-destructive cycle-through

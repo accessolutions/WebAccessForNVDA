@@ -219,7 +219,7 @@ def computeRelativePath(node1, node2):
 	log.info(f"node1: {node1}, node2: {node2}")
 	if node1 is node2:
 		return ""
-	
+
 	# Determine common ancestor
 	ancestors = []
 	node = node1
@@ -235,7 +235,7 @@ def computeRelativePath(node1, node2):
 	else:
 		raise ValueError("These nodes do not belong to the same document tree.")
 	del ancestors
-	
+
 	if ancestor is node1:
 		# Compute path from ancestor node1 to deepest node2
 		path = ""
@@ -259,7 +259,7 @@ def computeRelativePath(node1, node2):
 				break
 			parent = parent.parent
 		return path
-		
+
 	# Compute path from node1 to first common ancestor child
 	path1 = ""
 	ancestorChild1 = node1
@@ -270,7 +270,7 @@ def computeRelativePath(node1, node2):
 		ancestorChild1 = parent
 		path1 += "u"
 		parent = parent.parent
-	
+
 	# Compute path from first common ancestor child to node2
 	path2 = ""
 	ancestorChild2 = child = node2
@@ -281,7 +281,7 @@ def computeRelativePath(node1, node2):
 		path2 = "d" + ("r" * index) + path2
 		child = parent
 		parent = parent.parent
-	
+
 	# Chain path1 to path2
 	children = ancestor.children
 	index1 = children.index(ancestorChild1)
@@ -332,7 +332,7 @@ outputWindowHandle = None
 
 
 class InspectorOutputOverlay(ScriptableObject):
-	
+
 	def event_gainFocus(self):
 		global messageOnGainFocus
 		super().event_gainFocus()
@@ -340,7 +340,7 @@ class InspectorOutputOverlay(ScriptableObject):
 			speech.cancelSpeech()
 			ui.message(messageOnGainFocus)
 			messageOnGainFocus = None
-	
+
 	@script(gestures=(
 			"kb:backspace",
 			"kb:alt+downarrow",
@@ -353,7 +353,7 @@ class InspectorOutputOverlay(ScriptableObject):
 class InspectorDialog(ScalingMixin, wx.Dialog):
 
 	_instance = None
-	
+
 	@classmethod
 	def getInstance(cls, parent):
 		# Overriding __new__ instead does not seem supported:
@@ -381,7 +381,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		self.node = None
 		self.lastNonTextLineNum = None
 		self.showAncestors = False
-		
+
 		scale = self.scale
 		sizer = wx.BoxSizer(wx.VERTICAL)
 		item = self.output = wx.TextCtrl(
@@ -399,7 +399,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		self.SetSizerAndFit(sizer)
 		self.CenterOnScreen()
 		self.Bind(wx.EVT_CLOSE, self.onClose)
-	
+
 	def ancestor(self):
 		if not self.showAncestors:
 			wx.Bell()
@@ -413,20 +413,20 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 				output.SetInsertionPoint(output.XYToPosition(0, lineNum + 1))
 				return
 		wx.Bell()
-	
+
 	def back(self):
 		history = self.history
 		if not history:
 			wx.Bell()
 			return
 		self.inspect(*history.pop(), back=True)
-	
+
 	def backToMark(self):
 		if marked is None:
 			wx.Bell()
 			return
 		self.inspect(*marked)
-	
+
 	def caret(self):
 		mgr = self.mgr
 		if mgr is None or not mgr.isReady:
@@ -436,7 +436,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		if not getResultNames(node, mgr.mainNode, mgr.identifier):
 			node = node.parent
 		self.inspect(node)
-	
+
 	def clear(self):
 		self.history.clear()
 		self.identifier = None
@@ -445,7 +445,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		self.root = None
 		self.output.Clear()
 		self.lastNonTextLineNum = None
-	
+
 	def copyRelativePath(self):
 		if self.node is None:
 			wx.Bell()
@@ -479,7 +479,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		if api.copyToClip(path):
 			# A message from the Inspector dialog
 			self.message(_("Relative path copied to clipboard"))
-	
+
 	def copyCssSelector(self, relativeToMarked=False):
 		"""Copy to the clipboard a CSS selector designating the inspected element.
 
@@ -536,14 +536,14 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 				output.SetInsertionPoint(output.XYToPosition(0, lineNum))
 				return
 		wx.Bell()
-	
+
 	def first(self):
 		history = self.history
 		if not history:
 			wx.Bell()
 			return
 		self.inspect(*history[0])
-	
+
 	def initial(self, char):
 		output = self.output
 		lineNums = tuple(range(output.PositionToXY(output.GetLastPosition())[2] + 1))
@@ -559,7 +559,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 				speech.speakMessage(line)
 				return
 		wx.Bell()
-	
+
 	def inspect(self, node, root=None, identifier=None, back=False):
 		showAncestors = self.showAncestors
 		output = self.output
@@ -611,7 +611,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			focus = api.getFocusObject()
 			braille.handler.handleUpdate(focus)
 			vision.handler.handleUpdate(focus, property="value")
-	
+
 	def mark(self):
 		if self.node is None:
 			wx.Bell()
@@ -622,14 +622,14 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			# Translators: A message from the Inspector dialog
 			_(f"Node marked. Press F10 while inspecting another one to compute their relative path."),
 		)
-	
+
 	def message(self, message):
 		global messageOnGainFocus
 		if api.getFocusObject().role == controlTypes.Role.MENUITEM:
 			messageOnGainFocus = message
 		else:
 			ui.message(message)
-	
+
 	def moveTo(self):
 		node = self.node
 		if node is None or self.IsModal():
@@ -652,13 +652,13 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		)
 		self.Close()
 		self.Destroy()
-	
+
 	def onClose(self, evt):
 		global outputWindowHandle
 		self.clear()
 		outputWindowHandle = None
 		evt.Skip()
-	
+
 	def onContextMenu(self, evt=None):
 		if self.node is None:
 			evt.Skip()
@@ -783,7 +783,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 		menu.Bind(wx.EVT_MENU, lambda evt: self.paste(), item)
 		self.output.PopupMenu(menu)
 		menu.Destroy()
-	
+
 	def onKeyDown(self, evt):
 		keyCode = evt.GetKeyCode()
 		mods = evt.GetModifiers()
@@ -865,20 +865,20 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			self.initial(char)
 			return
 		evt.Skip()
-	
+
 	def paste(self):
 		text = api.getClipData()
 		if not self.walk(text):
 			# Translators: An error message from the Inspector dialog
 			self.message(_("Unable to walk this path"))
-	
+
 	def refresh(self):
 		node = self.node
 		if node is None or not node.isReady():
 			wx.Bell()
 			return
 		self.inspect(refresh(node, self.root, self.mgr.mainNode), back=True)
-	
+
 	def switchView(self):
 		showAncestors = self.showAncestors = not self.showAncestors
 		setUiModeLastUsed(
@@ -892,7 +892,7 @@ class InspectorDialog(ScalingMixin, wx.Dialog):
 			# Translators: A message from the Inspector dialog
 			self.message(_("Show current element"))
 		self.inspect(self.node, self.root, self.identifier)
-	
+
 	def walk(self, path):
 		node = self.node
 		if node is None:

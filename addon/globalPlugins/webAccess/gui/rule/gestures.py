@@ -164,9 +164,9 @@ def getGesturesSummary(
 
 class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	"""ABC for Gestures panels
-	
+
 	Sub-classes must implement the method `getData` (inherited from `ContextualSettingsPanel`).
-	
+
 	Known sub-classes:
 	 - `criteriaEditor.GesturesPanel`
 	 - `ruleEditor.GesturesPanel`
@@ -174,20 +174,20 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 
 	# Use translation from NVDA core
 	title = translate("Input Gestures")
-	
+
 	# Translators: Displayed when the selected rule type doesn't support input gestures
 	descriptionIfNoneSupported = _("The selected Rule Type does not support Input Gestures.")
-	
+
 	def __init__(self, *args, **kwargs):
 		self.hideable: Mapping[str, Sequence[wx.Window]] = {}
 		super().__init__(*args, **kwargs)
-	
+
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		gbSizer = wx.GridBagSizer()
 		gbSizer.EmptyCellSize = (0, 0)
 		settingsSizer.Add(gbSizer, flag=wx.EXPAND, proportion=1)
-		
+
 		row = 0
 		col = 0
 		items = self.hideable["IfNotSupported"] = []
@@ -195,18 +195,18 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		item.Hide()
 		items.append(item)
 		gbSizer.Add(item, pos=(row, 0), span=(1, 3), flag=wx.EXPAND)
-		
+
 		row += 1
 		items = self.hideable["IfSupported"] = []
 		# Translators: The label for a list on the Rule Editor dialog
 		item = wx.StaticText(self, label=_("&Gestures"))
 		items.append(item)
 		gbSizer.Add(item, pos=(row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		item = gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_VERTICAL), pos=(row, 0))
 		items.append(item)
-		
+
 		row += 1
 		item = self.gesturesListBox = wx.ListBox(self, size=scale(-1, 100))
 		item.Bind(wx.EVT_LISTBOX, self.onGesturesListBox)
@@ -214,50 +214,50 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 		gbSizer.Add(item, pos=(row, col), span=(6, 1), flag=wx.EXPAND)
 		gbSizer.AddGrowableCol(col)
 		gbSizer.AddGrowableRow(row + 5)
-		
+
 		col += 1
 		item = gbSizer.Add(scale(guiHelper.SPACE_BETWEEN_ASSOCIATED_CONTROL_HORIZONTAL, 0), pos=(row, col))
 		items.append(item)
-		
+
 		col += 1
 		# Translators: The label for a button in the Rule Editor dialog
 		item = self.addButton = wx.Button(self, label=_("&New..."))
 		item.Bind(wx.EVT_BUTTON, self.onAddGesture)
 		items.append(item)
 		gbSizer.Add(item, pos=(row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		item = gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL), pos=(row, col))
 		items.append(item)
-		
+
 		row += 1
 		# Translators: The label for a button in the Rule Editor dialog
 		item = self.editButton = wx.Button(self, label=_("&Edit..."))
 		item.Bind(wx.EVT_BUTTON, self.onEditGesture)
 		items.append(item)
 		gbSizer.Add(item, pos=(row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		item = gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_BUTTONS_VERTICAL), pos=(row, col))
 		items.append(item)
-		
+
 		row += 1
 		# Translators: The label for a button in the Rule Editor dialog
 		item = self.deleteButton = wx.Button(self, label=_("&Delete"))
 		item.Bind(wx.EVT_BUTTON, self.onDeleteGesture)
 		items.append(item)
 		gbSizer.Add(item, pos=(row, col), flag=wx.EXPAND)
-	
+
 	def initData(self, context: Mapping[str, Any]) -> None:
 		super().initData(context)
 		data = self.getData()
 		self.gesturesMap = data.setdefault("gestures", {})
 		self.updateGesturesListBox()
-	
+
 	def updateData(self):
 		# Nothing to update: This panel writes directly into the data map.
 		pass
-	
+
 	def getSelectedGesture(self):
 		index = self.gesturesListBox.Selection
 		return self.gesturesListBox.GetClientData(index)[0] if index > -1 else None
@@ -325,10 +325,10 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 			self.onGestureChange(Change.UPDATE, id)
 		del data["gestureBinding"]
 		del data["gestures"]
-	
+
 	def onGestureChange(self, change: Change, id: str):
 		self.updateGesturesListBox(selectId=id, focus=True)
-	
+
 	def updateGesturesListBox(self, selectId: str = None, focus: bool = False):
 		mgr = self.getRuleManager()
 		if selectId is None:
@@ -361,7 +361,7 @@ class GesturesPanelBase(RuleAwarePanelBase, metaclass=guiHelper.SIPABCMeta):
 	@guarded
 	def onGesturesListBox(self, evt):
 		self.updateButtons()
-	
+
 	@guarded
 	def onPanelActivated(self):
 		super().onPanelActivated()

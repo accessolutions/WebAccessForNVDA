@@ -507,12 +507,12 @@ class NodeManager(baseObject.AutoPropertyObject):
 			return self.searchOffset(info._startOffset)
 		except Exception:
 			return None
-	
+
 	def getControlIdToPosition(self):
 		if not self.isReady:
 			return {}
 		map: Mapping[tuple[int, int], tuple[int, int]] = {}
-		
+
 		def walk(node):
 			# Format nodes only inherit the controlIdentifier of their parent
 			# control: considering them would both overwrite the recorded span
@@ -528,7 +528,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 					log.debugWarning(f"ControlId double: {controlId} at {prev} and {span}")
 			for child in node.children:
 				walk(child)
-		
+
 		walk(self.mainNode)
 		return {key: startOffset for key, (startOffset, endOffset) in map.items()}
 
@@ -640,7 +640,7 @@ class NodeField(TrackedObject):
 	@property
 	def previousTextNode(self):
 		return self._previousTextNode and self._previousTextNode()
-	
+
 	@property
 	def url(self):
 		if self.role != controlTypes.Role.DOCUMENT:
@@ -664,7 +664,7 @@ class NodeField(TrackedObject):
 			except Exception:
 				url = None
 		return url
-	
+
 	def isReady(self):
 		return self.nodeManager and self.nodeManager.isReady
 

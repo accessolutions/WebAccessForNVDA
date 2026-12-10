@@ -94,7 +94,7 @@ def merge_popular_structures(list_of_dicts):
 
 def get_popular_values(alternatives: List[Dict[str, Any]]) -> Dict[str, Any]:
 	"""Compute the most frequent values for each property from a provided list of alternative configurations.
-	
+
 	When a property isn't present in an alternative, its value defaults to defined common defaults.
 
 	Args:
@@ -272,7 +272,7 @@ def process_rules(
 
 def convert(data: dict):
 	"""Convert in-place the provided data from the 0.6 format to the 0.8 format.
-	
+
 	Update the format version and process the rules.
 
 	Args:
@@ -307,7 +307,7 @@ def convert(data: dict):
 		data["WebModule"]["comment"] = comment + "Migration report from 0.6 to 0.8:\n" + "\n".join(log_msgs)
 		if __name__ == "__main__":
 			print('\n'.join(log_msgs))
-	
+
 	recoverFrom_0_8_to_0_9(data)
 
 
@@ -329,7 +329,7 @@ def recoverFrom_0_8_to_0_9(data):
 		"customValue": "",
 		"mutation": None,
 	}
-	
+
 	def normalize(key, value):
 		# Text properties: `None` and empty string are interchangeable
 		if value is None and DEFAULTS.get(key) == "":
@@ -358,7 +358,7 @@ def recoverFrom_0_8_to_0_9(data):
 			# explicitly define every property: A falsy value differing from the Rule level
 			# value (eg. "No action" while most of the alternatives have one) is meaningful.
 			process(crit, ruleMap.new_child(crit.get("properties", {})), keepFalsyOverrides=True)
-	
+
 	data["formatVersion"] = "0.9-dev"
 
 
@@ -375,7 +375,7 @@ def process_file(file: str) -> None:
 
 def main():
 	"""Load, convert, and save JSON data from a file.
-	
+
 	The input file is read, converted, and the result is written to the same file.
 	"""
 	path = args.path

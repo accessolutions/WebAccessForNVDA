@@ -56,7 +56,7 @@ addonHandler.initTranslation()
 class Page(wx.adv.WizardPageSimple, ContextualSettingsPanel):
 
 	wizardPageHeaderDescription = None
-		
+
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		if self.wizardPageHeaderDescription:
@@ -69,7 +69,7 @@ class Page(wx.adv.WizardPageSimple, ContextualSettingsPanel):
 
 
 class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
-	
+
 	def makeSettings(self, settingsSizer):
 		scale = self.scale
 		gbSizer = wx.GridBagSizer()
@@ -86,7 +86,7 @@ class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
 			choices=list(ruleTypes.ruleTypeLabels.values())
 		)
 		gbSizer.Add(item, (row, col), flag=wx.EXPAND)
-		
+
 		row += 1
 		gbSizer.Add(scale(0, guiHelper.SPACE_BETWEEN_VERTICAL_DIALOG_ITEMS), pos=(row, 0))
 
@@ -97,25 +97,25 @@ class GeneralPanel(RuleAwarePanelBase, ContextualSettingsPanel):
 		item = self.ruleName = wx.TextCtrl(self)
 		gbSizer.Add(item, pos=(row, 2), flag=wx.EXPAND)
 		return row
-	
+
 	getData = RuleAwarePanelBase.getRuleData
-	
+
 	def initData(self, context):
 		super().initData(context)
 		data = self.getData()
 		self.ruleType.SetSelection(tuple(ruleTypes.ruleTypeLabels.keys()).index(self.getRuleType()))
 		self.ruleName.ChangeValue(data.get("name", ""))
-	
+
 	def updateData(self):
 		data = self.getData()
 		data["type"] = tuple(ruleTypes.ruleTypeLabels.keys())[self.ruleType.Selection]
 		data["name"] = self.ruleName.Value
-	
+
 	isValid = editor.GeneralPanel.isValid
-	
+
 
 class GeneralPage(Page, GeneralPanel):
-	
+
 	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
 		"First, choose a type and name for the Rule."
@@ -126,16 +126,16 @@ class GeneralPage(Page, GeneralPanel):
 
 
 class CriteriaPageBase(Page, SimpleSingleNodeCriteriaPanel):
-	
+
 	def makeSettings_buttons(self, vBoxSizer):
 		super(SimpleSingleNodeCriteriaPanel, self).makeSettings_buttons(vBoxSizer)
-	
+
 	def initData(self, context):
 		super(SimpleSingleNodeCriteriaPanel, self).initData(context)
 
 
 class ContextPage(CriteriaPageBase):
-	
+
 	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
 		"Choose the criteria evaluation context."
@@ -144,22 +144,22 @@ class ContextPage(CriteriaPageBase):
 		"\n\n"
 		"If unsure, keep the default \"General\" choice."
 	)
-	
+
 	def makeSettings_others(self, gbSizer, row):
 		return row
-	
+
 	def initData_others(self, context):
 		pass
-	
+
 	def updateData_others(self):
 		pass
-	
+
 	def isValid_others(self):
 		return True
 
 
 class CriteriaPage(CriteriaPageBase):
-	
+
 	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
 		"Choose search criteria."
@@ -171,7 +171,7 @@ class CriteriaPage(CriteriaPageBase):
 		"\n\n"
 		"Press F5 to test these criteria. Once satisfied with the result, press Enter or click Next."
 	)
-	
+
 	def GetNext(self):
 		page = super().GetNext()
 		# First called before initData
@@ -180,29 +180,29 @@ class CriteriaPage(CriteriaPageBase):
 			# Skip the Gestures page
 			page = page.GetNext()
 		return page
-	
+
 	def makeSettings_context(self, gbSizer, row):
 		return None
-	
+
 	def initData_context(self, context):
 		pass
-	
+
 	def updateData_context(self):
 		pass
-	
+
 	def isValid_context(self):
 		return True
 
 
 class GesturesPage(Page, GesturesPanelBase):
-	
+
 	# Translators: The description for a page of the Rule wizard
 	wizardPageHeaderDescription = _(
 		"You may associate an input gesture with an action on the result found."
 		"\n\n"
 		"Eg. define a keyboard shortcut to move to the desired location."
 	)
-	
+
 	def GetNext(self):
 		page = super().GetNext()
 		# First called before initData
@@ -211,12 +211,12 @@ class GesturesPage(Page, GesturesPanelBase):
 			# Skip the Properties page
 			return None
 		return page
-	
+
 	getData = RuleAwarePanelBase.getRuleData
 
 
 class PropertiesPage(Page, PropertiesPanelBase):
-	
+
 	def GetPrev(self):
 		page = super().GetPrev()
 		# First called before initData
@@ -225,14 +225,14 @@ class PropertiesPage(Page, PropertiesPanelBase):
 			# Skip the Gestures page
 			page = page.GetPrev()
 		return page
-	
+
 	def getData(self):
 		return self.context["data"]["rule"]["properties"]
-	
+
 	def initData_properties(self):
 		self.context["data"]["rule"].setdefault("properties", {})
 		self.props = Properties(self.context, self.getData())
-	
+
 	def onListCtrl_charHook(self, evt):
 		# For some reason, when the focus is on the ListCtrl, the return key
 		# does not seem to validate the wizard page. This does not happen when
@@ -246,9 +246,9 @@ class PropertiesPage(Page, PropertiesPanelBase):
 
 
 class Wizard(wx.adv.Wizard, ScalingMixin):
-	
+
 	pageClasses = (GeneralPage, ContextPage, CriteriaPage, GesturesPage, PropertiesPage)
-	
+
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		self.finishing = False
@@ -262,17 +262,17 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		self.Bind(wx.EVT_CHAR_HOOK, self.onCharHook)
 		self.Bind(wx.adv.EVT_WIZARD_PAGE_CHANGED, self.onPageChanged)
 		self.SetLayoutAdaptationMode(wx.DIALOG_ADAPTATION_MODE_ENABLED)
-		
+
 		# wxPython uses a non conventionnal French translation for this button.
 		btn = wx.FindWindowById(wx.ID_BACKWARD, self)
 		if btn.Label == "< &Retour":
 			# Avoid removing another proper translation in a language WebAccess itself
 			# would not be translated to.
 			btn.SetLabel("< &Précédent")
-	
+
 	def getData(self):
 		return self.context["data"]["rule"]
-	
+
 	def initData(self, context):
 		self.context = context
 		data = context.setdefault("data", {})
@@ -286,7 +286,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 			title = _("Rule Edit Wizard")
 			data["rule"] = context["rule"].dump()
 		self.SetTitle(title)
-	
+
 	def forward(self):
 		btn = wx.FindWindowById(wx.ID_FORWARD, self)
 		if not btn:
@@ -295,7 +295,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		cmdEvt = wx.CommandEvent(wx.wxEVT_COMMAND_BUTTON_CLICKED, wx.ID_FORWARD)
 		cmdEvt.SetEventObject(btn)
 		wx.PostEvent(self, cmdEvt)
-	
+
 	@guarded
 	def onBackOrNext(self, evt):
 		# Vetoing EVT_WIZARD_PAGE_CHANGING for the last page, or EVT_WIZARD_FINISHED,
@@ -320,7 +320,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		if not (page.GetNext() or self.save()):
 			return
 		evt.Skip()
-	
+
 	@guarded
 	def onCharHook(self, evt):
 		keycode = evt.GetKeyCode()
@@ -336,7 +336,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 			self.forward()
 			return
 		evt.Skip()
-	
+
 	@guarded
 	def onPageChanged(self, evt):
 		page = evt.Page
@@ -355,7 +355,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		# NVDA does not announce the new description on panel change, as if there was no new focus event
 		api.processPendingEvents()
 		speech.speakMessage(page.wizardPageHeaderDescription)
-	
+
 	@guarded
 	def save(self):
 		try:
@@ -366,7 +366,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 			notifyError()
 			return False
 		return True
-	
+
 	@guarded
 	def switchToEditor(self):
 		self.CurrentPage.updateData()
@@ -375,7 +375,7 @@ class Wizard(wx.adv.Wizard, ScalingMixin):
 		self.Hide()
 		returnCode = wx.ID_OK if editor.show(context, self) else wx.ID_CANCEL
 		self.EndModal(returnCode)  # RunWizard called ShowModal
-	
+
 	def testCriteria(self):
 		self.CurrentPage.updateData()
 		context = self.context
