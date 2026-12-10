@@ -1,9 +1,9 @@
 {
     "editor.accessibilitySupport": "on",
-    "flake8.args": [
-        "--config=flake8.ini"
-    ],
-    "flake8.importStrategy": "fromEnvironment",
+    "ruff.importStrategy": "fromEnvironment",
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
     "python.autoComplete.extraPaths": [
         "../nvda/source",
         "../nvda/miscDeps/python"

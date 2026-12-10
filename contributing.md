@@ -68,6 +68,8 @@ Most IDEs can also use `.venv` as the interpreter for the project.
 #### Code checks
 
 The checks of `.pre-commit-config.yaml` are run with [prek](https://prek.j178.dev/).
+They include linting and formatting with [ruff](https://docs.astral.sh/ruff/),
+configured in `pyproject.toml` with the same rules as NVDA.
 Install them as a Git hook, so that they run on each commit:
 
 ```sh

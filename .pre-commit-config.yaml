@@ -49,6 +49,23 @@ repos:
     # Lint GitHub Actions workflow files.
     - id: actionlint
 
+- repo: https://github.com/asottile/add-trailing-comma
+  rev: v4.0.0
+  hooks:
+    # Ruff preserves the one item per line layout of iterables and arguments when they end with a
+    # trailing comma: add it where it is missing.
+    - id: add-trailing-comma
+
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  # Same version as in pyproject.toml
+  rev: v0.16.3
+  hooks:
+    - id: ruff
+      name: lint with ruff
+      args: [--fix]
+    - id: ruff-format
+      name: format with ruff
+
 - repo: https://github.com/astral-sh/uv-pre-commit
   rev: 0.13.13
   hooks:

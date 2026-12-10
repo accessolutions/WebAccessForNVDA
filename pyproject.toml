@@ -13,6 +13,60 @@ package = false
 # Same revision as NVDA
 configobj = { git = "https://github.com/DiffSK/configobj", rev = "9c8a0a80c767bf8a3d6493ed01df6c351bddca42" }
 
+[tool.ruff]
+# Same rules as NVDA core
+line-length = 110
+# Python version of the minimum supported NVDA release (2024.1)
+target-version = "py311"
+
+builtins = [
+	# translation lookup
+	"_",
+	"ngettext",
+	"pgettext",
+	"npgettext",
+]
+
+include = [
+	"*.py",
+	"*.pyi",
+	"sconstruct",
+]
+
+extend-exclude = [
+	".claude",
+	# Vendored third-party code
+	"./addon/globalPlugins/webAccess/lib",
+]
+
+[tool.ruff.format]
+indent-style = "tab"
+line-ending = "lf"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint]
+extend-select = ["TID251"]
+ignore = [
+	# indentation contains tabs
+	"W191",
+	# lower snake case module names, we use lowerCamelCase instead
+	"N999",
+	# Linux executable warning
+	"EXE001",
+	"EXE002",
+]
+logger-objects = ["logHandler.log"]
+
+[tool.ruff.lint.per-file-ignores]
+# SCons injects its built-ins in sconstruct
+"sconstruct" = ["F821"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"winsound.PlaySound".msg = "PlaySound uses winmm, which is deprecated in favor of the Windows core audio APIs."
+"pickle".msg = "Pickle is an unsafe format and should never be used."
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
@@ -22,5 +76,6 @@ dev = [
     "markdown==3.8.1",
     "prek>=0.6.1",
     "pytest>=9.2.0",
+    "ruff==0.16.3",
     "scons==4.5.2",
 ]

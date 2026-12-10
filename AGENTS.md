@@ -77,7 +77,8 @@ Python version of the targeted NVDA releases.
 
 ## Code
 
-- Code, comments and identifiers in English. Indent with tabs (see `flake8.ini`).
+- Code, comments and identifiers in English. Indent with tabs. Lint and format with
+  ruff (configured in `pyproject.toml`, run by prek).
 - Do not over-comment: comment only what the code cannot say (the why, a non-obvious constraint).
 - Translatable strings:
   - Wrap them with `_()` before formatting: `_("Found {count} results").format(count=n)`, never
