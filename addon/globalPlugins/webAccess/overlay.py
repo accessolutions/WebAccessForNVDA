@@ -869,7 +869,7 @@ class WebAccessBmdti(browseMode.BrowseModeDocumentTreeInterceptor):
 			zone
 			and direction == "up"
 			and isinstance(pos, textInfos.offsets.OffsetsTextInfo)
-			and pos._startOffset == pos._endOffset == zone.endOffset
+			and pos._startOffset == pos._endOffset == zone.result.endOffset
 		):
 			pos = pos.copy()
 			pos.move(textInfos.UNIT_CHARACTER, -1)
