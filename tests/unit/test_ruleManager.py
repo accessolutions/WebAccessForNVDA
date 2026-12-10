@@ -889,3 +889,38 @@ def test_previousZoneOfSubModuleWithHomonym(ruleHandler, makeSubModulePage, monk
 	page.mgr.zone = parentMain.zone
 	result = page.mgr._getIncrementalResult(page.FakeInfo(80), previous=True, types=("zone",))
 	assert result.rule.ruleManager is child.ruleManager
+
+
+@pytest.mark.parametrize(
+	("fromChild", "caret", "previous", "expected"),
+	[
+		(False, 40, False, ("ChildButton", "b3")),
+		(False, 95, True, ("ChildButton", "b3")),
+		(True, 40, False, ("ChildButton", "b3")),
+		(True, 60, True, ("Button", "b2")),
+	],
+	ids=["nextIntoSubModule", "previousIntoSubModule", "nextFromSubModule", "previousOutOfSubModule"],
+)
+def test_zoneRestrictionIncludesSubModules(
+	ruleHandler,
+	makeSubModulePage,
+	monkeypatch,
+	fromChild,
+	caret,
+	previous,
+	expected,
+):
+	parentRules = {**PARENT_RULES, "Body": ruleData("Body", "#body", ruleType="zone")}
+	page = makeSubModulePage(parentRules)
+	(child,) = page.mgr.subModules.all()
+	(body,) = page.mgr.getResultsByName("Body")
+	page.mgr.zone = body.zone
+	mgr = child.ruleManager if fromChild else page.mgr
+	result = mgr._getIncrementalResult(
+		page.FakeInfo(caret),
+		previous=previous,
+		types=("marker",),
+		respectZone=True,
+		honourSkip=False,
+	)
+	assert (result.name, result.node.id) == expected

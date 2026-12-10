@@ -967,7 +967,8 @@ class RuleManager(ScriptableObject):
 				zone = result.zone
 				if not zone.containsTextInfo(caret):
 					skippedZones.append(zone)
-		results = self.getResults() if respectZone and self.zone else self.rootRuleManager.getAllResults()
+		# Including SubModules, also when restricted to the current zone (filtered below)
+		results = self.rootRuleManager.getAllResults()
 		caretOffset = caret._startOffset
 		# Results starting at the same offset are sorted widest first: Those after (or
 		# before) the last one moved to, if still at the caret, come next (or previous).
