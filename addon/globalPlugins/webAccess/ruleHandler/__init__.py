@@ -154,6 +154,8 @@ class RuleManager(ScriptableObject):
 		self.lastAutoMoveto = None
 		self.lastAutoMovetoTime = 0
 		self.lastMoveto = None
+		self._lastMovetoKey = None
+		"""Identifies the last Result moved to (see `Result._getNavigationKey`), on the root."""
 		self.timerCheckAutoAction = None
 		self._zone: Zone = None
 		self.subModules: SubModules = SubModules(self)
@@ -966,7 +968,22 @@ class RuleManager(ScriptableObject):
 				if not zone.containsTextInfo(caret):
 					skippedZones.append(zone)
 		results = self.getResults() if respectZone and self.zone else self.rootRuleManager.getAllResults()
-		for result in reversed(results) if previous else results:
+		caretOffset = caret._startOffset
+		# Results starting at the same offset are sorted widest first: Those after (or
+		# before) the last one moved to, if still at the caret, come next (or previous).
+		currentIndex = None
+		lastKey = self.rootRuleManager._lastMovetoKey
+		if relative and lastKey is not None and lastKey[-1] == caretOffset:
+			currentIndex = next(
+				(
+					index
+					for index, result in enumerate(results)
+					if result.startOffset == caretOffset and result._getNavigationKey() == lastKey
+				),
+				None,
+			)
+		indexedResults = list(enumerate(results))
+		for index, result in reversed(indexedResults) if previous else indexedResults:
 			rule = result.rule
 			if types and rule.type not in types:
 				continue
@@ -980,8 +997,13 @@ class RuleManager(ScriptableObject):
 					continue
 			if (
 				not relative
-				or (not previous and caret._startOffset < result.startOffset)
-				or (previous and caret._startOffset > result.startOffset)
+				or (not previous and caretOffset < result.startOffset)
+				or (previous and caretOffset > result.startOffset)
+				or (
+					currentIndex is not None
+					and caretOffset == result.startOffset
+					and (index < currentIndex if previous else index > currentIndex)
+				)
 			) and (
 				not (respectZone or (previous and relative))
 				or not self.zone
@@ -1679,9 +1701,15 @@ class Result(ScriptableObject):
 		winUser.setCursorPos(x, y)
 		mouseHandler.executeMouseMoveEvent(x, y)
 
+	def _getNavigationKey(self):
+		"""Identifies this Result across updates, ending with its start offset."""
+		rule = self.rule
+		return (weakref.ref(rule.ruleManager), rule.layer, rule.name, self.index, self.startOffset)
+
 	def moveto(self):
 		rule = self.rule
 		rule.ruleManager.lastMoveto = rule.name
+		rule.ruleManager.rootRuleManager._lastMovetoKey = self._getNavigationKey()
 		info = self.getTextInfo()
 		info.collapse()
 		self.ti.selection = info

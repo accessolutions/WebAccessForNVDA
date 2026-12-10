@@ -507,6 +507,39 @@ def test_quickNavSame(ruleHandler, nav, monkeypatch):
 	assert nav.messages == ["No previous result"]
 
 
+def navigateThrough(ruleHandler, page, nav, monkeypatch, steps):
+	"""Quick navigate from the start, the caret following each move as in NVDA."""
+
+	def script_moveto(self, gesture, fromQuickNav=False, fromSpeak=False):
+		nav.moves.append(self.node.id)
+		self.moveto()
+
+	monkeypatch.setattr(ruleHandler.Result, "script_moveto", script_moveto)
+	monkeypatch.setattr(ruleHandler, "html", DummyObj(getCaretInfo=lambda: page.ti.selection.copy()))
+	for previous in steps:
+		assert page.mgr.quickNav(previous=previous, cycle=False) is True
+
+
+@pytest.mark.parametrize(
+	("steps", "expected"),
+	[
+		((False, False, False), ["main", "b1", "b2"]),
+		((False, False, True), ["main", "b1", "main"]),
+		((False, False, False, True, True), ["main", "b1", "b2", "b1", "main"]),
+	],
+	ids=["next", "nextThenPrevious", "backAndForth"],
+)
+def test_quickNavResultsAtSameOffset(ruleHandler, nav, monkeypatch, steps, expected):
+	# The zone and its first marker both start at offset 20
+	rules = {
+		"Main": ruleData("Main", "#main", ruleType="zone"),
+		"Button": ruleData("Button", "#main button", multiple=True),
+	}
+	page = Page(ruleHandler, buildDocument(), {"user": rules}, caret=0)
+	navigateThrough(ruleHandler, page, nav, monkeypatch, steps)
+	assert nav.moves == expected
+
+
 # Results at a position
 
 
