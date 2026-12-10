@@ -119,6 +119,14 @@ class TestRecoverChain:
 			recovery.recover(data)
 		assert data == before
 
+	@pytest.mark.parametrize("formatVersion", ["garbage", "", "0.x", 0.18, ["0.18"]])
+	def test_invalidFormatRefused(self, recovery, formatVersion):
+		data = {"formatVersion": formatVersion, "Rules": {"R": {"type": "marker"}}}
+		before = copy.deepcopy(data)
+		with pytest.raises(recovery.InvalidFormatVersion, match="Invalid format version"):
+			recovery.recover(data)
+		assert data == before
+
 	def test_newerFormatIsInvalidVersion(self, recovery):
 		from webAccess.lib.packaging import version
 

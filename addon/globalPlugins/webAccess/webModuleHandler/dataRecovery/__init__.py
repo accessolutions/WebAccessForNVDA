@@ -41,12 +41,22 @@ class NewerFormatVersion(version.InvalidVersion):
 	pass
 
 
+class InvalidFormatVersion(version.InvalidVersion):
+	pass
+
+
 def recover(data):
 	formatVersion = data.get("formatVersion")
 	# Ensure compatibility with data files prior to format versioning
 	if formatVersion is None:
 		formatVersion = ""
 		recoverFromLegacyTo_0_1(data)
+	elif not isinstance(formatVersion, str) or not isinstance(
+		version.parse(formatVersion),
+		version.Version,
+	):
+		# Would be taken for a legacy version, older than any other
+		raise InvalidFormatVersion(f"Invalid format version: {formatVersion!r}")
 	formatVersion = version.parse(formatVersion)
 	if formatVersion < version.parse("0.2"):
 		recoverFrom_0_1_to_0_2(data)
