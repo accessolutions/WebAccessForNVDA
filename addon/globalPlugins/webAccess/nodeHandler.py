@@ -195,6 +195,9 @@ class NodeManager(baseObject.AutoPropertyObject):
 					data = chr(int(data))
 				except ValueError:
 					data = '\ufffd'
+				else:
+					if '\ud800' <= data <= '\udfff':
+						self._textHasSurrogates = True
 				self._CharacterDataHandler(data)
 			return
 		elif tagName == 'control':
@@ -222,6 +225,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 				offset=self.fieldOffset,
 				nodeManager=self
 			)
+			self._textParts = []
+			self._textHasSurrogates = False
 		else:
 			raise ValueError("Unknown tag name: %s" % tagName)
 		self.currentParentNode = node
@@ -233,6 +238,13 @@ class NodeManager(baseObject.AutoPropertyObject):
 		if tagName == 'unich':
 			pass
 		elif tagName in ("control", "text"):
+			if tagName == "text" and self._textParts:
+				text = "".join(self._textParts)
+				if self._textHasSurrogates:
+					# Characters outside the BMP come as one `unich` per UTF-16 code unit.
+					text = text.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+				self.currentParentNode.text = text
+			self._textParts = None
 			parent = self.currentParentNode.parent
 			if parent is not None:
 				parent.size += self.currentParentNode.size
@@ -244,10 +256,10 @@ class NodeManager(baseObject.AutoPropertyObject):
 		TRACE("_CharacterDataHandler(data={})".format(data))
 		p = self.currentParentNode
 		if not hasattr(p, "format"):
-			raise
+			raise ValueError("Character data outside of a text field")
 		size = len(data)
 		p.size += size
-		p.text = data
+		self._textParts.append(data)
 		self.fieldOffset += size
 		self.lastTextNode = p
 
@@ -265,6 +277,8 @@ class NodeManager(baseObject.AutoPropertyObject):
 		self.fieldOffset = 0
 		self.lastTextNode = None
 		self._parsedMainNode = None
+		self._textParts = None
+		self._textHasSurrogates = False
 		# trace[:] = []
 		try:
 			parser.Parse(XMLText.encode('utf-8'))
@@ -273,6 +287,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			self._parsedMainNode = None
 			self.currentParentNode = None
 			self.lastTextNode = None
+			self._textParts = None
 
 	def afficheNode(self, node, level=0):
 		if node is None:
