@@ -503,12 +503,9 @@ def parseLegacyContextExpression(text: str | None) -> Node | None:
 
 def _migrate(text: str | None, legacy: Node | None, **parseKwargs) -> str | None:
 	if legacy is None:
-		if text and text.strip():
-			try:
-				parseExpression(text, **parseKwargs)
-			except ExpressionSyntaxError:
-				return ""
-		return None
+		# Ignored by the legacy interpretation (operators or wildcards only): Clear it rather
+		# than let it become a constraint, or be rejected.
+		return "" if text and text.strip() else None
 	try:
 		current = parseExpression(text, **parseKwargs)
 	except ExpressionSyntaxError:

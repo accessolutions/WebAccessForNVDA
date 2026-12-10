@@ -344,10 +344,6 @@ class TestLegacy:
 		legacy = parseLegacyContextExpression("!A | B & C")
 		assert legacy == And((Not(Or((Value("A"), Value("B")))), Value("C")))
 
-	@pytest.mark.xfail(
-		strict=True,
-		reason="Legacy no-op '*' of an integer field kept, then rejected by int() at search time",
-	)
 	@pytest.mark.parametrize("text", ["*", "! *", "**"])
 	def test_integerFieldWildcardOnlyCleared(self, text):
 		# Ignored by the legacy interpretation (no constraint), the field must be cleared
