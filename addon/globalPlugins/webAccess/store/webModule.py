@@ -37,6 +37,7 @@ import sys
 import config
 import globalVars
 from logHandler import log
+import NVDAState
 
 from ..lib.packaging import version
 from ..webModuleHandler import (
@@ -183,6 +184,8 @@ class WebModuleJsonFileDataStore(Store):
 
 	def supports(self, operation, **kwargs):
 		if operation in ["create", "delete", "mask", "update"]:
+			if not NVDAState.shouldWriteToDisk():
+				return False
 			if self.basePath == globalVars.appArgs.configPath:
 				return not config.conf["webAccess"]["disableUserConfig"]
 			return config.conf["webAccess"]["devMode"]
@@ -234,7 +237,7 @@ class WebModuleStore(DispatchStore):
 			name="userConfig", basePath=globalVars.appArgs.configPath
 		)
 		stores.append(store)
-		if config.conf["development"]["enableScratchpadDir"]:
+		if not globalVars.appArgs.secure and config.conf["development"]["enableScratchpadDir"]:
 			store = self.scratchpadStore = WebModuleJsonFileDataStore(
 				name="scratchpad", basePath=config.getScratchpadDir()
 			)

@@ -44,6 +44,7 @@ import config
 import controlTypes
 import globalVars
 from logHandler import log
+import NVDAState
 import scriptHandler
 import speech
 import ui
@@ -97,6 +98,8 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 		return "<WebModuleDataLayer (name={!r}, storeRef={!r}>".format(self.name, self.storeRef)
 
 	def _get_readOnly(self):
+		if not NVDAState.shouldWriteToDisk():
+			return True
 		storeRef = self.storeRef
 		if storeRef is not None:
 			if not (isinstance(storeRef, tuple) and len(storeRef) > 1):

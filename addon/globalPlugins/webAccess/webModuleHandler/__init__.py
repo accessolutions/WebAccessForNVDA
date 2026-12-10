@@ -37,6 +37,7 @@ import globalVars
 import gui
 from addonHandler.packaging import addDirsToPythonPackagePath
 from logHandler import log
+import NVDAState
 import ui
 
 from .dataRecovery import NewerFormatVersion
@@ -377,7 +378,9 @@ def getEditableWebModule(webModule, layerName=None, prompt=True):
 	Returns `None` if the current configuration does not allow editing the specified WebModule.
 	"""
 	try:
-		if layerName is not None:
+		if not NVDAState.shouldWriteToDisk():
+			webModule = None
+		elif layerName is not None:
 			if not webModule.getLayer(layerName).readOnly:
 				return webModule
 			webModule = _getEditableScratchpadWebModule(webModule, layerName=layerName, prompt=prompt)
