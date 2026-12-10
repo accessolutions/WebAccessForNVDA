@@ -453,6 +453,12 @@ def test_managerSearchNodeRootsAndExclude(doc):
 	assert mgr.searchNode(roots=[doc.li4, doc.p], exclude=[doc.p], eq_tag=["li", "p"]) == [doc.li4]
 
 
+@pytest.mark.parametrize(("limit", "expected"), [(1, ["li3"]), (2, ["li3", "li4"]), (3, ["li3", "li4", "p"])])
+def test_managerSearchNodeLimitAcrossRoots(doc, limit, expected):
+	result = doc.mgr.searchNode(roots=[doc.ul, doc.p], eq_tag=["li", "p"], limit=limit)
+	assert result == [getattr(doc, name) for name in expected]
+
+
 # Relative paths
 
 

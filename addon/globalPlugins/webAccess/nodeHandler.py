@@ -476,7 +476,7 @@ class NodeManager(baseObject.AutoPropertyObject):
 			return []
 		return self.mainNode.searchString(text)
 
-	def searchNode(self, roots=None, exclude=None, **kwargs):
+	def searchNode(self, roots=None, exclude=None, limit=None, **kwargs):
 		if not self.isReady:
 			return []
 		# t = logTimeStart()
@@ -486,7 +486,12 @@ class NodeManager(baseObject.AutoPropertyObject):
 		for node in roots or (self.mainNode,):
 			if exclude and node in exclude:
 				continue
-			r += node.searchNode(exclude=exclude, **kwargs)
+			found = node.searchNode(exclude=exclude, limit=limit, **kwargs)
+			r += found
+			if limit is not None:
+				limit -= len(found)
+				if limit <= 0:
+					break
 		# logTime(u"search %d node %s " % (_count, kwargs), t)
 		return r
 
