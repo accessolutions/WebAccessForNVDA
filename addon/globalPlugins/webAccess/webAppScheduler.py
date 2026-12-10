@@ -35,10 +35,10 @@ import time
 
 import api
 import wx
+from logHandler import log
 
 from . import profiles
 from .overlay import WebAccessBmdti, WebAccessObject
-from .webAppLib import *
 
 TRACE = lambda *args, **kwargs: None  # @UnusedVariable
 # TRACE = log.info

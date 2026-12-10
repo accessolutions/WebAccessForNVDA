@@ -210,6 +210,7 @@ def loadNodeHandler(stubs):
 		},
 	)
 	stubs.add("treeInterceptorHandler", {"runningTable": set()})
+	stubs.add("speech")
 	stubs.add("ui")
 	stubs.add("winUser")
 	stubs.add("garbageHandler", {"TrackedObject": object})

@@ -52,6 +52,7 @@ except ImportError:
 	VBuf_getTextInRange = NVDAHelper.VBuf_getTextInRange
 from collections.abc import Mapping
 
+import speech
 import textInfos
 import treeInterceptorHandler
 import ui
@@ -60,7 +61,7 @@ from garbageHandler import TrackedObject
 
 from .nodeMatching import matchesOnSameNode, stepClauseOnPath
 from .utils import tryInt
-from .webAppLib import *
+from .webAppLib import playWebAccessSound
 
 TRACE = lambda *args, **kwargs: None
 # TRACE = log.info
