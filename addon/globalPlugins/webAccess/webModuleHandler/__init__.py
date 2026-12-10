@@ -52,7 +52,13 @@ _catalog = None
 _webModules = None
 
 
+def canDelete(webModule) -> bool:
+	return store is not None and store.canDelete(webModule)
+
+
 def delete(webModule, prompt=True):
+	if not canDelete(webModule):
+		raise PermissionError(f"Deletion not allowed: {webModule!r}")
 	if prompt:
 		from ..gui.webModule import promptDelete
 

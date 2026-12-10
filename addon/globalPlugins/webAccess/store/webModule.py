@@ -327,18 +327,32 @@ class WebModuleStore(DispatchStore):
 
 	@invalidatesAlternatives
 	def delete(self, item, layerName=None, ref=None, **kwargs):
-		if layerName is not None:
-			layer = item.getLayer(layerName, raiseIfMissing=True)
-		else:
-			for candidateName in ("user", "scratchpad", "addon"):
-				layer = item.getLayer(candidateName)
-				if layer is not None:
-					break
-			else:
-				raise LookupError("No data layer candidate for deletion")
+		layer = self._getLayerToDelete(item, layerName)
 		if ref is not None and layer.storeRef != ref:
 			raise ValueError(f"References mismatch: {layer.storeRef=!r} != {ref!r}")
 		ref = layer.storeRef
+		self._checkDelete(ref)
+		super().delete(layer, ref=ref, **kwargs)
+
+	def canDelete(self, item, layerName=None) -> bool:
+		"""Whether `delete` would be allowed, eg. to offer it to the user."""
+		try:
+			self._checkDelete(self._getLayerToDelete(item, layerName).storeRef)
+		except (LookupError, PermissionError):
+			return False
+		return True
+
+	@staticmethod
+	def _getLayerToDelete(item, layerName):
+		if layerName is not None:
+			return item.getLayer(layerName, raiseIfMissing=True)
+		for candidateName in ("user", "scratchpad", "addon"):
+			layer = item.getLayer(candidateName)
+			if layer is not None:
+				return layer
+		raise LookupError("No data layer candidate for deletion")
+
+	def _checkDelete(self, ref):
 		if self._isUserConfig(ref):
 			if config.conf["webAccess"]["disableUserConfig"]:
 				raise PermissionError("UserConfig is disabled")
@@ -347,7 +361,6 @@ class WebModuleStore(DispatchStore):
 		# Web modules provided by add-ons are read-only, even in Developer Mode.
 		if not self.supports("delete", ref=ref):
 			raise PermissionError(f"Deletion not supported: ref={ref!r}")
-		super().delete(layer, ref=ref, **kwargs)
 
 	def get(self, ref):
 		keyRef = self._getKeyRef(ref)

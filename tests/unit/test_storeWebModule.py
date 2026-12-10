@@ -738,6 +738,37 @@ def test_store_deleteAddonLayerRefused(store, env, writeInAddons):
 	assert path.exists()
 
 
+@pytest.mark.parametrize(
+	("files", "conf", "expected"),
+	[
+		(("user",), {}, True),
+		(("user",), {"disableUserConfig": True}, False),
+		(("scratchpad",), {}, False),
+		(("scratchpad",), {"devMode": True}, True),
+		(("addon",), {"devMode": True, "writeInAddons": True}, False),
+		(("addon", "user"), {}, True),
+	],
+	ids=["user", "userConfigDisabled", "scratchpad", "scratchpadInDevMode", "addon", "userOverAddon"],
+)
+def test_store_canDeleteMatchesDelete(store, env, files, conf, expected):
+	if "addon" in files:
+		writeModule(env.addAddon("addon"), "Mod")
+	if "user" in files:
+		writeModule(env.userDir, "Mod")
+	if "scratchpad" in files:
+		writeModule(env.scratchpadDir, "Mod")
+	store.catalog()
+	ref = next(iter(store.alternatives("Mod")))
+	module = store.get(ref)
+	env.conf.update(conf)
+	assert store.canDelete(module) is expected
+	if expected:
+		store.delete(module)
+	else:
+		with pytest.raises(PermissionError):
+			store.delete(module)
+
+
 def test_store_deleteByLayerName(store, env):
 	writeModule(env.userDir, "Mod")
 	writeModule(env.scratchpadDir, "Mod")

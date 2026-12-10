@@ -268,7 +268,9 @@ class Dialog(ContextualDialog):
 		self.moduleEditButton.Enable(hasSelection)
 		self.rulesManagerButton.Enable(hasSelection)
 		self.profilesManagerButton.Enable(hasSelection)
-		self.moduleDeleteButton.Enable(hasSelection)
+		from ...webModuleHandler import canDelete
+
+		self.moduleDeleteButton.Enable(hasSelection and canDelete(self.modules[index]))
 
 	def refreshModulesList(self, selectIndex: int | None = None, selectItem: "WebModule" = None):
 		ctrl = self.modulesList
