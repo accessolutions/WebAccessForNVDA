@@ -728,6 +728,16 @@ def test_store_deleteChecks(store, env):
 	assert (env.scratchpadDir / "Mod.json").exists()
 
 
+@pytest.mark.parametrize("writeInAddons", [False, True])
+def test_store_deleteAddonLayerRefused(store, env, writeInAddons):
+	path = writeModule(env.addAddon("addon"), "Mod")
+	env.conf.update(devMode=True, writeInAddons=writeInAddons)
+	module = store.get(("addons", "addon", "Mod"))
+	with pytest.raises(PermissionError):
+		store.delete(module)
+	assert path.exists()
+
+
 def test_store_deleteByLayerName(store, env):
 	writeModule(env.userDir, "Mod")
 	writeModule(env.scratchpadDir, "Mod")

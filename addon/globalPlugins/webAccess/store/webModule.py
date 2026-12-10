@@ -344,6 +344,9 @@ class WebModuleStore(DispatchStore):
 				raise PermissionError("UserConfig is disabled")
 		elif not config.conf["webAccess"]["devMode"]:
 			raise PermissionError("This action is allowed only in Developer Mode")
+		# Web modules provided by add-ons are read-only, even in Developer Mode.
+		if not self.supports("delete", ref=ref):
+			raise PermissionError(f"Deletion not supported: ref={ref!r}")
 		super().delete(layer, ref=ref, **kwargs)
 
 	def get(self, ref):
