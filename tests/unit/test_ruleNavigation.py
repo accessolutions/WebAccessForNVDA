@@ -679,3 +679,153 @@ def test_zoneOfIndexBeyondResults(ruleHandler, nav):
 	assert zone.index == 2
 	page.update(buildNavDocument(withMain=False))
 	assert page.mgr.zone is None
+
+
+# Moving to the next / previous Result of the same rule
+
+
+NEXT = SimpleNamespace(normalizedIdentifiers=["kb:control+m"])
+PREVIOUS = SimpleNamespace(normalizedIdentifiers=["kb:control+m+shift"])
+SIBLING_GESTURES = {
+	"kb:control+m": ["normal", "movetoNext"],
+	"kb:control+shift+m": ["normal", "movetoPrevious"],
+}
+
+
+def followCaret(ruleHandler, page, nav, monkeypatch):
+	"""The caret follows each move, as in NVDA."""
+
+	def script_moveto(self, gesture, fromQuickNav=False, fromSpeak=False):
+		nav.moves.append(self.node.id)
+		self.moveto()
+
+	monkeypatch.setattr(ruleHandler.Result, "script_moveto", script_moveto)
+	monkeypatch.setattr(ruleHandler, "html", DummyObj(getCaretInfo=lambda: page.ti.selection.copy()))
+
+
+def press(page, gesture):
+	script = page.mgr.getScript(gesture)
+	assert script is not None
+	script(gesture)
+
+
+def test_navigationActionsListedAfterMoveto(ruleHandler):
+	assert list(ruleHandler.builtinActions)[:3] == ["moveto", *ruleHandler.NAVIGATION_ACTIONS]
+
+
+@pytest.mark.parametrize(
+	("gesture", "count", "expected", "loopAt"),
+	[
+		(NEXT, 5, ["b1", "b2", "b3", "b4", "b1"], (4,)),
+		(PREVIOUS, 5, ["b4", "b3", "b2", "b1", "b4"], (0, 4)),
+	],
+	ids=["next", "previous"],
+)
+def test_movetoSiblingCycles(ruleHandler, nav, monkeypatch, gesture, count, expected, loopAt):
+	rules = {
+		**NAV_RULES,
+		"Button": ruleData("Button", "button", gestures=SIBLING_GESTURES, multiple=True),
+	}
+	page = navPage(ruleHandler, rules=rules)
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	for index in range(count):
+		nav.sounds.clear()
+		press(page, gesture)
+		# Skipped results and zones are honoured, wrapping around with a sound
+		assert nav.sounds == (["loop"] if index in loopAt else [])
+	assert nav.moves == expected
+	assert nav.messages == []
+
+
+def test_movetoSiblingFromCaret(ruleHandler, nav, monkeypatch):
+	rules = {"Button": ruleData("Button", "button", gestures=SIBLING_GESTURES, multiple=True)}
+	page = navPage(ruleHandler, rules=rules, caret=30)
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	page.ti.selection = page.FakeInfo(30)
+	press(page, NEXT)
+	press(page, PREVIOUS)
+	press(page, PREVIOUS)
+	assert nav.moves == ["b3", "b2", "b1"]
+
+
+def test_movetoSiblingOnlySameRule(ruleHandler, nav, monkeypatch):
+	rules = {
+		"Button": ruleData("Button", "#b1, #b4", gestures=SIBLING_GESTURES, multiple=True),
+		"Other": ruleData("Other", "#b2, #b3", gestures=SIBLING_GESTURES, multiple=True),
+	}
+	page = navPage(ruleHandler, rules=rules)
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	# Dispatched to the first Result binding the gesture, then staying on its rule
+	for _ in range(3):
+		press(page, NEXT)
+	assert nav.moves == ["b1", "b4", "b1"]
+
+
+def test_movetoSiblingSkipsAlternativesNotBindingTheGesture(ruleHandler, nav, monkeypatch):
+	data = {
+		"name": "Button",
+		"type": "marker",
+		"alternativesMode": "all",
+		"gestures": SIBLING_GESTURES,
+		"properties": {"multiple": True},
+		"criteria": [
+			{"selector": {"mode": "css", "css": "#b2"}, "gestures": {"kb:control+m": None}},
+			{
+				"selector": {"mode": "css", "css": "#b3"},
+				"gestures": {"kb:control+m": ["normal", "unavailable"]},
+			},
+			{"selector": {"mode": "css", "css": "button"}},
+		],
+	}
+	page = navPage(ruleHandler, rules={"Button": data})
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	for _ in range(3):
+		press(page, NEXT)
+	assert nav.moves == ["b1", "b4", "b1"]
+	# The previous gesture is still bound on every alternative
+	press(page, PREVIOUS)
+	assert nav.moves[-1] == "b4"
+
+
+def test_movetoSiblingWithoutGesture(ruleHandler, nav, monkeypatch):
+	page = navPage(ruleHandler)
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	(note,) = page.mgr.getResultsByName("Note")
+	buttons = page.mgr.getResultsByName("Button")
+	buttons[0].script_movetoNext(None)
+	buttons[0].script_movetoNext(None)
+	note.script_movetoPrevious(None)
+	assert nav.moves == ["b1", "b2", "note"]
+	assert nav.sounds == ["loop"]
+
+
+def test_movetoSiblingSingleResult(ruleHandler, nav, monkeypatch):
+	rules = {"Note": ruleData("Note", "#note", gestures=SIBLING_GESTURES)}
+	page = navPage(ruleHandler, rules=rules)
+	followCaret(ruleHandler, page, nav, monkeypatch)
+	press(page, NEXT)
+	press(page, NEXT)
+	assert nav.moves == ["note", "note"]
+	assert nav.sounds == ["loop"]
+
+
+def test_movetoSiblingZones(ruleHandler, nav, monkeypatch):
+	data = ruleData("Sections", "section", ruleType="zone", gestures=SIBLING_GESTURES, multiple=True)
+	page = navPage(ruleHandler, rules={"Sections": data})
+	followCaret(ruleHandler, page, nav, monkeypatch)
+
+	def script_moveto(self, gesture, fromQuickNav=False, fromSpeak=False):
+		nav.moves.append(self.node.id)
+		self.rule.ruleManager.zone = self.zone
+		self.moveto()
+
+	monkeypatch.setattr(ruleHandler.Result, "script_moveto", script_moveto)
+	# The caret is at the start of the first zone
+	press(page, NEXT)
+	assert page.mgr.zone.name == "Sections"
+	# Moving inside the zone: Previous does not return the current zone
+	page.ti.selection = page.FakeInfo(45)
+	press(page, PREVIOUS)
+	press(page, PREVIOUS)
+	assert nav.moves == ["ads", "main", "side"]
+	assert nav.sounds == ["loop"]

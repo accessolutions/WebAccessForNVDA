@@ -38,6 +38,7 @@ import ui
 import wx
 from gui import guiHelper
 
+from ...ruleHandler import NAVIGATION_ACTIONS, autoActionLabels
 from ...ruleHandler.controlMutation import MUTATIONS_BY_RULE_TYPE, mutationLabels
 from ...ruleHandler.properties import PropertiesBase, PropertySpec, PropertySpecValue, PropertyValue
 from ...utils import guarded, logException
@@ -81,7 +82,12 @@ class Property:
 		if name == "autoAction":
 			choices = dict(
 				ChainMap(
-					context["webModule"].ruleManager.getActions(),
+					{
+						actionId: autoActionLabels.get(actionId, label)
+						for actionId, label in context["webModule"].ruleManager.getActions().items()
+						# Meaningless as Auto Actions
+						if actionId not in NAVIGATION_ACTIONS
+					},
 					undefined,  # Inserted as first item
 				),
 			)
