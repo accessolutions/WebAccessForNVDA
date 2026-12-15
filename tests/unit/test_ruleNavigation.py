@@ -679,3 +679,159 @@ def test_zoneOfIndexBeyondResults(ruleHandler, nav):
 	assert zone.index == 2
 	page.update(buildNavDocument(withMain=False))
 	assert page.mgr.zone is None
+
+
+# Moving to the next / previous Result of the same rule
+
+
+NEXT = SimpleNamespace(normalizedIdentifiers=["kb:control+m"])
+PREVIOUS = SimpleNamespace(normalizedIdentifiers=["kb:control+m+shift"])
+
+
+def siblingGestures(scope="normal"):
+	return {
+		"kb:control+m": [scope, "movetoNext"],
+		"kb:control+shift+m": [scope, "movetoPrevious"],
+	}
+
+
+@pytest.fixture
+def sibling(ruleHandler, env, monkeypatch):
+	"""Stubs needed to run the actual `Result.script_moveto`."""
+	monkeypatch.setattr(ruleHandler.textInfos, "UNIT_CHARACTER", "character", raising=False)
+	monkeypatch.setattr(ruleHandler.textInfos, "UNIT_LINE", "line", raising=False)
+	monkeypatch.setattr(ruleHandler.core, "callLater", runShortDeferrals(env))
+	monkeypatch.setattr(ruleHandler.browseMode, "reportPassThrough", SimpleNamespace(), raising=False)
+	monkeypatch.setattr(ruleHandler.speech, "speakTextInfo", lambda info, **kwargs: None, raising=False)
+	return env
+
+
+def siblingPage(ruleHandler, monkeypatch, rules, caret=0):
+	page = navPage(ruleHandler, rules=rules, caret=caret)
+	monkeypatch.setattr(ruleHandler, "html", DummyObj(getCaretInfo=lambda: page.ti.selection.copy()))
+	return page
+
+
+def press(page, env, *gestures):
+	"""Press each gesture, dispatched as by NVDA, and return the element at the caret after each.
+
+	Also return the indexes of the presses wrapping around.
+	"""
+	moves = []
+	loops = []
+	for index, gesture in enumerate(gestures):
+		del env.sounds[:]
+		script = page.mgr.getScript(gesture)
+		assert script is not None
+		script(gesture)
+		offset = page.ti.selection._startOffset
+		moves.append(
+			next(node.id for node in page.root.iterSubtree() if node.offset == offset and node.id != "body"),
+		)
+		if env.sounds == ["loop"]:
+			loops.append(index)
+		else:
+			assert env.sounds == []
+	return moves, loops
+
+
+def test_navigationActionsListedAfterMoveto(ruleHandler):
+	assert list(ruleHandler.builtinActions)[:3] == ["moveto", *ruleHandler.NAVIGATION_ACTIONS]
+
+
+@pytest.mark.parametrize(
+	("gesture", "expected", "loops"),
+	[
+		(NEXT, ["b1", "b2", "b3", "b4", "b1"], [4]),
+		(PREVIOUS, ["b4", "b3", "b2", "b1", "b4"], [0, 4]),
+	],
+	ids=["next", "previous"],
+)
+def test_movetoSiblingCycles(ruleHandler, sibling, monkeypatch, gesture, expected, loops):
+	# Includes the result in the skipped zone
+	rules = {
+		**NAV_RULES,
+		"Button": ruleData("Button", "button", gestures=siblingGestures(), multiple=True),
+	}
+	page = siblingPage(ruleHandler, monkeypatch, rules)
+	assert press(page, sibling, *([gesture] * 5)) == (expected, loops)
+	assert sibling.messages == []
+
+
+def test_movetoSiblingFromCaret(ruleHandler, sibling, monkeypatch):
+	rules = {"Button": ruleData("Button", "button", gestures=siblingGestures(), multiple=True)}
+	page = siblingPage(ruleHandler, monkeypatch, rules, caret=30)
+	assert press(page, sibling, NEXT, PREVIOUS, PREVIOUS) == (["b3", "b2", "b1"], [])
+
+
+def test_movetoSiblingOnlySameRule(ruleHandler, sibling, monkeypatch):
+	rules = {
+		"Button": ruleData("Button", "#b1, #b4", gestures=siblingGestures(), multiple=True),
+		"Other": ruleData("Other", "#b2, #b3", gestures=siblingGestures(), multiple=True),
+	}
+	page = siblingPage(ruleHandler, monkeypatch, rules)
+	# Dispatched to the first Result binding the gesture, then staying on its rule
+	assert press(page, sibling, NEXT, NEXT, NEXT) == (["b1", "b4", "b1"], [2])
+
+
+def test_movetoSiblingSkipsAlternativesNotBindingTheGesture(ruleHandler, sibling, monkeypatch):
+	data = {
+		"name": "Button",
+		"type": "marker",
+		"alternativesMode": "all",
+		"gestures": siblingGestures(),
+		"properties": {"multiple": True},
+		"criteria": [
+			{"selector": {"mode": "css", "css": "#b2"}, "gestures": {"kb:control+m": None}},
+			{
+				"selector": {"mode": "css", "css": "#b3"},
+				"gestures": {"kb:control+m": ["normal", "unavailable"]},
+			},
+			{"selector": {"mode": "css", "css": "button"}},
+		],
+	}
+	page = siblingPage(ruleHandler, monkeypatch, {"Button": data})
+	assert press(page, sibling, NEXT, NEXT, NEXT) == (["b1", "b4", "b1"], [2])
+	# The other gesture is still bound on every alternative
+	assert press(page, sibling, PREVIOUS) == (["b4"], [0])
+
+
+def test_movetoSiblingInLocalScope(ruleHandler, sibling, monkeypatch):
+	rules = {
+		"Sections": ruleData("Sections", "section", ruleType="zone", multiple=True),
+		"Button": {
+			"name": "Button",
+			"type": "marker",
+			"gestures": siblingGestures("local"),
+			"properties": {"multiple": True},
+			"criteria": [{"selector": {"mode": "css", "css": "button", "contextParent": "Sections"}}],
+		},
+	}
+	page = siblingPage(ruleHandler, monkeypatch, rules, caret=5)
+	# Only among the Results of the same context
+	assert press(page, sibling, NEXT, NEXT, PREVIOUS) == (["b2", "b1", "b2"], [1, 2])
+
+
+def test_movetoSiblingWithoutGesture(ruleHandler, sibling, monkeypatch):
+	page = siblingPage(ruleHandler, monkeypatch, NAV_RULES)
+	(note,) = page.mgr.getResultsByName("Note")
+	# Any Result of the rule, bound or not
+	note.script_movetoNext(None)
+	assert page.ti.selection._startOffset == note.startOffset
+
+
+def test_movetoSiblingSingleResult(ruleHandler, sibling, monkeypatch):
+	rules = {"Note": ruleData("Note", "#note", gestures=siblingGestures())}
+	page = siblingPage(ruleHandler, monkeypatch, rules)
+	assert press(page, sibling, NEXT, NEXT) == (["note", "note"], [1])
+
+
+def test_movetoSiblingZones(ruleHandler, sibling, monkeypatch):
+	data = ruleData("Sections", "section", ruleType="zone", gestures=siblingGestures(), multiple=True)
+	page = siblingPage(ruleHandler, monkeypatch, {"Sections": data})
+	# The caret is at the start of the first zone
+	assert press(page, sibling, NEXT) == (["ads"], [])
+	assert page.mgr.zone.result.node.id == "ads"
+	# Moving inside the zone: Previous does not return the current zone
+	page.ti.selection = page.FakeInfo(45)
+	assert press(page, sibling, PREVIOUS, PREVIOUS) == (["main", "side"], [1])

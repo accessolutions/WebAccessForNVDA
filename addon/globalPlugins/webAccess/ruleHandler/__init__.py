@@ -32,7 +32,7 @@ import threading
 import time
 import weakref
 from collections import ChainMap
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import Enum
 from functools import lru_cache, partial
 from typing import TYPE_CHECKING, Any
@@ -89,8 +89,12 @@ addonHandler.initTranslation()
 SCRIPT_CATEGORY = "WebAccess"
 
 builtinActions = {
-	# Translators: Action name
-	"moveto": pgettext("webAccess.action", "Move to"),
+	# Translators: Action name (move to the first result of the rule)
+	"moveto": pgettext("webAccess.action", "Move to first"),
+	# Translators: Action name (move to the next result of the same rule, wrapping around)
+	"movetoNext": pgettext("webAccess.action", "Move to next"),
+	# Translators: Action name (move to the previous result of the same rule, wrapping around)
+	"movetoPrevious": pgettext("webAccess.action", "Move to previous"),
 	# Translators: Action name
 	"sayall": pgettext("webAccess.action", "Say all"),
 	# Translators: Action name
@@ -100,6 +104,21 @@ builtinActions = {
 	# Translators: Action name
 	"mouseMove": pgettext("webAccess.action", "Mouse move"),
 }
+
+NAVIGATION_ACTIONS = ("movetoNext", "movetoPrevious")
+"""Built-in actions moving among the Results of a rule, relative to the caret.
+
+Meaningless as Auto Actions.
+"""
+
+autoActionLabels = {
+	# Translators: Auto Action name (move to the result as soon as it appears)
+	"moveto": pgettext("webAccess.action", "Move to"),
+}
+"""Labels of the built-in actions differing when used as Auto Actions.
+
+An Auto Action applies to the Result appearing, not to the first one of the rule.
+"""
 
 
 QUICK_NAV_SOUND_DELAY = 200
@@ -971,6 +990,7 @@ class RuleManager(ScriptableObject):
 		name=None,
 		respectZone=False,
 		honourSkip=True,
+		predicate: "Callable[[Result], bool] | None" = None,
 	):
 		if honourSkip:
 			caret = caret.copy()
@@ -1003,6 +1023,8 @@ class RuleManager(ScriptableObject):
 		for index, result in reversed(indexedResults) if previous else indexedResults:
 			rule = result.rule
 			if types and rule.type not in types:
+				continue
+			if predicate is not None and not predicate(result):
 				continue
 			if name:
 				if rule.name != name:
@@ -1079,7 +1101,12 @@ class RuleManager(ScriptableObject):
 		honourSkip=True,
 		cycle=True,
 		quiet=False,
+		predicate: "Callable[[Result], bool] | None" = None,
 	):
+		"""Move to the next (or previous) Result relative to `position` (default: the caret).
+
+		`predicate`, if any, further restricts the candidate Results.
+		"""
 		if not self.checkReady(catchUp=True):
 			return None
 
@@ -1104,6 +1131,7 @@ class RuleManager(ScriptableObject):
 				name=name,
 				respectZone=respectZone,
 				honourSkip=honourSkip,
+				predicate=predicate,
 			)
 			if result:
 				if not relative:
@@ -1129,7 +1157,7 @@ class RuleManager(ScriptableObject):
 					msg = _("No zone")
 				core.callLater(QUICK_NAV_SOUND_DELAY, ui.message, msg)
 				return False
-			if name:
+			if name or predicate is not None:
 				if cycle:
 					# Translator: Error message in quickNav (page up/down)
 					msg = _("No other result")
@@ -1628,6 +1656,53 @@ class Result(ScriptableObject):
 			wx.CallAfter(ui.message, msg)
 		else:
 			self.script_moveto(None, fromSpeak=True)
+
+	def script_movetoNext(self, gesture):
+		self.movetoSibling(gesture)
+
+	def script_movetoPrevious(self, gesture):
+		self.movetoSibling(gesture, previous=True)
+
+	def getBinding(self, gesture) -> "tuple[GestureScope, str] | None":
+		"""The scope and action the given gesture is bound to for this Result, if any."""
+		gestures = self.criteria.getEffectiveGestures()
+		for identifier in gesture.normalizedIdentifiers:
+			binding = gestures.get(identifier)
+			if binding is not None:
+				return binding
+		return None
+
+	def movetoSibling(self, gesture, previous=False):
+		"""Move to the next (or previous) Result of the same rule, relative to the caret.
+
+		Wraps around, as quick navigation does. When triggered by a gesture, only the
+		Results binding it to the same action in the same scope are candidates (an
+		alternative may disable it or announce it as unavailable), restricted to the
+		same context when in local scope.
+		"""
+		rule = self.rule
+		binding = self.getBinding(gesture) if gesture is not None else None
+		context = self.context
+
+		def predicate(result):
+			if result.rule is not rule:
+				return False
+			if binding is None:
+				return True
+			if result.getBinding(gesture) != binding:
+				return False
+			if binding[0] is GestureScope.LOCAL:
+				return (result.context.startOffset, result.context.endOffset) == (
+					context.startOffset,
+					context.endOffset,
+				)
+			return True
+
+		rule.ruleManager.quickNav(
+			previous=previous,
+			honourSkip=False,
+			predicate=predicate,
+		)
 
 	def script_unavailable(self, gesture):
 		if self.properties.sayName:

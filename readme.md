@@ -318,7 +318,8 @@ rule editor, sets how the alternatives combine:
 3. Press the keyboard shorcut you want to assign.
 4. Pair an action. The available actions are:
 
-	* "Move to" : Move the browse mode cursor to the element and announce it.
+	* "Move to first" : Move the browse mode cursor to the (first) element matched by this rule and announce it.
+	* "Move to next" / "Move to previous" : Move to the next (or previous) element matched by this same rule, relative to the browse mode cursor, wrapping around at the end (or start) of the page as Page Down (or Page Up) does. Elements skipped with Page Down are reachable this way, while those of an alternative that disables this shortcut or announces it as unavailable are not.
 	* "Speak" : Announce the text of the element, but do not move the cursor.
 	* "Say all" : Move the browse mode cursor to the element and start reading aloud all the text from this position.
 	* "Activate" : Perform a mouse click on the element.
@@ -333,7 +334,7 @@ rule.
 ##### Special handling of the "Speak" action :
 
 When a keyboard shorcut is assigned to the "Speak" action, pressing twice
-quickly this same shorcut will perform the "Move to" action.
+quickly this same shorcut will perform the "Move to first" action.
 
 This may be used to define a shorcut to read aloud an error message shown on the
 web page without moving, while still being able to move

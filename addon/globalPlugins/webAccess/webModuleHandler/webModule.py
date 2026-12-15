@@ -117,7 +117,7 @@ class WebModuleDataLayer(baseObject.AutoPropertyObject):
 
 
 class WebModule(baseObject.ScriptableObject):
-	API_VERSION = version.parse("0.12")
+	API_VERSION = version.parse("0.13")
 	"""The version of the Python API offered to custom WebModules.
 
 	Bump the minor version upon each addition, so that custom WebModules can declare
@@ -133,6 +133,9 @@ class WebModule(baseObject.ScriptableObject):
 		`Selector.css` and the `cssSelectors` module. References between rules:
 		`RuleManager.resolveRule()`, `getActiveRules()` and `getDependents()`.
 	0.12: Negative values for `Selector.index` (counting from the end).
+	0.13: Built-in actions "movetoNext" and "movetoPrevious" (see
+		`ruleHandler.NAVIGATION_ACTIONS`), `Result.movetoSibling()`, `Result.getBinding()`
+		and the `predicate` parameter of `RuleManager.quickNav()`.
 	"""
 	MIN_API_VERSION = version.parse("0.7")
 	"""The oldest version still supported by custom WebModules.

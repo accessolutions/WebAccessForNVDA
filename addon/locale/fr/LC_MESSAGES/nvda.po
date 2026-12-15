@@ -2370,8 +2370,14 @@ msgctxt "webAccess.searchMode"
 msgid "Same element"
 msgstr "Même élément"
 
-#. Translators: Action name
+#. Translators: Action name (move to the first result of the rule)
 #: addon\globalPlugins\webAccess\ruleHandler\__init__.py:93
+msgctxt "webAccess.action"
+msgid "Move to first"
+msgstr "Aller au premier"
+
+#. Translators: Auto Action name (move to the result as soon as it appears)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:118
 msgctxt "webAccess.action"
 msgid "Move to"
 msgstr "Aller à"
@@ -2399,6 +2405,18 @@ msgstr "Activer"
 msgctxt "webAccess.action"
 msgid "Mouse move"
 msgstr "Déplacer la souris"
+
+#. Translators: Action name (move to the next result of the same rule, wrapping around)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:104
+msgctxt "webAccess.action"
+msgid "Move to next"
+msgstr "Aller au suivant"
+
+#. Translators: Action name (move to the previous result of the same rule, wrapping around)
+#: addon\globalPlugins\webAccess\ruleHandler\__init__.py:106
+msgctxt "webAccess.action"
+msgid "Move to previous"
+msgstr "Aller au précédent"
 
 #. Translator: Error message in quickNav (page up/down)
 #: addon\globalPlugins\webAccess\ruleHandler\__init__.py:1123
